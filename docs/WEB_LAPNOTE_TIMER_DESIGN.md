@@ -231,12 +231,34 @@ CREATE TABLE timer_sessions (
     is_saved BOOLEAN DEFAULT FALSE,         -- reading_logsに保存済みか
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
+    paused_ms INTEGER NOT NULL DEFAULT 0,   -- 停止していた時間の累計 (ms)
     FOREIGN KEY (user_id) REFERENCES users(id)
 );
 
 CREATE INDEX idx_timer_sessions_user ON timer_sessions(user_id);
 CREATE INDEX idx_timer_sessions_saved ON timer_sessions(is_saved);
 ```
+
+停止時間の扱い:
+
+- stop で `stop_time` を記録する。これが停止開始時刻になる。
+- resume で `now - stop_time` を `paused_ms` に加算し、`stop_time` を NULL に戻す。
+- 読書時間は `(stop_time または now) - start_time - paused_ms`（0 未満は 0）。`durationSec` と保存時の `sessionDurationSec` の両方がこれを使う。
+- 停止中は `stop_time` までが読書時間なので、現在の停止分は `paused_ms` に入っていなくてよい。
+- `paused_ms` が無い旧コードが書いた行は DEFAULT 0 で、従来と同じ計算になる。
+
+#### 3.2.1.1 マイグレーション適用手順
+
+`apps/backend-web/migrations/0001_timer_sessions_paused_ms.sql` は `ALTER TABLE ... ADD COLUMN` のみで、冪等ではない（二度目は duplicate column エラー）。本番へはオーナーがバックアップ（`wrangler d1 export`）後に適用する。
+
+```bash
+cd apps/backend-web
+wrangler d1 export <DB名> --remote --output backup.sql
+wrangler d1 execute <DB名> --remote --file migrations/0001_timer_sessions_paused_ms.sql
+# migrations_dir を設定している場合は wrangler d1 migrations apply <DB名> --remote でもよい
+```
+
+ローカル確認は `--remote` を `--local` に替える。新規 DB は `src/db/schema.sql` に列が含まれる。デプロイは適用後に行う（先に旧スキーマへ新コードを出すと paused_ms 列が無く SELECT が失敗する）。
 
 #### 3.2.2 新規テーブル: timer_laps (一時保存用)
 

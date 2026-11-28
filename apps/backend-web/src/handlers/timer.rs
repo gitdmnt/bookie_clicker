@@ -71,7 +71,7 @@ pub async fn stop_session(req: Request, ctx: RouteContext<()>) -> Result<Respons
         .map_err(handle_db_error)?;
 
     // Compute duration
-    let duration_sec = compute_duration(&session.start_time, session.stop_time.as_deref());
+    let duration_sec = session.duration_sec(chrono::Utc::now()).unwrap_or(0) as i64;
 
     #[derive(serde::Serialize)]
     struct StopResponse {
@@ -137,7 +137,7 @@ pub async fn get_current_session(req: Request, ctx: RouteContext<()>) -> Result<
 
     match session {
         Some(s) => {
-            let duration_sec = compute_duration(&s.start_time, s.stop_time.as_deref());
+            let duration_sec = s.duration_sec(chrono::Utc::now()).unwrap_or(0) as i64;
 
             #[derive(serde::Serialize)]
             struct SessionResponse {
@@ -150,9 +150,12 @@ pub async fn get_current_session(req: Request, ctx: RouteContext<()>) -> Result<
                 duration_sec: i64,
                 #[serde(rename = "isRunning")]
                 is_running: bool,
+                #[serde(rename = "pausedMs")]
+                paused_ms: i64,
             }
 
             Response::from_json(&SessionResponse {
+                paused_ms: s.paused_ms,
                 id: s.id,
                 start_time: s.start_time,
                 stop_time: s.stop_time.clone(),
@@ -229,79 +232,9 @@ pub async fn reset_session(req: Request, ctx: RouteContext<()>) -> Result<Respon
     Response::ok("")
 }
 
-// Helper: compute duration in seconds from start_time to stop_time (or now)
-fn compute_duration(start_time: &str, stop_time: Option<&str>) -> i64 {
-    let start = chrono::DateTime::parse_from_rfc3339(start_time).ok();
-    let end = stop_time
-        .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
-        .or_else(|| Some(chrono::Utc::now().into()));
-
-    match (start, end) {
-        (Some(s), Some(e)) => (e.signed_duration_since(s)).num_seconds().max(0),
-        _ => 0,
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn duration_with_stop_time() {
-        let start = "2026-02-23T10:00:00+00:00";
-        let stop = "2026-02-23T10:45:00+00:00";
-        assert_eq!(compute_duration(start, Some(stop)), 2700); // 45 min
-    }
-
-    #[test]
-    fn duration_one_hour() {
-        let start = "2026-02-23T10:00:00+00:00";
-        let stop = "2026-02-23T11:00:00+00:00";
-        assert_eq!(compute_duration(start, Some(stop)), 3600);
-    }
-
-    #[test]
-    fn duration_same_time_is_zero() {
-        let t = "2026-02-23T10:00:00+00:00";
-        assert_eq!(compute_duration(t, Some(t)), 0);
-    }
-
-    #[test]
-    fn duration_negative_clamped_to_zero() {
-        // stop is before start — should clamp to 0
-        let start = "2026-02-23T11:00:00+00:00";
-        let stop = "2026-02-23T10:00:00+00:00";
-        assert_eq!(compute_duration(start, Some(stop)), 0);
-    }
-
-    #[test]
-    fn duration_without_stop_time_uses_now() {
-        let start = "2020-01-01T00:00:00+00:00";
-        let result = compute_duration(start, None);
-        // Should be > 0 since start is in the past
-        assert!(result > 0);
-    }
-
-    #[test]
-    fn duration_invalid_start_returns_zero() {
-        let result = compute_duration("not-a-date", Some("2026-02-23T10:00:00+00:00"));
-        assert_eq!(result, 0);
-    }
-
-    #[test]
-    fn duration_invalid_stop_falls_back_to_now() {
-        let start = "2020-01-01T00:00:00+00:00";
-        let result = compute_duration(start, Some("not-a-date"));
-        // invalid stop is skipped, falls back to now
-        assert!(result > 0);
-    }
-
-    #[test]
-    fn duration_with_different_timezones() {
-        let start = "2026-02-23T10:00:00+09:00"; // JST
-        let stop = "2026-02-23T02:00:00+00:00";  // UTC (same instant as 11:00 JST)
-        assert_eq!(compute_duration(start, Some(stop)), 3600); // 1 hour
-    }
 
     // ========================================
     // convert_lap_inputs のユニットテスト

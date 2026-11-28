@@ -141,6 +141,7 @@ VITE_API_BASE_URL（未設定の場合: http://localhost:8787）
   - 実行中かつセッション有 → 何もしない
   - 停止中かつセッション有 → `PATCH /api/timer/sessions/:id/resume` を呼び出して再開
   - セッション無 → `POST /api/timer/sessions` で新規セッション作成後にティックループ開始
+  - サーバは resume 時に停止していた時間を `paused_ms` に加算する。`GET /api/timer/sessions/current` の `durationSec` と保存時の `sessionDurationSec` は停止時間を除いた読書時間で、`GET current` には `pausedMs` も含まれる。
 
 ### `stopTimer(): Promise<void>`
 

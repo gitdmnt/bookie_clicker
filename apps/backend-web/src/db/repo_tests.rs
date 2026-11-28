@@ -411,3 +411,57 @@ fn timer_running_session_duration_uses_now() {
         assert!((100..110).contains(&dur), "dur = {}", dur);
     });
 }
+
+fn shift_timer(repo: &Repo<SqliteExec>, start_ago: i64, stop_ago: Option<i64>) {
+    let at = |s: i64| (chrono::Utc::now() - chrono::Duration::seconds(s)).to_rfc3339();
+    repo.exec_for_test()
+        .conn
+        .borrow()
+        .execute(
+            "UPDATE timer_sessions SET start_time = ?1, stop_time = ?2",
+            rusqlite::params![at(start_ago), stop_ago.map(at)],
+        )
+        .unwrap();
+}
+
+#[test]
+fn timer_pause_resume_stop_excludes_paused_time() {
+    let repo = setup();
+    block_on(async {
+        repo.add_book_with_user(book(1), "alice").await.unwrap();
+        let s = repo.create_timer_session("alice").await.unwrap();
+        assert_eq!(s.paused_ms, 0);
+        // 開始 300 秒前、停止 100 秒前 (停止中)
+        repo.stop_timer_session(&s.id, "alice").await.unwrap();
+        shift_timer(&repo, 300, Some(100));
+        let r = repo.resume_timer_session(&s.id, "alice").await.unwrap();
+        assert!(r.stop_time.is_none());
+        assert!((100_000..102_000).contains(&r.paused_ms), "paused = {}", r.paused_ms);
+        // 再開済みの再 resume は加算しない
+        let r2 = repo.resume_timer_session(&s.id, "alice").await.unwrap();
+        assert_eq!(r2.paused_ms, r.paused_ms);
+        // 再度停止して保存: 300 - 100 = 約 200 秒
+        let (_, dur) = repo
+            .save_timer_session(&s.id, "alice", 1, 1, 2, None, vec![])
+            .await
+            .unwrap();
+        assert!((199..=201).contains(&dur), "dur = {}", dur);
+    });
+}
+
+#[test]
+fn timer_legacy_row_without_paused_ms_still_works() {
+    // 旧スキーマに ALTER TABLE ADD COLUMN だけ適用した既存行
+    let conn = Connection::open_in_memory().unwrap();
+    conn.execute_batch(
+        "CREATE TABLE users (id TEXT PRIMARY KEY);
+         CREATE TABLE timer_sessions (id TEXT PRIMARY KEY NOT NULL, user_id TEXT NOT NULL, start_time TEXT NOT NULL, stop_time TEXT, is_saved INTEGER DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+         INSERT INTO timer_sessions VALUES ('t1','alice','2026-01-01T00:00:00+00:00','2026-01-01T00:10:00+00:00',0,'x','x');",
+    )
+    .unwrap();
+    conn.execute_batch(include_str!("../../migrations/0001_timer_sessions_paused_ms.sql")).unwrap();
+    let paused: i64 = conn
+        .query_row("SELECT paused_ms FROM timer_sessions WHERE id='t1'", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(paused, 0);
+}

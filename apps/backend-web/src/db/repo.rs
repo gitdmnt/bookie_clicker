@@ -193,7 +193,7 @@ fn delete_reading_logs_stmt(query: &QueryBuilder) -> Result<Stmt, DbError> {
     ))
 }
 
-const TIMER_COLUMNS: &str = "id, user_id, start_time, stop_time, is_saved, created_at, updated_at";
+const TIMER_COLUMNS: &str = "id, user_id, start_time, stop_time, is_saved, created_at, updated_at, paused_ms";
 
 // ================================================================
 // Row parsers
@@ -266,6 +266,7 @@ fn parse_timer_session(row: &Value) -> Result<TimerSession, DbError> {
         is_saved: row.get("is_saved").and_then(|v| v.as_i64()).unwrap_or(0) != 0,
         created_at: get_str("created_at")?,
         updated_at: get_str("updated_at")?,
+        paused_ms: row.get("paused_ms").and_then(|v| v.as_i64()).unwrap_or(0),
     })
 }
 
@@ -453,12 +454,22 @@ impl<E: SqlExec> Repo<E> {
     }
 
     pub async fn resume_timer_session(&self, session_id: &str, user_id: &str) -> Result<TimerSession, DbError> {
-        self.exec
-            .batch(vec![Stmt::new(
-                "UPDATE timer_sessions SET stop_time = NULL, updated_at = ? WHERE id = ? AND user_id = ? AND is_saved = 0",
-                p![Utc::now().to_rfc3339(), session_id, user_id],
-            )])
-            .await?;
+        let session = self.get_timer_session(session_id, user_id).await?;
+        let now = Utc::now();
+        // 停止中なら、stop_time から今までを停止時間として加算する。
+        // stop_time が変わっていたら (同時に再開された) 何もしない。
+        if let Some(stop) = session.stop_time.as_deref().filter(|_| !session.is_saved) {
+            let stopped_at = chrono::DateTime::parse_from_rfc3339(stop)
+                .map_err(|e| DbError::Query(format!("Invalid stop_time: {:?}", e)))?;
+            let paused = now.signed_duration_since(stopped_at).num_milliseconds().max(0);
+            self.exec
+                .batch(vec![Stmt::new(
+                    "UPDATE timer_sessions SET stop_time = NULL, paused_ms = paused_ms + ?, updated_at = ? \
+                     WHERE id = ? AND user_id = ? AND is_saved = 0 AND stop_time = ?",
+                    p![paused, now.to_rfc3339(), session_id, user_id, stop],
+                )])
+                .await?;
+        }
         self.get_timer_session(session_id, user_id).await
     }
 
@@ -498,15 +509,10 @@ impl<E: SqlExec> Repo<E> {
         }
 
         let now = Utc::now();
-        let start = chrono::DateTime::parse_from_rfc3339(&session.start_time)
-            .map_err(|e| DbError::Query(format!("Invalid start_time: {:?}", e)))?;
-        // 停止していない (進行中の) セッションは現在時刻までを計測時間とする
-        let end = match session.stop_time.as_deref() {
-            Some(s) => chrono::DateTime::parse_from_rfc3339(s)
-                .map_err(|e| DbError::Query(format!("Invalid stop_time: {:?}", e)))?,
-            None => now.into(),
-        };
-        let duration_sec = end.signed_duration_since(start).num_seconds().max(0) as u64;
+        // 停止していない (進行中の) セッションは現在時刻までを計測時間とし、停止時間は除く
+        let duration_sec = session
+            .duration_sec(now)
+            .ok_or_else(|| DbError::Query("Invalid session time".to_string()))?;
 
         let log = ReadingLog {
             id: None,

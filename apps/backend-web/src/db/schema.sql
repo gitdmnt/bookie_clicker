@@ -98,6 +98,7 @@ CREATE TABLE IF NOT EXISTS timer_sessions (
     is_saved INTEGER DEFAULT 0,             -- 0 = not saved, 1 = saved to reading_logs
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
+    paused_ms INTEGER NOT NULL DEFAULT 0,   -- 停止していた時間の累計 (ms)
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 

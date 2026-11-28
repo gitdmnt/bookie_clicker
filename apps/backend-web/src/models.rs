@@ -65,11 +65,66 @@ pub struct TimerSession {
     pub created_at: String,
     #[serde(rename = "updatedAt")]
     pub updated_at: String,
+    /// 停止していた時間の累計 (ミリ秒)。旧コードが書いた行は 0。
+    #[serde(rename = "pausedMs", default)]
+    pub paused_ms: i64,
+}
+
+impl TimerSession {
+    /// 読書時間 (秒)。start から stop (進行中なら now) までの時間から paused_ms を除く。
+    pub fn duration_sec(&self, now: chrono::DateTime<chrono::Utc>) -> Option<u64> {
+        let start = chrono::DateTime::parse_from_rfc3339(&self.start_time).ok()?;
+        let end = match self.stop_time.as_deref() {
+            Some(s) => chrono::DateTime::parse_from_rfc3339(s).ok()?,
+            None => now.into(),
+        };
+        let ms = end.signed_duration_since(start).num_milliseconds() - self.paused_ms.max(0);
+        Some((ms.max(0) / 1000) as u64)
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn timer(start: &str, stop: Option<&str>, paused_ms: i64) -> TimerSession {
+        TimerSession {
+            id: "t".into(),
+            user_id: "u".into(),
+            start_time: start.into(),
+            stop_time: stop.map(String::from),
+            is_saved: false,
+            created_at: start.into(),
+            updated_at: start.into(),
+            paused_ms,
+        }
+    }
+
+    #[test]
+    fn timer_duration_excludes_paused() {
+        let now = chrono::Utc::now();
+        let t = timer("2026-02-23T10:00:00+00:00", Some("2026-02-23T10:45:00+00:00"), 0);
+        assert_eq!(t.duration_sec(now), Some(2700));
+        let t = timer("2026-02-23T10:00:00+00:00", Some("2026-02-23T10:45:00+00:00"), 300_000);
+        assert_eq!(t.duration_sec(now), Some(2400));
+    }
+
+    #[test]
+    fn timer_duration_clamps_and_handles_timezone() {
+        let now = chrono::Utc::now();
+        let t = timer("2026-02-23T10:00:00+00:00", Some("2026-02-23T10:01:00+00:00"), 999_999);
+        assert_eq!(t.duration_sec(now), Some(0));
+        let t = timer("2026-02-23T10:00:00+09:00", Some("2026-02-23T02:00:00+00:00"), 0);
+        assert_eq!(t.duration_sec(now), Some(3600));
+        assert_eq!(timer("bad", None, 0).duration_sec(now), None);
+    }
+
+    #[test]
+    fn timer_duration_running_uses_now() {
+        let now = chrono::Utc::now();
+        let start = (now - chrono::Duration::seconds(100)).to_rfc3339();
+        assert_eq!(timer(&start, None, 30_000).duration_sec(now), Some(70));
+    }
 
     #[test]
     fn session_is_expired_true_for_past_date() {
@@ -114,6 +169,7 @@ mod tests {
             is_saved: false,
             created_at: "2026-02-23T10:00:00+00:00".to_string(),
             updated_at: "2026-02-23T10:00:00+00:00".to_string(),
+            paused_ms: 0,
         };
         let json = serde_json::to_string(&ts).unwrap();
         assert!(json.contains("\"userId\""));
@@ -122,6 +178,7 @@ mod tests {
         assert!(json.contains("\"isSaved\""));
         assert!(json.contains("\"createdAt\""));
         assert!(json.contains("\"updatedAt\""));
+        assert!(json.contains("\"pausedMs\""));
         assert!(!json.contains("\"user_id\""));
     }
 
