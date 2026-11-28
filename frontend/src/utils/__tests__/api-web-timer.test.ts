@@ -374,6 +374,101 @@ describe("onTimerTick", () => {
     await unlisten();
   });
 
+  it("復元: 実行中セッションは停止時間を除いた durationSec から表示する", async () => {
+    // 開始は 10 分前だが、うち 4 分は pause だったので実働 6 分
+    mockFetchOk({
+      id: "server-session",
+      startTime: new Date(Date.now() - 600000).toISOString(),
+      isRunning: true,
+      durationSec: 360,
+      pausedMs: 240000,
+    });
+
+    const ticks: TimerTick[] = [];
+    const unlisten = await onTimerTick((tick) => ticks.push(tick));
+
+    expect(ticks[0].m).toBe(6);
+    expect(ticks[0].s).toBe(0);
+    expect(ticks[0].isRunning).toBe(true);
+    const state = readTimerState();
+    expect(state.accumulatedMs).toBe(360000);
+    expect(state.localStartTimestamp).toBe(Date.now());
+
+    // 時間が進むと実働分から加算される
+    vi.advanceTimersByTime(5000);
+    expect(ticks[ticks.length - 1].s).toBe(5);
+
+    await unlisten();
+  });
+
+  it("復元: paused セッションは accumulatedMs のまま止まる", async () => {
+    mockFetchOk({
+      id: "server-session",
+      startTime: new Date(Date.now() - 600000).toISOString(),
+      isRunning: false,
+      durationSec: 360,
+      pausedMs: 240000,
+    });
+
+    const ticks: TimerTick[] = [];
+    const unlisten = await onTimerTick((tick) => ticks.push(tick));
+    const count = ticks.length;
+
+    expect(ticks[0].m).toBe(6);
+    expect(ticks[0].isRunning).toBe(false);
+    expect(readTimerState().localStartTimestamp).toBeNull();
+
+    vi.advanceTimersByTime(5000);
+    expect(ticks.length).toBe(count);
+    expect((await getTimer()).m).toBe(6);
+    expect((await getTimer()).s).toBe(0);
+
+    await unlisten();
+  });
+
+  it("pause → resume → 再読み込みで停止時間が表示に含まれない", async () => {
+    // 新規開始
+    mockFetchOk({
+      id: "s1",
+      startTime: new Date().toISOString(),
+      isRunning: true,
+    });
+    await startTimer();
+    vi.advanceTimersByTime(60000); // 1 分実働
+
+    // pause
+    mockFetchOkEmpty();
+    await stopTimer();
+    expect((await getTimer()).m).toBe(1);
+
+    vi.advanceTimersByTime(300000); // 5 分停止
+    expect((await getTimer()).m).toBe(1);
+
+    // resume
+    mockFetchOkEmpty();
+    await startTimer();
+    vi.advanceTimersByTime(30000); // 30 秒実働
+    const before = await getTimer();
+    expect(before.m).toBe(1);
+    expect(before.s).toBe(30);
+
+    // 再読み込み: ローカル状態を失い、サーバが停止時間を除いた 90 秒を返す
+    localStorage.clear();
+    mockFetchOk({
+      id: "s1",
+      startTime: new Date(Date.now() - 390000).toISOString(),
+      isRunning: true,
+      durationSec: 90,
+      pausedMs: 300000,
+    });
+    const ticks: TimerTick[] = [];
+    const unlisten = await onTimerTick((tick) => ticks.push(tick));
+    expect(ticks[0].m).toBe(1);
+    expect(ticks[0].s).toBe(30);
+
+    await unlisten();
+  });
+
   it("unlisten で tick ループが停止する", async () => {
     seedTimerState({
       sessionId: "s1",

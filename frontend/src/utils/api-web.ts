@@ -461,26 +461,18 @@ export const onTimerTick = async (
       // Server has an active session
       if (!state.sessionId || state.sessionId !== serverSession.id) {
         // Local state is out of sync — use server as source of truth
-        const serverStart = new Date(serverSession.startTime).getTime();
         const now = Date.now();
 
+        // サーバの durationSec は停止時間を除いた経過秒。
+        // 実行中は現在時刻から数え直し、停止中は accumulatedMs のまま止める。
         const restoredState: TimerLocalState = {
           sessionId: serverSession.id,
           serverStartTime: serverSession.startTime,
           localStartTimestamp: serverSession.isRunning ? now : null,
-          accumulatedMs: serverSession.isRunning
-            ? now - serverStart
-            : (serverSession.durationSec ?? 0) * 1000,
+          accumulatedMs: (serverSession.durationSec ?? 0) * 1000,
           isRunning: serverSession.isRunning,
           laps: state.laps.length > 0 ? state.laps : [],
         };
-        // For running sessions restored from server, the accumulated approach:
-        // we set localStartTimestamp=now and accumulatedMs=0, but compute elapsed
-        // from the original server start time so the display is correct.
-        if (serverSession.isRunning) {
-          restoredState.accumulatedMs = 0;
-          restoredState.localStartTimestamp = serverStart;
-        }
         saveTimerState(restoredState);
       }
     }
