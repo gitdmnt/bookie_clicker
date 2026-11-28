@@ -37,3 +37,7 @@ bun.lock
 !*.tfvars.example
 crash.log
 .wrangler/
+frontend/*.tsbuildinfo
+frontend/vite.config.js
+frontend/vite.config.d.ts
+frontend/package-lock.json
