@@ -7,6 +7,7 @@ use worker::*;
 
 use crate::db::database_from_ctx;
 use crate::middleware::require_auth;
+use crate::service::new_manual_id;
 use crate::utils::errors::{bad_request, handle_db_error};
 
 /// URLクエリパラメータからISBNフィルタ付きのQueryBuilderを構築する純粋関数
@@ -52,16 +53,23 @@ fn build_delete_filter(
 pub async fn add_book(mut req: Request, ctx: RouteContext<()>) -> Result<Response> {
     let user = require_auth(&req, &ctx).await?;
 
-    let book: Book = req.json().await?;
+    let mut book: Book = req.json().await?;
 
-    dbg!(format!("add_book request body: isbn = {}", book.isbn));
+    // ISBN のない本 (手入力): isbn が 0 ならサーバーで内部 ID を振る
+    if book.isbn == 0 {
+        if book.title.trim().is_empty() {
+            return Err(bad_request("Title is required"));
+        }
+        book.isbn = new_manual_id();
+        book.created_at = Some(Utc::now().to_rfc3339());
+    }
 
     let db = database_from_ctx(&ctx)?;
-    db.add_book_with_user(book, &user.id)
+    db.add_book_with_user(book.clone(), &user.id)
         .await
         .map_err(handle_db_error)?;
 
-    Response::empty()
+    Response::from_json(&book)
 }
 
 /// GET /api/books?isbn=123 - 書籍を検索

@@ -9,7 +9,7 @@ mod stats;
 pub(crate) mod tests;
 
 use bookie_core::application::book_search::search_book_by_isbn;
-use bookie_core::domain::{Book, Isbn, Lap, ReadingLog};
+use bookie_core::domain::{is_manual_id, manual_id_from, Book, Isbn, Lap, ReadingLog};
 use bookie_core::ports::{DbError, HttpClient};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Deserializer, Serialize};
@@ -111,7 +111,13 @@ fn bad(msg: impl Into<String>) -> ServiceError {
 // Request / response types (REST と MCP で共通)
 // ================================================================
 
+/// ISBN のない本に振る内部 ID を新しく作る
+pub fn new_manual_id() -> u64 {
+    manual_id_from(ulid::Ulid::new().random() as u64)
+}
+
 /// ISBN。JSON の数値でも文字列でも受け取り、ISBN-10/13 を検証して ISBN-13 の数値にする。
+/// ISBN のない本の内部 ID (`is_manual_id`) もそのまま通す。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct IsbnArg(pub u64);
 
@@ -125,9 +131,15 @@ impl<'de> Deserialize<'de> for IsbnArg {
                 f.write_str("an ISBN as a string or number")
             }
             fn visit_u64<E: Error>(self, v: u64) -> Result<IsbnArg, E> {
+                if is_manual_id(v) {
+                    return Ok(IsbnArg(v));
+                }
                 self.visit_str(&v.to_string())
             }
             fn visit_str<E: Error>(self, v: &str) -> Result<IsbnArg, E> {
+                if let Some(id) = v.parse::<u64>().ok().filter(|n| is_manual_id(*n)) {
+                    return Ok(IsbnArg(id));
+                }
                 Isbn::parse(v)
                     .map(|i| IsbnArg(i.value()))
                     .map_err(|e| E::custom(format!("Invalid ISBN: {}", e)))
@@ -163,10 +175,11 @@ pub struct SearchBooksArgs {
 }
 
 /// 本の追加。`title` を省けば書誌マスタ → NDL の順で書誌情報を補う。
+/// `isbn` を省くと ISBN のない本の手入力登録になり、`title` が必須 (内部 ID を振る)。
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NewBook {
-    pub isbn: IsbnArg,
+    pub isbn: Option<IsbnArg>,
     pub title: Option<String>,
     pub series_title: Option<String>,
     pub authors: Option<Vec<String>>,
@@ -332,8 +345,13 @@ impl<'a, E: SqlExec> Service<'a, E> {
         new: NewBook,
     ) -> ServiceResult<LibraryBook> {
         self.require(Scope::Write)?;
-        let isbn = new.isbn.0;
-        let book = match new.title.filter(|t| !t.trim().is_empty()) {
+        let title = new.title.filter(|t| !t.trim().is_empty());
+        let isbn = match new.isbn {
+            Some(i) => i.0,
+            None if title.is_some() => new_manual_id(),
+            None => return Err(bad("title is required when isbn is omitted")),
+        };
+        let book = match title {
             Some(title) => Book {
                 isbn,
                 title,

@@ -23,7 +23,7 @@ const INVALID_REQUEST: i64 = -32600;
 const METHOD_NOT_FOUND: i64 = -32601;
 const INVALID_PARAMS: i64 = -32602;
 
-const INSTRUCTIONS: &str = "Bookie Clicker: 読書記録の管理。本は ISBN で指定する。\
+const INSTRUCTIONS: &str = "Bookie Clicker: 読書記録の管理。本は ISBN (ISBN のない本は add_book が返す内部 ID) で指定する。\
 本を記録に使う前に add_book で本棚へ追加する。時刻は RFC 3339、時間は秒で渡す。";
 
 // ================================================================
@@ -161,7 +161,7 @@ fn tools() -> Vec<Tool> {
         },
         Tool {
             name: "add_book",
-            description: "本を本棚に追加する。title を省くと ISBN から書誌情報を補う。",
+            description: "本を本棚に追加する。title を省くと ISBN から書誌情報を補う。ISBN のない本 (同人誌、古書など) は isbn を省いて title (と authors など) を渡す。返る isbn は内部 ID で、以後の記録でもそのまま使える。",
             scope: Scope::Write,
             read_only: false,
             destructive: false,
@@ -177,7 +177,7 @@ fn tools() -> Vec<Tool> {
                     "pageCount": {"type": "integer"},
                     "imageUrl": {"type": "string"}
                 },
-                "required": ["isbn"]
+                "required": []
             }),
         },
         Tool {

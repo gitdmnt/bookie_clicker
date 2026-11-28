@@ -91,13 +91,16 @@ export const scanBarcodeISBN = async (_imageData: string): Promise<string> => {
 // Database Operations
 // ============================================================
 
-export const addBook = async (book: Book): Promise<void> => {
+/** 本を本棚に追加する。isbn が 0 の本は ISBN なしの手入力登録で、サーバーが内部 ID を振って返す */
+export const addBook = async (
+  book: Omit<Book, "createdAt"> | Book,
+): Promise<Book> => {
   const response = await fetchWithCredentials(`${API_BASE}/api/books`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(book),
   });
-  await handleResponse<void>(response);
+  return handleResponse<Book>(response);
 };
 
 export const addReadingLog = async (readingLog: ReadingLog): Promise<void> => {
@@ -552,7 +555,6 @@ export const saveTimerSession = async (
 
   return result;
 };
-
 
 // ============================================================
 // API Token Management (ログインセッションからのみ操作できる)

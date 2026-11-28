@@ -7,6 +7,12 @@ import { BookshelfHeader } from "./BookshelfHeader";
 import { EmptyState } from "./EmptyState";
 import { searchBooksByISBN, addBook } from "@/utils/api";
 import { parseIsbn } from "@/utils/isbn";
+import { ManualBookForm } from "./ManualBookForm";
+import {
+  buildManualBook,
+  findSameManualBook,
+  type ManualBookInput,
+} from "@/utils/book";
 import { filterBooks } from "@/utils/stats-helpers";
 
 type BookListResult =
@@ -30,6 +36,8 @@ export const Bookshelf = ({
   const [isbnResult, setIsbnResult] = useState<BookListResult>({
     status: "idle",
   });
+
+  const [isManualOpen, setIsManualOpen] = useState(false);
 
   const filteredBooks = useMemo(
     () => filterBooks(books, searchTerm),
@@ -97,6 +105,22 @@ export const Bookshelf = ({
     }
   };
 
+  const handleManualSubmit = async (input: ManualBookInput) => {
+    const draft = buildManualBook(input);
+    // ISBN がないのでタイトルと著者で緩く重複を判定し、あれば既存の本を選ぶ
+    const same = findSameManualBook(books, draft);
+    try {
+      const target = same ?? (await addBook(draft));
+      if (!same) await loadBooks();
+      setBook(target);
+      setIsManualOpen(false);
+      setSearchTerm("");
+      setIsbnResult({ status: "idle" });
+    } catch (error) {
+      console.error("Failed to add book:", error);
+    }
+  };
+
   const handleBarcodeScanned = async (isbn: string) => {
     // バーコードスキャン成功時にISBN検索を実行
     setSearchTerm(isbn);
@@ -125,7 +149,24 @@ export const Bookshelf = ({
           onSearchTermChange={setSearchTerm}
           onBarcodeScanned={handleBarcodeScanned}
         />
-        {filteredBooks.length === 0 ? (
+        {isManualOpen ? (
+          <ManualBookForm
+            initialTitle={
+              typeof parseIsbn(searchTerm) === "number" ? "" : searchTerm
+            }
+            onSubmit={handleManualSubmit}
+            onCancel={() => setIsManualOpen(false)}
+          />
+        ) : (
+          <button
+            type="button"
+            className="rounded-lg border-3 border-black bg-white px-4 py-2 text-xs font-black text-black shadow-brutal-sm"
+            onClick={() => setIsManualOpen(true)}
+          >
+            ✏️ 見つからない本をISBNなしで手入力登録
+          </button>
+        )}
+        {isManualOpen ? null : filteredBooks.length === 0 ? (
           isbnResult.status === "loading" ? (
             <div className="flex justify-center items-center h-80">
               <div className="text-lg font-black text-black">

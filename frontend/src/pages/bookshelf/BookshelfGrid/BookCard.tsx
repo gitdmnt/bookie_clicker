@@ -1,6 +1,8 @@
 import { Icon } from "@/components/ui/Icon";
 import { motion } from "framer-motion";
 
+import { isManualBook } from "@/utils/book";
+
 export const BookCard = ({
   book,
   isActive,
@@ -51,11 +53,21 @@ export const BookCard = ({
       }}
     >
       <div className="shrink-0">
-        <img
-          src={`https://ndlsearch.ndl.go.jp/thumbnail/${book.isbn}.jpg`}
-          alt={book.title}
-          className="w-24 h-36 object-cover rounded border-2 border-black"
-        />
+        {isManualBook(book) ? (
+          <div
+            role="img"
+            aria-label={book.title}
+            className="flex w-24 h-36 items-center justify-center rounded border-2 border-black bg-gray-100 text-3xl"
+          >
+            📖
+          </div>
+        ) : (
+          <img
+            src={`https://ndlsearch.ndl.go.jp/thumbnail/${book.isbn}.jpg`}
+            alt={book.title}
+            className="w-24 h-36 object-cover rounded border-2 border-black"
+          />
+        )}
       </div>
       {isActive && (
         <motion.div

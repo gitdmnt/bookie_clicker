@@ -5,7 +5,7 @@
  */
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, waitFor } from "@testing-library/react";
+import { render, waitFor, screen, fireEvent } from "@testing-library/react";
 import { createBook } from "@/__tests__/helpers";
 
 // vi.mock ファクトリ内でトップレベル変数を参照できないため、
@@ -71,5 +71,36 @@ describe("Bookshelf 結合テスト", () => {
       expect(setBook).toHaveBeenCalled();
     });
   });
-});
 
+  it("ISBN なしの本を手入力で登録できる", async () => {
+    const manualId = 1_234_567_890_123_456;
+    mockAddBook.mockResolvedValue(
+      createBook(manualId, { title: "同人誌", authors: ["サークル"] }),
+    );
+    render(<Bookshelf book={null} setBook={setBook} setPage={setPage} />);
+
+    fireEvent.click(await screen.findByText(/ISBNなしで手入力登録/));
+    fireEvent.change(screen.getByLabelText(/タイトル/), {
+      target: { value: "同人誌" },
+    });
+    fireEvent.change(screen.getByLabelText(/著者/), {
+      target: { value: "サークル" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "登録" }));
+
+    await waitFor(() => {
+      expect(mockAddBook).toHaveBeenCalledWith(
+        expect.objectContaining({
+          isbn: 0,
+          title: "同人誌",
+          authors: ["サークル"],
+        }),
+      );
+    });
+    await waitFor(() => {
+      expect(setBook).toHaveBeenCalledWith(
+        expect.objectContaining({ isbn: manualId }),
+      );
+    });
+  });
+});

@@ -1,11 +1,12 @@
-use crate::domain::isbn::Isbn;
+use crate::domain::isbn::{is_manual_id, Isbn};
 use serde::{Deserialize, Serialize};
 
 /// Book entity - core domain model
 #[derive(Serialize, Deserialize, PartialEq, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct Book {
-    pub isbn: u64, // Primary Key
+    /// 主キー。ISBN のない本は `is_manual_id` の範囲の内部 ID
+    pub isbn: u64,
     pub title: String,
     pub series_title: Option<String>,
     pub authors: Vec<String>,
@@ -44,7 +45,9 @@ impl Book {
 
     /// Validate book data
     pub fn validate(&self) -> Result<(), String> {
-        let _ = Isbn::new(self.isbn).map_err(|e| format!("Invalid ISBN: {}", e))?;
+        if !is_manual_id(self.isbn) {
+            Isbn::new(self.isbn).map_err(|e| format!("Invalid ISBN: {}", e))?;
+        }
 
         if self.title.trim().is_empty() {
             return Err("Title cannot be empty".to_string());
@@ -92,6 +95,21 @@ mod tests {
         );
 
         assert!(book.validate().is_err());
+    }
+
+    #[test]
+    fn test_book_validation_manual_id() {
+        let book = Book::new(
+            crate::domain::manual_id_from(42),
+            "同人誌".to_string(),
+            vec!["Author".to_string()],
+            "".to_string(),
+            0,
+            0,
+            "".to_string(),
+            None,
+        );
+        assert!(book.validate().is_ok());
     }
 
     #[test]

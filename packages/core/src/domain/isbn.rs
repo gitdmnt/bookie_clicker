@@ -1,5 +1,20 @@
 use serde::{Deserialize, Serialize};
 
+/// ISBN のない本に振る内部 ID の範囲 [MANUAL_ID_MIN, MANUAL_ID_MAX)。
+/// ISBN-13 は 13 桁 (10^13 未満) なので衝突せず、JS の安全な整数 (2^53) にも収まる。
+pub const MANUAL_ID_MIN: u64 = 1_000_000_000_000_000;
+pub const MANUAL_ID_MAX: u64 = 9_000_000_000_000_000;
+
+/// ISBN のない本の内部 ID か
+pub fn is_manual_id(value: u64) -> bool {
+    (MANUAL_ID_MIN..MANUAL_ID_MAX).contains(&value)
+}
+
+/// 乱数から内部 ID を作る
+pub fn manual_id_from(random: u64) -> u64 {
+    MANUAL_ID_MIN + random % (MANUAL_ID_MAX - MANUAL_ID_MIN)
+}
+
 /// ISBN value object - ensures ISBN validity
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Isbn(u64);
@@ -116,6 +131,15 @@ pub fn parse_isbn(input: &str) -> Result<u64, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn manual_ids_never_look_like_isbn() {
+        let id = manual_id_from(u64::MAX);
+        assert!(is_manual_id(id));
+        assert!(Isbn::new(id).is_err());
+        assert!(!is_manual_id(9784873119038));
+        assert!(is_manual_id(manual_id_from(0)));
+    }
 
     #[test]
     fn test_isbn_value_object() {

@@ -502,6 +502,56 @@ fn add_book_resolves_metadata_master_first_then_ndl() {
 }
 
 #[test]
+fn add_book_without_isbn_gets_internal_id_and_works_like_any_book() {
+    let repo = setup();
+    let http = MockHttp::ok();
+    let alice = token_user("alice", &["read", "write"]);
+    let bob = token_user("bob", &["read", "write"]);
+    let svc = Service::new(&repo, &alice);
+
+    let a = block_on(
+        svc.add_book(
+            &http,
+            serde_json::from_value(
+                json!({"title": "同人誌", "authors": ["サークル"], "pageCount": 40}),
+            )
+            .unwrap(),
+        ),
+    )
+    .unwrap();
+    assert!(bookie_core::domain::is_manual_id(a.isbn));
+    assert_eq!(a.title, "同人誌");
+    assert_eq!(http.calls(), 0);
+
+    // 同じタイトルでも別の本として登録できる (内部 ID が違う)
+    let b = block_on(svc.add_book(
+        &http,
+        serde_json::from_value(json!({"title": "同人誌"})).unwrap(),
+    ))
+    .unwrap();
+    assert_ne!(a.isbn, b.isbn);
+
+    // 本棚に出て、読書記録も付けられる
+    let page = block_on(svc.list_books(Default::default())).unwrap();
+    assert_eq!(page.items.len(), 2);
+    block_on(svc.create_reading_log(new_log(a.isbn))).unwrap();
+    let logs = block_on(
+        svc.list_reading_logs(serde_json::from_value(json!({"isbn": a.isbn.to_string()})).unwrap()),
+    )
+    .unwrap();
+    assert_eq!(logs.items.len(), 1);
+
+    // 他のユーザーの本棚には出ない
+    let other = block_on(Service::new(&repo, &bob).list_books(Default::default())).unwrap();
+    assert!(other.items.is_empty());
+
+    // isbn も title も無いのは 400
+    let err =
+        block_on(svc.add_book(&http, serde_json::from_value(json!({})).unwrap())).unwrap_err();
+    assert_eq!(err.status(), 400);
+}
+
+#[test]
 fn add_book_errors() {
     let repo = setup();
     let alice = token_user("alice", &["read", "write"]);
