@@ -10,11 +10,12 @@ import { Logbook } from "./pages/logbook";
 import { Login } from "./pages/Login";
 import { AuthCallback } from "./pages/AuthCallback";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { usePersistedBook } from "@/hooks/usePersistedBook";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 
 const MainApp = () => {
   const [page, setPage] = useState(1);
-  const [book, setBook] = useState<Book | null>(null);
+  const [book, setBook] = usePersistedBook();
   const pages = [
     <Lapnote book={book} />,
     <Bookshelf book={book} setBook={setBook} setPage={setPage} />,

@@ -39,7 +39,14 @@ export const Bookshelf = ({
   setBook: React.Dispatch<React.SetStateAction<Book | null>>;
   setPage: React.Dispatch<React.SetStateAction<number>>;
 }) => {
-  const { books, loadBooks } = useLoadBooks();
+  const { books, booksLoaded, loadBooks } = useLoadBooks();
+
+  // サーバーの一覧に無い本の選択は解除する
+  useEffect(() => {
+    if (booksLoaded && book && !books.some((b) => b.isbn === book.isbn)) {
+      setBook(null);
+    }
+  }, [booksLoaded, books, book, setBook]);
   const [searchTerm, setSearchTerm] = useState("");
   const [isbnResult, setIsbnResult] = useState<BookListResult>({
     status: "idle",
@@ -136,7 +143,8 @@ export const Bookshelf = ({
 
   useEffect(() => {
     if (filteredBooks.length === 0) {
-      setBook(null);
+      // 一覧の取得前は、復元した選択を消さない
+      if (booksLoaded || books.length > 0) setBook(null);
       return;
     }
     const isSelectedStillVisible = filteredBooks.some(

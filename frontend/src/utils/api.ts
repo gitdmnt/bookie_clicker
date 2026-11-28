@@ -2,8 +2,18 @@
  * 統合API - Webバックエンドへのアクセス
  */
 import * as WebAPI from "./api-web";
+import { invalidateCache } from "./cache";
 
 const api = WebAPI;
+
+// 書き込み成功の直後に、元データのキャッシュを無効化する
+const invalidating =
+  <A extends unknown[], R>(fn: (...args: A) => Promise<R>) =>
+  async (...args: A): Promise<R> => {
+    const result = await fn(...args);
+    invalidateCache("books", "stats");
+    return result;
+  };
 
 // ============================================================
 // Book API
@@ -16,15 +26,15 @@ export const scanBarcodeISBN = api.scanBarcodeISBN;
 // Database Operations
 // ============================================================
 
-export const addBook = api.addBook;
-export const addReadingLog = api.addReadingLog;
-export const uploadBookCover = api.uploadBookCover;
+export const addBook = invalidating(api.addBook);
+export const addReadingLog = invalidating(api.addReadingLog);
+export const uploadBookCover = invalidating(api.uploadBookCover);
 export const selectBooks = api.selectBooks;
 export const selectReadingLogs = api.selectReadingLogs;
 export const selectLaps = api.selectLaps;
-export const deleteBooks = api.deleteBooks;
-export const deleteReadingLogs = api.deleteReadingLogs;
-export const deleteLap = api.deleteLap;
+export const deleteBooks = invalidating(api.deleteBooks);
+export const deleteReadingLogs = invalidating(api.deleteReadingLogs);
+export const deleteLap = invalidating(api.deleteLap);
 export const exportDatabase = api.exportDatabase;
 
 // ============================================================
@@ -53,7 +63,7 @@ export const getTimer = api.getTimer;
 export const getTimerLaps = api.getTimerLaps;
 export const timerLap = api.timerLap;
 export const onTimerTick = api.onTimerTick;
-export const saveTimerSession = api.saveTimerSession;
+export const saveTimerSession = invalidating(api.saveTimerSession);
 
 // ============================================================
 // Other External APIs (環境非依存)

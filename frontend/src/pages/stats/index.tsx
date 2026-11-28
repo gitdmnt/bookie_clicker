@@ -1,5 +1,5 @@
 import { Icon } from "@/components/ui/Icon";
-import { useState, useEffect } from "react";
+import { useCachedResource } from "@/hooks/useCachedResource";
 import { selectBooks, selectReadingLogs, selectLaps } from "@/utils/api";
 import { TopBooksRanking } from "./TopBooksRanking";
 import { TimeSlotDistribution } from "@/components/statistics/TimeSlotDistribution";
@@ -16,52 +16,29 @@ import { CumulativeChart } from "./CumulativeChart";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 export const Stats = () => {
-  const [books, setBooks] = useState<Book[]>([]);
-  const [allLogs, setAllLogs] = useState<
-    { readingLog: ReadingLog; laps: Lap[] }[]
-  >([]);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        setIsLoading(true);
-        const query = { elementType: "book" };
-        const booksData = await selectBooks(query);
-        setBooks(booksData);
-
-        // 全ての本の読書ログを取得
-        const logsPromises = booksData.map(async (book) => {
-          const query: Query = {
-            elementType: "readingLog",
-            isbn: book.isbn,
-          };
+  // 統計の計算は毎回行い、取得した元データだけをキャッシュする
+  const { data, settled } = useCachedResource("stats", async () => {
+    const books = await selectBooks({ elementType: "book" });
+    // 全ての本の読書ログを取得
+    const allLogs = (
+      await Promise.all(
+        books.map(async (book) => {
+          const query: Query = { elementType: "readingLog", isbn: book.isbn };
           const logs: ReadingLog[] = await selectReadingLogs(query);
-
-          const logsWithLaps = await Promise.all(
-            logs.map(async (log) => {
-              if (!log.id) {
-                return { readingLog: log, laps: [] };
-              }
-              const laps: Lap[] = await selectLaps(log);
-              return { readingLog: log, laps };
-            }),
+          return Promise.all(
+            logs.map(async (log) => ({
+              readingLog: log,
+              laps: log.id ? await selectLaps(log) : ([] as Lap[]),
+            })),
           );
-
-          return logsWithLaps;
-        });
-
-        const allLogsData = (await Promise.all(logsPromises)).flat();
-        setAllLogs(allLogsData);
-      } catch (error) {
-        console.error("Failed to fetch stats data", error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchData();
-  }, []);
+        }),
+      )
+    ).flat();
+    return { books, allLogs };
+  });
+  const books = data?.books ?? [];
+  const allLogs = data?.allLogs ?? [];
+  const isLoading = !data && !settled;
 
   // 本別統計
 

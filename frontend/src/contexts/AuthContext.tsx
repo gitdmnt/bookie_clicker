@@ -10,6 +10,7 @@ import {
   useEffect,
   ReactNode,
 } from "react";
+import { clearAllCache, setCacheUser } from "@/utils/cache";
 import { generateCodeVerifier, generateCodeChallenge } from "@/utils/pkce";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "";
@@ -75,6 +76,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       // localStorageのセッショントークンをAuthorizationヘッダーで送信
       const token = getSessionToken();
       if (!token) {
+        clearAllCache();
         setIsLoading(false);
         return;
       }
@@ -83,8 +85,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
       if (response.ok) {
         const userData = await response.json();
+        setCacheUser(userData.id);
         setUser(userData);
       } else {
+        clearAllCache();
         // トークンが無効・期限切れなら削除
         clearSessionToken();
       }
@@ -118,6 +122,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const logout = async () => {
     const token = getSessionToken();
+    // サーバー応答に関わらず、他人のデータを残さないため先に消す
+    setCacheUser(null);
+    clearAllCache();
     if (token) {
       await fetchWithAuth(`${API_BASE}/api/auth/logout`, { method: "POST" });
       clearSessionToken();

@@ -33,6 +33,7 @@ vi.mock("@/utils/isbn", () => ({
 
 // vi.mock の後にインポート
 import { Bookshelf } from "@/pages/bookshelf";
+import { readCache, setCacheUser, writeCache } from "@/utils/cache";
 
 describe("Bookshelf 結合テスト", () => {
   const book1 = createBook(9784001234567, {
@@ -136,5 +137,48 @@ describe("Bookshelf 結合テスト", () => {
     render(<Bookshelf book={null} setBook={setBook} setPage={setPage} />);
     await screen.findByAltText("テストブック1");
     expect(screen.queryByText(/手入力/)).toBeNull();
+  });
+
+  describe("キャッシュ", () => {
+    beforeEach(() => {
+      localStorage.clear();
+      setCacheUser("u1");
+    });
+
+    it("保存済みの一覧を先に出し、サーバー結果で置き換え、保存し直す", async () => {
+      writeCache("books", [book1]);
+      let resolve!: (v: Book[]) => void;
+      mockSelectBooks.mockReturnValue(new Promise<Book[]>((r) => (resolve = r)));
+      render(<Bookshelf book={null} setBook={setBook} setPage={setPage} />);
+
+      expect(screen.getByAltText("テストブック1")).toBeTruthy();
+      expect(screen.queryByAltText("React入門")).toBeNull();
+
+      resolve([book2]);
+      await waitFor(() => expect(screen.getByAltText("React入門")).toBeTruthy());
+      expect(screen.queryByAltText("テストブック1")).toBeNull();
+      expect(readCache<Book[]>("books")!.map((b) => b.isbn)).toEqual([
+        book2.isbn,
+      ]);
+    });
+
+    it("選択中の本が一覧から消えていたら解除する", async () => {
+      render(<Bookshelf book={book1} setBook={setBook} setPage={setPage} />);
+      await waitFor(() => expect(screen.getByAltText("React入門")).toBeTruthy());
+      expect(setBook).not.toHaveBeenCalled();
+
+      mockSelectBooks.mockResolvedValue([book2]);
+      setBook.mockClear();
+      render(<Bookshelf book={book1} setBook={setBook} setPage={setPage} />);
+      await waitFor(() => expect(setBook).toHaveBeenCalledWith(null));
+    });
+
+    it("保存済みの一覧だけでは選択を解除しない", async () => {
+      writeCache("books", [book2]);
+      mockSelectBooks.mockReturnValue(new Promise(() => {}));
+      render(<Bookshelf book={book1} setBook={setBook} setPage={setPage} />);
+      await Promise.resolve();
+      expect(setBook).not.toHaveBeenCalled();
+    });
   });
 });
