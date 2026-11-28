@@ -54,21 +54,11 @@ export const BookCard = ({
       }}
     >
       <div className="shrink-0">
-        {isManualBook(book) ? (
-          <div
-            role="img"
-            aria-label={book.title}
-            className="flex w-24 h-36 items-center justify-center rounded border-2 border-black bg-gray-100 text-3xl"
-          >
-            📖
-          </div>
-        ) : (
-          <BookCover
-            src={book.imageUrl}
-            title={book.title}
-            className="w-24 h-36 object-cover rounded border-2 border-black text-3xl"
-          />
-        )}
+        <BookCover
+          src={isManualBook(book) ? undefined : book.imageUrl}
+          title={book.title}
+          className="w-24 h-36 object-cover rounded border-2 border-black text-3xl"
+        />
       </div>
       {isActive && (
         <motion.div
