@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import MenuBar from "@/components/MenuBar";
-import "@flaticon/flaticon-uicons/css/regular/rounded.css";
 import "./App.css";
 import { Bookshelf } from "./pages/bookshelf";
 import { Lapnote } from "./pages/lapnote";
