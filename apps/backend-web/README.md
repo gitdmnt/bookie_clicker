@@ -131,15 +131,13 @@ src/
 
 ## フロントエンド統合
 
-フロントエンドは環境検出により自動的にTauri/Web APIを切り替えます。
+フロントエンドは `api.ts` が `api-web` を経由してこのバックエンドを呼び出します。
 
 ```typescript
 // frontend/src/utils/api.ts
-import { isTauri } from "./env-detect";
-import * as TauriAPI from "./api-tauri";
 import * as WebAPI from "./api-web";
 
-const api = isTauri() ? TauriAPI : WebAPI;
+const api = WebAPI;
 
 export const addBook = api.addBook;
 // ...
