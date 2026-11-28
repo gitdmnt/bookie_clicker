@@ -27,6 +27,17 @@ resource "cloudflare_d1_database" "bookie" {
   }
 }
 
+# 手動登録した表紙画像の保存先。Worker からは wrangler.toml の binding COVERS で使う。
+# 画像は Worker が /covers/* で配信するので、バケットは公開しない
+resource "cloudflare_r2_bucket" "covers" {
+  account_id = var.cloudflare_account_id
+  name       = var.covers_bucket_name
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
 # Worker の枠だけを作る。コード・assets・bindings・vars・secret は wrangler deploy が持つ
 resource "cloudflare_worker" "app" {
   account_id = var.cloudflare_account_id

@@ -12,7 +12,7 @@ command = "cargo install worker-build@^0.7 && worker-build --release"
 directory = "../../frontend/dist"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
-run_worker_first = ["/api/*", "/health", "/mcp"]
+run_worker_first = ["/api/*", "/health", "/mcp", "/covers/*"]
 
 # ローカル (wrangler dev) は Google の承認済みリダイレクト URI に合わせて 1430 番で待ち受ける
 [dev]
@@ -22,6 +22,11 @@ port = 1430
 binding = "DB"
 database_name = "bookie"
 database_id = "1d1fa696-695e-4b82-a77a-fdc359c17f81"
+
+# 手動登録した表紙画像。バケットは Terraform (infra/) で作る
+[[r2_buckets]]
+binding = "COVERS"
+bucket_name = "bookie-clicker-covers"
 
 [vars]
 ENVIRONMENT = "production"

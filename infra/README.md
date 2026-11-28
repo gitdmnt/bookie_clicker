@@ -4,8 +4,8 @@
 
 | 管理者 | 対象 |
 | --- | --- |
-| Terraform | Cloudflare D1 `bookie` (既存を import)、Worker の枠 `bookie-clicker`、カスタムドメイン bc.udama.net、GCP の API 有効化 |
-| wrangler deploy | Worker のコード、Static Assets、bindings (D1)、vars、secret |
+| Terraform | Cloudflare D1 `bookie` (既存を import)、R2 バケット `bookie-clicker-covers` (表紙画像)、Worker の枠 `bookie-clicker`、カスタムドメイン bc.udama.net、GCP の API 有効化 |
+| wrangler deploy | Worker のコード、Static Assets、bindings (D1、R2)、vars、secret |
 
 デプロイ本体は wrangler 一本に決めた。理由は、Rust Worker のビルド (worker-build) と Static Assets のアップロードを wrangler がそのまま扱え、Terraform の `cloudflare_workers_script` で再現すると wasm と assets の扱いが重くなるため。
 
@@ -26,6 +26,7 @@ Cloudflare トークンの権限 (Account: lumpoler@gmail.com's Account, Zone: u
 
 - Account / Workers Scripts: Edit
 - Account / D1: Edit
+- Account / Workers R2 Storage: Edit
 - Zone / Workers Routes: Edit
 - Zone / DNS: Edit
 - Zone / Zone: Read

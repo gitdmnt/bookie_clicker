@@ -176,6 +176,24 @@ impl<E: SqlExec> Repo<E> {
         Ok(rows.first().and_then(parse_library_book))
     }
 
+    /// 表紙が未登録 (空) で、`user_id` が所持している本の表紙 URL を設定する。
+    /// 共有の書誌マスタなので、既にある表紙は上書きしない。変更行数 (0 か 1) を返す。
+    pub async fn set_cover_if_empty(
+        &self,
+        user_id: &str,
+        isbn: u64,
+        image_url: &str,
+    ) -> Result<u64, DbError> {
+        let changes = self
+            .exec
+            .batch(vec![Stmt::new(
+                "UPDATE books_master SET image_url = ? WHERE isbn = ? AND (image_url IS NULL OR image_url = '') AND EXISTS (SELECT 1 FROM user_books WHERE user_id = ? AND isbn = ?)",
+                p![image_url, isbn, user_id, isbn],
+            )])
+            .await?;
+        Ok(changes.first().copied().unwrap_or(0))
+    }
+
     pub async fn count_library_books(&self, user_id: &str) -> Result<u64, DbError> {
         let rows = self
             .exec

@@ -6,12 +6,14 @@ export const BookshelfGrid = ({
   onSelect,
   setPage,
   isAddMode = false,
+  onCoverUploaded,
 }: {
   books: Book[];
   selectedBook: Book | null;
   onSelect: (book: Book) => void;
   setPage: React.Dispatch<React.SetStateAction<number>>;
   isAddMode?: boolean;
+  onCoverUploaded?: (book: Book, imageUrl: string) => void;
 }) => (
   <div className="flex flex-wrap overflow-x-hidden">
     {/* 行の右端の本が描画範囲から溢れてしまいそうなとき、本来は改行したいのだが、
@@ -24,6 +26,9 @@ export const BookshelfGrid = ({
         onSelect={() => onSelect(book)}
         setPage={isAddMode ? undefined : setPage}
         isAddMode={isAddMode}
+        onCoverUploaded={
+          onCoverUploaded && ((url) => onCoverUploaded(book, url))
+        }
       />
     ))}
   </div>

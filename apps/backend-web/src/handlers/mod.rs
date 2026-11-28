@@ -1,6 +1,7 @@
 pub mod auth;
 pub mod books;
 pub mod common;
+pub mod covers;
 pub mod export;
 pub mod laps;
 pub mod mcp;

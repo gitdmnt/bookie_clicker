@@ -18,6 +18,7 @@ export const scanBarcodeISBN = api.scanBarcodeISBN;
 
 export const addBook = api.addBook;
 export const addReadingLog = api.addReadingLog;
+export const uploadBookCover = api.uploadBookCover;
 export const selectBooks = api.selectBooks;
 export const selectReadingLogs = api.selectReadingLogs;
 export const selectLaps = api.selectLaps;

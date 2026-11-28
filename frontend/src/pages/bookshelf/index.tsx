@@ -171,6 +171,10 @@ export const Bookshelf = ({
                 selectedBook={book}
                 onSelect={(book: Book) => setBook(book)}
                 setPage={setPage}
+                onCoverUploaded={async (target, imageUrl) => {
+                  setBook({ ...target, imageUrl });
+                  await loadBooks();
+                }}
               />
             ) : isbnResult.status === "loading" ? (
               <div className="flex justify-center items-center h-80">

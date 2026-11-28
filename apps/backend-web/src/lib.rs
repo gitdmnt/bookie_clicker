@@ -32,6 +32,10 @@ async fn main(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         .get_async("/api/books", handlers::books::select_books)
         .delete_async("/api/books", handlers::books::delete_books)
         //
+        // Cover images (R2)
+        .put_async("/api/books/:isbn/cover", handlers::covers::put_cover)
+        .get_async("/covers/:key", handlers::covers::get_cover)
+        //
         // Book search
         .post_async("/api/books/search", handlers::books::search_books)
         //

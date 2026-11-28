@@ -1146,3 +1146,211 @@ fn search_merges_master_and_ndl_without_duplicates_and_survives_ndl_failure() {
     assert_eq!(search(&svc, &down, Some(ISBN_A), None).unwrap().len(), 1);
     assert!(search(&svc, &down, Some(ISBN_B), None).is_err());
 }
+
+// ---------------- cover upload ----------------
+
+use std::cell::RefCell;
+use std::collections::HashMap;
+
+#[derive(Default)]
+struct MemStore(RefCell<HashMap<String, (String, Vec<u8>)>>);
+
+#[async_trait::async_trait(?Send)]
+impl CoverStore for MemStore {
+    async fn put(&self, key: &str, content_type: &str, bytes: Vec<u8>) -> Result<(), String> {
+        self.0
+            .borrow_mut()
+            .insert(key.to_string(), (content_type.to_string(), bytes));
+        Ok(())
+    }
+    async fn delete(&self, key: &str) -> Result<(), String> {
+        self.0.borrow_mut().remove(key);
+        Ok(())
+    }
+}
+
+fn png(extra: usize) -> Vec<u8> {
+    let mut v = vec![0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
+    v.resize(8 + extra, 0);
+    v
+}
+
+fn add_manual(repo: &Repo<SqliteExec>, user: &Principal) -> u64 {
+    block_on(Service::new(repo, user).add_book(
+        &MockHttp::ok(),
+        serde_json::from_value(json!({"title": "表紙なし"})).unwrap(),
+    ))
+    .unwrap()
+    .isbn
+}
+
+#[test]
+fn upload_cover_stores_image_and_sets_url() {
+    let repo = setup();
+    let alice = token_user("alice", &["read", "write"]);
+    let isbn = add_manual(&repo, &alice);
+    let store = MemStore::default();
+    let svc = Service::new(&repo, &alice);
+
+    let book = block_on(svc.upload_cover(&store, isbn, png(100))).unwrap();
+    assert!(book.image_url.starts_with(&format!("/covers/{}-", isbn)));
+    assert!(book.image_url.ends_with(".png"));
+    let key = book.image_url.trim_start_matches("/covers/");
+    assert!(is_valid_cover_key(key));
+    assert_eq!(store.0.borrow().get(key).unwrap().0, "image/png");
+    // 一覧にも反映される
+    let page = block_on(svc.list_books(Default::default())).unwrap();
+    assert_eq!(page.items[0].image_url, book.image_url);
+}
+
+#[test]
+fn upload_cover_works_for_isbn_books_and_all_formats() {
+    let repo = setup();
+    let alice = token_user("alice", &["read", "write"]);
+    let svc = Service::new(&repo, &alice);
+    let isbn = block_on(svc.add_book(
+        &MockHttp::ok(),
+        serde_json::from_value(json!({"isbn": ISBN_A, "title": "t"})).unwrap(),
+    ))
+    .unwrap()
+    .isbn;
+    let store = MemStore::default();
+    let mut webp = b"RIFF\0\0\0\0WEBPVP8 ".to_vec();
+    webp.resize(64, 0);
+    let book = block_on(svc.upload_cover(&store, isbn, webp)).unwrap();
+    assert!(book.image_url.ends_with(".webp"));
+
+    let isbn_b = add_manual(&repo, &alice);
+    let jpeg = vec![0xFF, 0xD8, 0xFF, 0xE0, 0, 0];
+    let book = block_on(svc.upload_cover(&store, isbn_b, jpeg)).unwrap();
+    assert!(book.image_url.ends_with(".jpg"));
+}
+
+#[test]
+fn upload_cover_validates_size_and_format() {
+    let repo = setup();
+    let alice = token_user("alice", &["read", "write"]);
+    let isbn = add_manual(&repo, &alice);
+    let store = MemStore::default();
+    let svc = Service::new(&repo, &alice);
+
+    let big = block_on(svc.upload_cover(&store, isbn, png(MAX_COVER_BYTES))).unwrap_err();
+    assert_eq!(big.status(), 413);
+    // ちょうど上限は通る
+    let mut ok = png(0);
+    ok.resize(MAX_COVER_BYTES, 0);
+    let mut limit = ok.clone();
+    limit[..8].copy_from_slice(&png(0));
+    assert!(block_on(svc.upload_cover(&store, isbn, limit)).is_ok());
+
+    let isbn2 = add_manual(&repo, &alice);
+    for bad in [vec![], b"GIF89a....".to_vec(), b"<svg></svg>".to_vec()] {
+        let e = block_on(svc.upload_cover(&store, isbn2, bad)).unwrap_err();
+        assert_eq!(e.status(), 400);
+    }
+    // 失敗した登録では何も保存されず、URL も変わらない
+    assert_eq!(store.0.borrow().len(), 1);
+    let page = block_on(svc.list_books(Default::default())).unwrap();
+    assert!(page
+        .items
+        .iter()
+        .any(|b| b.isbn == isbn2 && b.image_url.is_empty()));
+}
+
+#[test]
+fn upload_cover_requires_ownership_and_scope() {
+    let repo = setup();
+    let alice = token_user("alice", &["read", "write"]);
+    let bob = token_user("bob", &["read", "write"]);
+    let isbn = add_manual(&repo, &alice);
+    let store = MemStore::default();
+
+    // 本棚に持っていない人は登録できない (存在も教えない)
+    let e = block_on(Service::new(&repo, &bob).upload_cover(&store, isbn, png(10))).unwrap_err();
+    assert_eq!(e.status(), 404);
+    // write スコープが無いトークンは不可
+    let ro = token_user("alice", &["read"]);
+    let e = block_on(Service::new(&repo, &ro).upload_cover(&store, isbn, png(10))).unwrap_err();
+    assert_eq!(e.status(), 403);
+    assert!(store.0.borrow().is_empty());
+    let page = block_on(Service::new(&repo, &alice).list_books(Default::default())).unwrap();
+    assert_eq!(page.items[0].image_url, "");
+}
+
+#[test]
+fn upload_cover_never_overwrites_existing_cover() {
+    let repo = setup();
+    let alice = token_user("alice", &["read", "write"]);
+    let bob = token_user("bob", &["read", "write"]);
+    let isbn = add_manual(&repo, &alice);
+    let store = MemStore::default();
+    let first = block_on(Service::new(&repo, &alice).upload_cover(&store, isbn, png(10))).unwrap();
+
+    let e = block_on(Service::new(&repo, &alice).upload_cover(&store, isbn, png(20))).unwrap_err();
+    assert_eq!(e.status(), 409);
+
+    // 共有マスタなので、同じ本を持つ別ユーザーにも表紙が見え、上書きもできない
+    let svc_b = Service::new(&repo, &bob);
+    repo_add_user_book(&repo, "bob", isbn);
+    let seen = block_on(svc_b.list_books(Default::default())).unwrap();
+    assert_eq!(seen.items[0].image_url, first.image_url);
+    let e = block_on(svc_b.upload_cover(&store, isbn, png(30))).unwrap_err();
+    assert_eq!(e.status(), 409);
+    assert_eq!(store.0.borrow().len(), 1);
+
+    // NDL などの外部 URL がある本も同じ
+    let svc = Service::new(&repo, &alice);
+    let ext = block_on(
+        svc.add_book(
+            &MockHttp::ok(),
+            serde_json::from_value(json!({"title": "x", "imageUrl": "https://example.com/c.jpg"}))
+                .unwrap(),
+        ),
+    )
+    .unwrap();
+    let e = block_on(svc.upload_cover(&store, ext.isbn, png(10))).unwrap_err();
+    assert_eq!(e.status(), 409);
+}
+
+#[test]
+fn lost_race_removes_stored_object() {
+    // 事前チェックの後に別の人が先に登録した場合: 条件付き UPDATE が 0 行になり、保存した画像を消す
+    let repo = setup();
+    let alice = token_user("alice", &["read", "write"]);
+    let isbn = add_manual(&repo, &alice);
+    let changed = block_on(repo.set_cover_if_empty("alice", isbn, "/covers/1-a.png")).unwrap();
+    assert_eq!(changed, 1);
+    let changed = block_on(repo.set_cover_if_empty("alice", isbn, "/covers/1-b.png")).unwrap();
+    assert_eq!(changed, 0);
+    // 持っていない人は 0 行
+    let changed = block_on(repo.set_cover_if_empty("bob", isbn, "/covers/1-c.png")).unwrap();
+    assert_eq!(changed, 0);
+}
+
+fn repo_add_user_book(repo: &Repo<SqliteExec>, user: &str, isbn: u64) {
+    repo.exec_for_test()
+        .conn
+        .borrow()
+        .execute(
+            "INSERT INTO user_books (id, user_id, isbn, added_at) VALUES (?1, ?2, ?3, 'now')",
+            rusqlite::params![format!("ub-{user}"), user, isbn as i64],
+        )
+        .unwrap();
+}
+
+#[test]
+fn cover_key_validation() {
+    assert!(is_valid_cover_key("9784003101018-01abcxyz.png"));
+    for bad in [
+        "",
+        "../x.png",
+        "a-b.gif",
+        "1-b/c.png",
+        "x-1.png",
+        "1-.png",
+        "1.png",
+        "1-a.png/",
+    ] {
+        assert!(!is_valid_cover_key(bad), "{bad}");
+    }
+}

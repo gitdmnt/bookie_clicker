@@ -106,6 +106,23 @@ export const addBook = async (
   return handleResponse<Book>(response);
 };
 
+/** 表紙画像として登録できる形式とサイズ (backend と同じ) */
+export const COVER_TYPES = ["image/jpeg", "image/png", "image/webp"];
+export const COVER_MAX_BYTES = 2 * 1024 * 1024;
+
+/** 表紙が未登録の本に画像を登録する。登録された表紙の URL を返す */
+export const uploadBookCover = async (
+  isbn: number,
+  file: Blob,
+): Promise<string> => {
+  const response = await fetchWithCredentials(
+    `${API_BASE}/api/books/${isbn}/cover`,
+    { method: "PUT", headers: { "Content-Type": file.type }, body: file },
+  );
+  const book = await handleResponse<{ imageUrl: string }>(response);
+  return book.imageUrl;
+};
+
 export const addReadingLog = async (readingLog: ReadingLog): Promise<void> => {
   const response = await fetchWithCredentials(`${API_BASE}/api/reading-logs`, {
     method: "POST",

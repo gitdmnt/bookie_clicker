@@ -4,7 +4,7 @@
 
 1 つの Rust Worker (`bookie-clicker`) が https://bc.udama.net で次を配信する。
 
-- `/api/*` と `/health`: Worker (Rust, D1 binding `DB`)
+- `/api/*`、`/health`、`/covers/*`: Worker (Rust, D1 binding `DB`、R2 binding `COVERS`)
 - それ以外: Workers Static Assets が `frontend/dist` を返す。該当ファイルがなければ `index.html` を返す (SPA フォールバック)
 - 同一オリジンなので CORS と `FRONTEND_ORIGINS` は不要。セッションは localStorage の Bearer トークン
 
@@ -12,8 +12,8 @@
 
 | 対象 | 管理するもの |
 | --- | --- |
-| Terraform (`infra/`) | D1 `bookie` (import)、Worker の枠、カスタムドメイン bc.udama.net (DNS と証明書も自動)、GCP の API 有効化 |
-| wrangler (`apps/backend-web/wrangler.toml`) | Worker のコード、assets、D1 binding、vars、secret |
+| Terraform (`infra/`) | D1 `bookie` (import)、R2 バケット `bookie-clicker-covers`、Worker の枠、カスタムドメイン bc.udama.net (DNS と証明書も自動)、GCP の API 有効化 |
+| wrangler (`apps/backend-web/wrangler.toml`) | Worker のコード、assets、D1 / R2 binding、vars、secret |
 
 詳しくは `infra/README.md`。
 
@@ -89,6 +89,18 @@ wrangler d1 execute bookie --remote --file src/db/schema.sql
 # Google のクライアント シークレット
 wrangler secret put GOOGLE_CLIENT_SECRET
 ```
+
+### 表紙画像の R2 バケット
+
+手動で登録した表紙画像は R2 バケット `bookie-clicker-covers` (binding `COVERS`) に保存し、Worker が `/covers/{key}` で配信する。バケットは初回デプロイの前に作る。バケットが無いと `wrangler deploy` が失敗する。
+
+```bash
+wrangler r2 bucket create bookie-clicker-covers
+```
+
+Terraform で管理する場合は `terraform apply` が同じバケットを作る (`infra/main.tf` の `cloudflare_r2_bucket.covers`)。先に wrangler で作った場合は `terraform import cloudflare_r2_bucket.covers b1b0eb0fb45095ab625360cacafbd3e9/bookie-clicker-covers` で取り込む。
+
+ローカル (`wrangler dev --local`) はローカルの R2 エミュレーションが使われるので、バケットの作成は要らない。
 
 ---
 

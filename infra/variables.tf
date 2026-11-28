@@ -47,3 +47,9 @@ variable "google_oauth_client_id" {
   type        = string
   default     = "728573759808-6ov3vi1oej38p6v5p50lki4q4fpjpnd0.apps.googleusercontent.com"
 }
+
+variable "covers_bucket_name" {
+  description = "表紙画像の R2 バケット名。apps/backend-web/wrangler.toml の bucket_name と一致させる"
+  type        = string
+  default     = "bookie-clicker-covers"
+}

@@ -20,3 +20,8 @@ output "oauth_redirect_uri" {
 output "google_oauth_client_id" {
   value = var.google_oauth_client_id
 }
+
+output "covers_bucket_name" {
+  description = "wrangler.toml の bucket_name と一致するはず"
+  value       = cloudflare_r2_bucket.covers.name
+}

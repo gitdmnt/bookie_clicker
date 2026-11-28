@@ -4,6 +4,7 @@
 //! SQL には必ず `principal.user_id()` を渡す。ハンドラ側で user_id を扱う必要は無い。
 
 mod cover;
+mod cover_upload;
 mod export;
 mod stats;
 #[cfg(test)]
@@ -21,6 +22,7 @@ use crate::db::repo::Repo;
 use crate::db::repo_v1::LibraryBook;
 use crate::principal::Principal;
 
+pub use cover_upload::{is_valid_cover_key, CoverStore, MAX_COVER_BYTES};
 pub use export::{Export, ExportFormat};
 pub use stats::Stats;
 
@@ -44,6 +46,8 @@ pub enum ServiceError {
     SessionRequired,
     NotFound(String),
     Conflict(String),
+    /// 本文が大きすぎる
+    PayloadTooLarge(String),
     /// NDL など外部サービスの失敗
     Upstream(String),
     /// 内部エラー。詳細はクライアントに返さない。
@@ -57,6 +61,7 @@ impl ServiceError {
             ServiceError::Forbidden(_) | ServiceError::SessionRequired => 403,
             ServiceError::NotFound(_) => 404,
             ServiceError::Conflict(_) => 409,
+            ServiceError::PayloadTooLarge(_) => 413,
             ServiceError::Upstream(_) => 502,
             ServiceError::Internal(_) => 500,
         }
@@ -69,6 +74,7 @@ impl ServiceError {
             ServiceError::SessionRequired => "session_required",
             ServiceError::NotFound(_) => "not_found",
             ServiceError::Conflict(_) => "conflict",
+            ServiceError::PayloadTooLarge(_) => "payload_too_large",
             ServiceError::Upstream(_) => "upstream_error",
             ServiceError::Internal(_) => "internal_error",
         }
@@ -80,6 +86,7 @@ impl ServiceError {
             ServiceError::BadRequest(m)
             | ServiceError::NotFound(m)
             | ServiceError::Conflict(m)
+            | ServiceError::PayloadTooLarge(m)
             | ServiceError::Upstream(m) => m.clone(),
             ServiceError::Forbidden(scope) => {
                 format!("This token lacks the '{}' scope", scope.as_str())

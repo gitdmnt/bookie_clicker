@@ -2,7 +2,7 @@ import { Icon } from "@/components/ui/Icon";
 import { BookCover } from "@/components/ui/BookCover";
 import { motion } from "framer-motion";
 
-import { isManualBook } from "@/utils/book";
+import { CoverUploadButton } from "@/components/ui/CoverUploadButton";
 
 export const BookCard = ({
   book,
@@ -10,12 +10,14 @@ export const BookCard = ({
   onSelect,
   setPage,
   isAddMode = false,
+  onCoverUploaded,
 }: {
   book: Book;
   isActive: boolean;
   onSelect: () => void;
   setPage?: React.Dispatch<React.SetStateAction<number>>;
   isAddMode?: boolean;
+  onCoverUploaded?: (imageUrl: string) => void;
 }) => (
   <button
     className={`group my-2 ${isActive ? "w-full" : ""}`}
@@ -55,7 +57,7 @@ export const BookCard = ({
     >
       <div className="shrink-0">
         <BookCover
-          src={isManualBook(book) ? undefined : book.imageUrl}
+          src={book.imageUrl}
           title={book.title}
           className="w-24 h-36 object-cover rounded border-2 border-black text-3xl"
         />
@@ -97,27 +99,36 @@ export const BookCard = ({
               <Icon name="books" /> この本を追加
             </button>
           ) : setPage ? (
-            <div className="flex gap-2 w-full">
-              <button
-                type="button"
-                className="flex-1 rounded-lg border-3 border-black bg-nb-blue px-3 py-1.5 text-xs font-black text-white shadow-brutal hover:shadow-brutal-sm active:shadow-none active:translate-x-[2px] active:translate-y-[2px] transition-all"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setPage(0);
-                }}
-              >
-                <Icon name="book-open-cover" /> 読む
-              </button>
-              <button
-                type="button"
-                className="flex-1 rounded-lg border-3 border-black bg-nb-purple px-3 py-1.5 text-xs font-black text-white shadow-brutal hover:shadow-brutal-sm active:shadow-none active:translate-x-[2px] active:translate-y-[2px] transition-all"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setPage(2);
-                }}
-              >
-                <Icon name="chart-histogram" /> 記録
-              </button>
+            <div className="flex flex-col gap-2 w-full">
+              {!book.imageUrl && onCoverUploaded && (
+                <CoverUploadButton
+                  isbn={book.isbn}
+                  onUploaded={onCoverUploaded}
+                  className="w-full rounded-lg border-3 border-black bg-white px-3 py-1.5 text-xs font-black text-black shadow-brutal-sm disabled:opacity-50"
+                />
+              )}
+              <div className="flex gap-2 w-full">
+                <button
+                  type="button"
+                  className="flex-1 rounded-lg border-3 border-black bg-nb-blue px-3 py-1.5 text-xs font-black text-white shadow-brutal hover:shadow-brutal-sm active:shadow-none active:translate-x-[2px] active:translate-y-[2px] transition-all"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setPage(0);
+                  }}
+                >
+                  <Icon name="book-open-cover" /> 読む
+                </button>
+                <button
+                  type="button"
+                  className="flex-1 rounded-lg border-3 border-black bg-nb-purple px-3 py-1.5 text-xs font-black text-white shadow-brutal hover:shadow-brutal-sm active:shadow-none active:translate-x-[2px] active:translate-y-[2px] transition-all"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setPage(2);
+                  }}
+                >
+                  <Icon name="chart-histogram" /> 記録
+                </button>
+              </div>
             </div>
           ) : null}
         </motion.div>
