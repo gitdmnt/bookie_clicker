@@ -103,18 +103,34 @@ mod tests {
     #[test]
     fn timer_duration_excludes_paused() {
         let now = chrono::Utc::now();
-        let t = timer("2026-02-23T10:00:00+00:00", Some("2026-02-23T10:45:00+00:00"), 0);
+        let t = timer(
+            "2026-02-23T10:00:00+00:00",
+            Some("2026-02-23T10:45:00+00:00"),
+            0,
+        );
         assert_eq!(t.duration_sec(now), Some(2700));
-        let t = timer("2026-02-23T10:00:00+00:00", Some("2026-02-23T10:45:00+00:00"), 300_000);
+        let t = timer(
+            "2026-02-23T10:00:00+00:00",
+            Some("2026-02-23T10:45:00+00:00"),
+            300_000,
+        );
         assert_eq!(t.duration_sec(now), Some(2400));
     }
 
     #[test]
     fn timer_duration_clamps_and_handles_timezone() {
         let now = chrono::Utc::now();
-        let t = timer("2026-02-23T10:00:00+00:00", Some("2026-02-23T10:01:00+00:00"), 999_999);
+        let t = timer(
+            "2026-02-23T10:00:00+00:00",
+            Some("2026-02-23T10:01:00+00:00"),
+            999_999,
+        );
         assert_eq!(t.duration_sec(now), Some(0));
-        let t = timer("2026-02-23T10:00:00+09:00", Some("2026-02-23T02:00:00+00:00"), 0);
+        let t = timer(
+            "2026-02-23T10:00:00+09:00",
+            Some("2026-02-23T02:00:00+00:00"),
+            0,
+        );
         assert_eq!(t.duration_sec(now), Some(3600));
         assert_eq!(timer("bad", None, 0).duration_sec(now), None);
     }

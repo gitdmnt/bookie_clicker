@@ -52,7 +52,11 @@ fn run_one(conn: &Connection, stmt: &Stmt) -> Result<(Vec<Value>, u64), DbError>
             stmt.params.len()
         )));
     }
-    let names: Vec<String> = prepared.column_names().iter().map(|s| s.to_string()).collect();
+    let names: Vec<String> = prepared
+        .column_names()
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
     let mut rows = Vec::new();
     let mut q = prepared
         .query(params_from_iter(stmt.params.iter().map(to_sql)))
@@ -186,8 +190,13 @@ fn every_executed_stmt_binds_all_placeholders() {
     let repo = setup();
     block_on(async {
         repo.add_book_with_user(book(1), "alice").await.unwrap();
-        let id = repo.add_reading_log_with_user(log(1, None), "alice").await.unwrap();
-        repo.add_laps_with_user(log(1, Some(&id)), vec![lap("l1")], "alice").await.unwrap();
+        let id = repo
+            .add_reading_log_with_user(log(1, None), "alice")
+            .await
+            .unwrap();
+        repo.add_laps_with_user(log(1, Some(&id)), vec![lap("l1")], "alice")
+            .await
+            .unwrap();
         repo.find_books(uq("alice")).await.unwrap();
         repo.find_reading_logs(uq("alice")).await.unwrap();
         repo.find_laps("alice", &id).await.unwrap();
@@ -212,9 +221,16 @@ fn multi_condition_queries_use_all_params() {
         assert_eq!(books[0].isbn, 2);
 
         // user_id + isbn + id の 3 条件
-        let a = repo.add_reading_log_with_user(log(1, Some("log-a")), "alice").await.unwrap();
-        repo.add_reading_log_with_user(log(2, Some("log-b")), "alice").await.unwrap();
-        repo.add_reading_log_with_user(log(1, Some("log-c")), "bob").await.unwrap();
+        let a = repo
+            .add_reading_log_with_user(log(1, Some("log-a")), "alice")
+            .await
+            .unwrap();
+        repo.add_reading_log_with_user(log(2, Some("log-b")), "alice")
+            .await
+            .unwrap();
+        repo.add_reading_log_with_user(log(1, Some("log-c")), "bob")
+            .await
+            .unwrap();
         let q = uq("alice")
             .filter(Filter::Eq("isbn".into(), FilterValue::U64(1)))
             .filter(Filter::Eq("id".into(), FilterValue::String(a.clone())));
@@ -262,9 +278,15 @@ fn delete_reading_logs_requires_id_and_only_touches_own_rows() {
     block_on(async {
         repo.add_book_with_user(book(1), "alice").await.unwrap();
         repo.add_book_with_user(book(1), "bob").await.unwrap();
-        repo.add_reading_log_with_user(log(1, Some("a1")), "alice").await.unwrap();
-        repo.add_reading_log_with_user(log(1, Some("a2")), "alice").await.unwrap();
-        repo.add_reading_log_with_user(log(1, Some("b1")), "bob").await.unwrap();
+        repo.add_reading_log_with_user(log(1, Some("a1")), "alice")
+            .await
+            .unwrap();
+        repo.add_reading_log_with_user(log(1, Some("a2")), "alice")
+            .await
+            .unwrap();
+        repo.add_reading_log_with_user(log(1, Some("b1")), "bob")
+            .await
+            .unwrap();
 
         // ID なしは拒否され、全件削除にならない
         assert!(repo.delete_reading_logs(uq("alice")).await.is_err());
@@ -285,7 +307,10 @@ fn delete_reading_logs_requires_id_and_only_touches_own_rows() {
 fn reading_log_requires_owned_book() {
     let repo = setup();
     block_on(async {
-        let err = repo.add_reading_log_with_user(log(9, None), "alice").await.unwrap_err();
+        let err = repo
+            .add_reading_log_with_user(log(9, None), "alice")
+            .await
+            .unwrap_err();
         assert_eq!(err, DbError::NotFound);
     });
 }
@@ -296,8 +321,12 @@ fn laps_are_scoped_to_log_owner() {
     block_on(async {
         repo.add_book_with_user(book(1), "alice").await.unwrap();
         repo.add_book_with_user(book(1), "bob").await.unwrap();
-        repo.add_reading_log_with_user(log(1, Some("a-log")), "alice").await.unwrap();
-        repo.add_reading_log_with_user(log(1, Some("b-log")), "bob").await.unwrap();
+        repo.add_reading_log_with_user(log(1, Some("a-log")), "alice")
+            .await
+            .unwrap();
+        repo.add_reading_log_with_user(log(1, Some("b-log")), "bob")
+            .await
+            .unwrap();
 
         // 自分のログには追加できる (batch で複数)
         repo.add_laps_with_user(log(1, Some("a-log")), vec![lap("l1"), lap("l2")], "alice")
@@ -329,11 +358,16 @@ fn add_laps_creates_log_when_id_missing() {
     let repo = setup();
     block_on(async {
         repo.add_book_with_user(book(1), "alice").await.unwrap();
-        repo.add_laps_with_user(log(1, None), vec![lap("l1")], "alice").await.unwrap();
+        repo.add_laps_with_user(log(1, None), vec![lap("l1")], "alice")
+            .await
+            .unwrap();
         assert_eq!(count(&repo, "reading_logs"), 1);
         assert_eq!(count(&repo, "laps"), 1);
         // 未所持の本ではログも作られない
-        let err = repo.add_laps_with_user(log(2, None), vec![lap("l2")], "alice").await.unwrap_err();
+        let err = repo
+            .add_laps_with_user(log(2, None), vec![lap("l2")], "alice")
+            .await
+            .unwrap_err();
         assert_eq!(err, DbError::NotFound);
         assert_eq!(count(&repo, "laps"), 1);
     });
@@ -360,7 +394,10 @@ fn timer_save_is_atomic_and_not_repeatable() {
         assert_eq!(count(&repo, "timer_sessions"), 1);
 
         // 他人のセッションは操作できない
-        assert_eq!(repo.get_timer_session(&s.id, "bob").await.unwrap_err(), DbError::NotFound);
+        assert_eq!(
+            repo.get_timer_session(&s.id, "bob").await.unwrap_err(),
+            DbError::NotFound
+        );
 
         let (log_id, _) = repo
             .save_timer_session(&s.id, "alice", 1, 1, 10, Some(5), vec![lap("t1")])
@@ -387,7 +424,13 @@ fn timer_save_unowned_book_leaves_session_unsaved() {
             .await
             .unwrap_err();
         assert_eq!(err, DbError::NotFound);
-        assert!(!repo.get_timer_session(&s.id, "alice").await.unwrap().is_saved);
+        assert!(
+            !repo
+                .get_timer_session(&s.id, "alice")
+                .await
+                .unwrap()
+                .is_saved
+        );
     });
 }
 
@@ -436,7 +479,11 @@ fn timer_pause_resume_stop_excludes_paused_time() {
         shift_timer(&repo, 300, Some(100));
         let r = repo.resume_timer_session(&s.id, "alice").await.unwrap();
         assert!(r.stop_time.is_none());
-        assert!((100_000..102_000).contains(&r.paused_ms), "paused = {}", r.paused_ms);
+        assert!(
+            (100_000..102_000).contains(&r.paused_ms),
+            "paused = {}",
+            r.paused_ms
+        );
         // 再開済みの再 resume は加算しない
         let r2 = repo.resume_timer_session(&s.id, "alice").await.unwrap();
         assert_eq!(r2.paused_ms, r.paused_ms);
@@ -459,9 +506,16 @@ fn timer_legacy_row_without_paused_ms_still_works() {
          INSERT INTO timer_sessions VALUES ('t1','alice','2026-01-01T00:00:00+00:00','2026-01-01T00:10:00+00:00',0,'x','x');",
     )
     .unwrap();
-    conn.execute_batch(include_str!("../../migrations/0001_timer_sessions_paused_ms.sql")).unwrap();
+    conn.execute_batch(include_str!(
+        "../../migrations/0001_timer_sessions_paused_ms.sql"
+    ))
+    .unwrap();
     let paused: i64 = conn
-        .query_row("SELECT paused_ms FROM timer_sessions WHERE id='t1'", [], |r| r.get(0))
+        .query_row(
+            "SELECT paused_ms FROM timer_sessions WHERE id='t1'",
+            [],
+            |r| r.get(0),
+        )
         .unwrap();
     assert_eq!(paused, 0);
 }

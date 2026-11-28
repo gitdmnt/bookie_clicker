@@ -397,7 +397,10 @@ mod tests {
     fn id_token_claims_validation() {
         let ok = claims("cid", "https://accounts.google.com", 2000);
         assert!(validate_id_token_claims(&ok, "cid", 1000).is_ok());
-        assert!(validate_id_token_claims(&claims("cid", "accounts.google.com", 2000), "cid", 1000).is_ok());
+        assert!(
+            validate_id_token_claims(&claims("cid", "accounts.google.com", 2000), "cid", 1000)
+                .is_ok()
+        );
         assert!(validate_id_token_claims(&ok, "other", 1000).is_err());
         assert!(validate_id_token_claims(&claims("cid", "evil.com", 2000), "cid", 1000).is_err());
         assert!(validate_id_token_claims(&ok, "cid", 2000).is_err());

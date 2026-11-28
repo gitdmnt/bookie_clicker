@@ -1,154 +1,169 @@
 # デプロイ手順
 
-## 前提条件
+## 構成
 
-- [Cloudflare アカウント](https://dash.cloudflare.com/) と Wrangler CLI (`npm i -g wrangler`)
-- [Google Cloud Console](https://console.cloud.google.com/) の OAuth 2.0 クライアントID/シークレット
-- bun がインストール済み
+1 つの Rust Worker (`bookie-clicker`) が https://bc.udama.net で次を配信する。
+
+- `/api/*` と `/health`: Worker (Rust, D1 binding `DB`)
+- それ以外: Workers Static Assets が `frontend/dist` を返す。該当ファイルがなければ `index.html` を返す (SPA フォールバック)
+- 同一オリジンなので CORS と `FRONTEND_ORIGINS` は不要。セッションは localStorage の Bearer トークン
+
+分担:
+
+| 対象 | 管理するもの |
+| --- | --- |
+| Terraform (`infra/`) | D1 `bookie` (import)、Worker の枠、カスタムドメイン bc.udama.net (DNS と証明書も自動)、GCP の API 有効化 |
+| wrangler (`apps/backend-web/wrangler.toml`) | Worker のコード、assets、D1 binding、vars、secret |
+
+詳しくは `infra/README.md`。
 
 ---
 
-## 1. バックエンド (Cloudflare Workers + D1)
+## 前提
 
-### 1-1. Wrangler ログイン
+- Cloudflare アカウント lumpoler@gmail.com (account id `b1b0eb0fb45095ab625360cacafbd3e9`)、zone udama.net が同アカウントにある
+- wrangler 4.x、Rust (wasm32-unknown-unknown ターゲット)、Node.js 20 以上、Terraform 1.5 以上
+- `wrangler login` 済み
+
+---
+
+## 1. Google OAuth の準備 (ブラウザ手作業。API では作れない)
+
+GCP プロジェクト `bookie-clicker-udama` (owner: 本人の Google アカウント) で行う。
+
+### 1-1. OAuth 同意画面
+
+1. https://console.cloud.google.com/ を 本人の Google アカウント で開く
+2. 左上のプロジェクト選択をクリックし、`bookie-clicker-udama` を選んで「開く」
+3. 左上の「≡」メニュー → 「API とサービス」 → 「OAuth 同意画面」をクリック
+   (新 UI では「Google Auth Platform」と表示される。左メニューの「ブランディング」に当たる)
+4. まだ設定していない場合は「開始」をクリック
+5. 「アプリ名」に `Bookie Clicker`、「ユーザーサポートメール」に自分のアドレスを選び「次へ」
+6. 「対象」で「外部」を選び「次へ」 (Workspace 組織内だけで使うなら「内部」)
+7. 「連絡先情報」にメールアドレスを入れ「次へ」
+8. 「ユーザー データに関するポリシー」に同意するチェックを入れ「続行」→「作成」
+9. 左メニュー「対象」(旧 UI は「テストユーザー」) を開く。公開ステータスが「テスト」のままなら、「ADD USERS」(ユーザーを追加) で自分の Google アカウントを追加して「保存」
+   (「アプリを公開」を押せば誰でもログインできるが、使うのは本人だけなので「テスト」のままでよい)
+10. 左メニュー「データ アクセス」 (旧 UI は「スコープ」) → 「スコープを追加または削除」で `openid`、`.../auth/userinfo.email`、`.../auth/userinfo.profile` にチェックを入れ「更新」→「保存」
+
+### 1-2. ウェブアプリ用 OAuth クライアント
+
+1. 左メニュー「クライアント」 (旧 UI は「API とサービス」→「認証情報」) を開く
+2. 「+ クライアントを作成」 (旧 UI は「+ 認証情報を作成」→「OAuth クライアント ID」) をクリック
+3. 「アプリケーションの種類」で「ウェブ アプリケーション」を選ぶ
+4. 「名前」に `bookie-clicker-web`
+5. 「承認済みの JavaScript 生成元」の「+ URI を追加」をクリックし `https://bc.udama.net` を入力。ローカル用にもう一度「+ URI を追加」を押して `http://localhost:1430` を入力
+6. 「承認済みのリダイレクト URI」の「+ URI を追加」をクリックし `https://bc.udama.net/auth/callback` を入力。もう一度追加して `http://localhost:1430/auth/callback` を入力
+7. 「作成」をクリック
+8. 表示された「クライアント ID」と「クライアント シークレット」を控える (シークレットはダイアログを閉じても、クライアントの詳細画面で再確認できる)
+9. クライアント ID が現在の値 (`971629838346-...apps.googleusercontent.com`) と違う場合は、次を書き換える
+   - `apps/backend-web/wrangler.toml` の `GOOGLE_CLIENT_ID`
+   - `frontend/.env.production` の `VITE_GOOGLE_CLIENT_ID`
+   - `infra/terraform.tfvars` の `google_oauth_client_id` (出力用)
+
+クライアント ID は公開情報なのでコミットしてよい。クライアント シークレットは絶対にコミットしない。
+
+---
+
+## 2. インフラ (Terraform)
+
+初回は `infra/README.md` の手順で D1 を import し、Worker の枠を作る。
 
 ```bash
-wrangler login
+cd infra
+terraform init
+# import は infra/README.md の「import コマンド」を実行
+terraform apply -target=cloudflare_worker.app
 ```
 
-### 1-2. D1 データベースを作成
+---
 
-```bash
-wrangler d1 create bookie
-```
-
-出力例:
-
-```
-✅ Successfully created DB 'bookie'
-{
-  "uuid": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",   ← これを使う
-  "name": "bookie"
-}
-```
-
-### 1-3. wrangler.toml を編集
-
-`apps/backend-web/wrangler.toml` の以下の項目を実際の値に書き換える:
-
-```toml
-[[d1_databases]]
-database_id = "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"  # 上で取得したUUID
-
-[vars]
-GOOGLE_CLIENT_ID    = "your-client-id.apps.googleusercontent.com"
-GOOGLE_REDIRECT_URI = "https://your-app.pages.dev/auth/callback"
-FRONTEND_ORIGIN     = "https://your-app.pages.dev"
-```
-
-### 1-4. D1 スキーマを適用 (マイグレーション)
+## 3. シークレットと D1 スキーマ
 
 ```bash
 cd apps/backend-web
 
-# 本番D1にスキーマを適用
+# D1 スキーマ (CREATE TABLE IF NOT EXISTS なので既存データは壊れない)
 wrangler d1 execute bookie --remote --file src/db/schema.sql
-```
 
-> ⚠️ 再実行しても `CREATE TABLE IF NOT EXISTS` で安全にスキップされる。
-
-### 1-5. Google クライアントシークレットを登録
-
-```bash
+# Google のクライアント シークレット
 wrangler secret put GOOGLE_CLIENT_SECRET
-# プロンプトにシークレット値を貼り付け
 ```
 
-### 1-6. Workers をデプロイ
+---
+
+## 4. ビルドとデプロイ
 
 ```bash
+# フロントエンド
+cp frontend/.env.example frontend/.env.production   # VITE_GOOGLE_CLIENT_ID を記入
+make frontend                                         # frontend/dist を生成
+
+# Worker + assets をデプロイ (`cargo install worker-build@^0.7` と worker-build を自動実行)
 cd apps/backend-web
 wrangler deploy
 ```
 
-デプロイ後のURLを控えておく（例: `https://bookie-backend-web.your-subdomain.workers.dev`）
+`make deploy` で両方を続けて実行できる。
+
+デプロイ後、カスタムドメインを張る。
+
+```bash
+cd infra
+terraform apply
+```
 
 ---
 
-## 2. フロントエンド (Vite + Cloudflare Pages)
-
-### 2-1. 環境変数ファイルを作成
+## 5. 確認
 
 ```bash
-cp frontend/.env.example frontend/.env.production
-```
-
-`frontend/.env.production` を編集:
-
-```env
-VITE_API_BASE_URL=https://bookie-backend-web.your-subdomain.workers.dev
-VITE_GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
-```
-
-### 2-2. ビルド
-
-```bash
-cd frontend
-bun install
-bun run build
-```
-
-`frontend/dist/` が生成される。
-
-### 2-3. Cloudflare Pages にデプロイ
-
-#### Wrangler CLI で直接:
-
-```bash
-wrangler pages deploy frontend/dist --project-name bookie-app
-```
-
-#### または Cloudflare ダッシュボードで:
-
-1. Pages → プロジェクト作成 → Git に接続
-2. ビルドコマンド: `cd frontend && bun install && bun run build`
-3. ビルド出力ディレクトリ: `frontend/dist`
-4. 環境変数に `VITE_API_BASE_URL` と `VITE_GOOGLE_CLIENT_ID` を設定
-
----
-
-## 3. Google OAuth 設定
-
-[Google Cloud Console](https://console.cloud.google.com/) → APIとサービス → 認証情報:
-
-- **承認済みの JavaScript 生成元**: `https://your-app.pages.dev`
-- **承認済みのリダイレクト URI**: `https://your-app.pages.dev/auth/callback`
-
----
-
-## 4. デプロイ後の確認
-
-```bash
-# ヘルスチェック
-curl https://bookie-backend-web.your-subdomain.workers.dev/health
-# → "OK"
-
-# D1テーブル確認
+curl https://bc.udama.net/health          # → OK
+curl -I https://bc.udama.net/some/spa/path  # → 200 text/html (index.html)
 wrangler d1 execute bookie --remote --command "SELECT name FROM sqlite_master WHERE type='table';"
-# → users, sessions, books_master, user_books, reading_logs, laps, timer_sessions が含まれること
 ```
+
+ブラウザで https://bc.udama.net を開き、Google ログインして書籍の一覧が出ることを確認する。
 
 ---
 
-## 開発環境での起動
+## 6. 旧構成の廃止 (新 Worker の検証後に手動で行う)
+
+新 Worker で次を確認してから廃止する。
+
+- ログイン、書籍一覧、タイマーの保存が既存データで動く
+- D1 のデータが `bookie` のまま参照できている (D1 は新旧 Worker で同じものを共有しており、削除しない)
+
+手順:
+
+1. Google OAuth クライアントの承認済みリダイレクト URI から旧 `https://bookie-clicker.pages.dev/auth/callback` を削除する
+2. Pages プロジェクト `bookie-clicker` を削除する: ダッシュボード → Workers & Pages → `bookie-clicker` → Settings → 一番下の「Delete project」。または `wrangler pages project delete bookie-clicker`
+3. 旧 Worker `bookie-backend-web` を削除する: ダッシュボード → Workers & Pages → `bookie-backend-web` → Settings → 「Delete」。または `wrangler delete --name bookie-backend-web`。D1 binding はこの Worker の削除では消えない (D1 自体は残る)
+
+D1 `bookie` は新 Worker が使っているので削除しない。
+
+---
+
+## ローカル開発
+
+### 1 プロセス (本番と同じ構成)
 
 ```bash
-# バックエンド (ポート8787)
-cd apps/backend-web
-wrangler dev
-
-# フロントエンド (ポート1430)
-cd frontend
-bun run dev
+make dev
 ```
 
+`frontend/dist` をビルドし、`wrangler dev --local` が http://localhost:1430 でフロントと API を同一オリジンで配信する。初回は次を行う。
+
+```bash
+cp apps/backend-web/.dev.vars.example apps/backend-web/.dev.vars   # GOOGLE_CLIENT_SECRET を記入
+cp frontend/.env.example frontend/.env.local                        # VITE_GOOGLE_CLIENT_ID を記入
+```
+
+`.dev.vars` は `GOOGLE_REDIRECT_URI` を `http://localhost:1430/auth/callback` に上書きする。`--local` の D1 はローカル SQLite なので、初回は `wrangler d1 execute bookie --local --file src/db/schema.sql` でスキーマを作る。
+
+### HMR で画面を触る場合
+
+```bash
+cd apps/backend-web && wrangler dev --local --port 8787
+cd frontend && npm run dev     # http://localhost:1430。/api は vite が 8787 へ中継する
+```

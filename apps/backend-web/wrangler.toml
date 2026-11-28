@@ -1,40 +1,32 @@
-name = "bookie-backend-web"
+name = "bookie-clicker"
 main = "build/worker/shim.mjs"
-compatibility_date = "2024-01-01"
+compatibility_date = "2025-01-01"
 
 [build]
-command = "cargo install worker-build && worker-build --release"
+command = "cargo install worker-build@^0.7 && worker-build --release"
 
+# frontend/dist を配信する (事前に `npm run build` が必要)。
+# /api と /health は常に Worker が処理し、それ以外は静的ファイル、
+# 該当なしは index.html (SPA フォールバック) を返す。
+[assets]
+directory = "../../frontend/dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/health"]
+
+# ローカル (wrangler dev) は Google の承認済みリダイレクト URI に合わせて 1430 番で待ち受ける
+[dev]
+port = 1430
 
 [[d1_databases]]
 binding = "DB"
 database_name = "bookie"
-# `wrangler d1 create bookie` を実行して取得した実際のIDに置き換えること
 database_id = "1d1fa696-695e-4b82-a77a-fdc359c17f81"
 
 [vars]
 ENVIRONMENT = "production"
-# Google OAuth クライアントID (https://console.cloud.google.com)
 GOOGLE_CLIENT_ID = "971629838346-4hhc8e5n1n17vl1kal3lt0sstsmop110.apps.googleusercontent.com"
-# フロントエンドのリダイレクトURI (例: https://your-app.pages.dev/auth/callback)
-GOOGLE_REDIRECT_URI = "https://bookie-clicker.pages.dev/auth/callback"
-# フロントエンドのオリジン (CORS用、カンマ区切りで複数指定可)
-FRONTEND_ORIGINS = "https://bookie-clicker.pages.dev"
+GOOGLE_REDIRECT_URI = "https://bc.udama.net/auth/callback"
 
-# シークレットは wrangler secret put で設定すること:
-# wrangler secret put GOOGLE_CLIENT_SECRET
-
-# ローカル開発用設定 (wrangler dev で使用)
-[env.dev]
-name = "bookie-backend-web"
-
-[env.dev.vars]
-ENVIRONMENT = "development"
-GOOGLE_CLIENT_ID = "971629838346-4hhc8e5n1n17vl1kal3lt0sstsmop110.apps.googleusercontent.com"
-GOOGLE_REDIRECT_URI = "http://localhost:1430/auth/callback"
-FRONTEND_ORIGINS = "http://localhost:1430,http://localhost:5173"
-
-[[env.dev.d1_databases]]
-binding = "DB"
-database_name = "bookie"
-database_id = "1d1fa696-695e-4b82-a77a-fdc359c17f81"
+# シークレット: wrangler secret put GOOGLE_CLIENT_SECRET
+# カスタムドメイン bc.udama.net は Terraform (infra/) が管理する。ここに routes は書かない。

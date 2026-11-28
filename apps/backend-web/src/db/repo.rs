@@ -77,7 +77,9 @@ fn insert_lap_stmt(lap: &Lap, log_id: &str, user_id: &str) -> Stmt {
             OWNED_LOG_ROW
         ),
         p![
-            lap.id.clone().unwrap_or_else(|| ulid::Ulid::new().to_string()),
+            lap.id
+                .clone()
+                .unwrap_or_else(|| ulid::Ulid::new().to_string()),
             log_id,
             lap.elapsed_ms,
             lap.note.as_deref().unwrap_or(""),
@@ -193,7 +195,8 @@ fn delete_reading_logs_stmt(query: &QueryBuilder) -> Result<Stmt, DbError> {
     ))
 }
 
-const TIMER_COLUMNS: &str = "id, user_id, start_time, stop_time, is_saved, created_at, updated_at, paused_ms";
+const TIMER_COLUMNS: &str =
+    "id, user_id, start_time, stop_time, is_saved, created_at, updated_at, paused_ms";
 
 // ================================================================
 // Row parsers
@@ -287,13 +290,17 @@ impl<E: SqlExec> Repo<E> {
             upsert_master_stmt(&book)?,
             insert_user_book_stmt(user_id, book.isbn),
         ];
-        self.exec.batch(stmts).await.map(|_| ()).map_err(|e| match e {
-            DbError::UniqueConstraint(_) => DbError::UniqueConstraint(format!(
-                "User {} already has ISBN {}",
-                user_id, book.isbn
-            )),
-            other => other,
-        })
+        self.exec
+            .batch(stmts)
+            .await
+            .map(|_| ())
+            .map_err(|e| match e {
+                DbError::UniqueConstraint(_) => DbError::UniqueConstraint(format!(
+                    "User {} already has ISBN {}",
+                    user_id, book.isbn
+                )),
+                other => other,
+            })
     }
 
     /// 書誌情報をまとめて books_master に追加する (1 batch)。
@@ -412,7 +419,11 @@ impl<E: SqlExec> Repo<E> {
 
     // ---------------- timer sessions ----------------
 
-    async fn select_timer(&self, sql: String, params: Vec<super::exec::Param>) -> Result<Option<TimerSession>, DbError> {
+    async fn select_timer(
+        &self,
+        sql: String,
+        params: Vec<super::exec::Param>,
+    ) -> Result<Option<TimerSession>, DbError> {
         let rows = self.exec.query(Stmt::new(sql, params)).await?;
         rows.first().map(parse_timer_session).transpose()
     }
@@ -442,7 +453,11 @@ impl<E: SqlExec> Repo<E> {
             .ok_or_else(|| DbError::Query("Failed to create timer session".to_string()))
     }
 
-    pub async fn stop_timer_session(&self, session_id: &str, user_id: &str) -> Result<TimerSession, DbError> {
+    pub async fn stop_timer_session(
+        &self,
+        session_id: &str,
+        user_id: &str,
+    ) -> Result<TimerSession, DbError> {
         let now = Utc::now().to_rfc3339();
         self.exec
             .batch(vec![Stmt::new(
@@ -453,7 +468,11 @@ impl<E: SqlExec> Repo<E> {
         self.get_timer_session(session_id, user_id).await
     }
 
-    pub async fn resume_timer_session(&self, session_id: &str, user_id: &str) -> Result<TimerSession, DbError> {
+    pub async fn resume_timer_session(
+        &self,
+        session_id: &str,
+        user_id: &str,
+    ) -> Result<TimerSession, DbError> {
         let session = self.get_timer_session(session_id, user_id).await?;
         let now = Utc::now();
         // 停止中なら、stop_time から今までを停止時間として加算する。
@@ -461,7 +480,10 @@ impl<E: SqlExec> Repo<E> {
         if let Some(stop) = session.stop_time.as_deref().filter(|_| !session.is_saved) {
             let stopped_at = chrono::DateTime::parse_from_rfc3339(stop)
                 .map_err(|e| DbError::Query(format!("Invalid stop_time: {:?}", e)))?;
-            let paused = now.signed_duration_since(stopped_at).num_milliseconds().max(0);
+            let paused = now
+                .signed_duration_since(stopped_at)
+                .num_milliseconds()
+                .max(0);
             self.exec
                 .batch(vec![Stmt::new(
                     "UPDATE timer_sessions SET stop_time = NULL, paused_ms = paused_ms + ?, updated_at = ? \
@@ -473,16 +495,26 @@ impl<E: SqlExec> Repo<E> {
         self.get_timer_session(session_id, user_id).await
     }
 
-    pub async fn get_timer_session(&self, session_id: &str, user_id: &str) -> Result<TimerSession, DbError> {
+    pub async fn get_timer_session(
+        &self,
+        session_id: &str,
+        user_id: &str,
+    ) -> Result<TimerSession, DbError> {
         self.select_timer(
-            format!("SELECT {} FROM timer_sessions WHERE id = ? AND user_id = ?", TIMER_COLUMNS),
+            format!(
+                "SELECT {} FROM timer_sessions WHERE id = ? AND user_id = ?",
+                TIMER_COLUMNS
+            ),
             p![session_id, user_id],
         )
         .await?
         .ok_or(DbError::NotFound)
     }
 
-    pub async fn get_current_timer_session(&self, user_id: &str) -> Result<Option<TimerSession>, DbError> {
+    pub async fn get_current_timer_session(
+        &self,
+        user_id: &str,
+    ) -> Result<Option<TimerSession>, DbError> {
         self.select_timer(
             format!("SELECT {} FROM timer_sessions WHERE user_id = ? AND is_saved = 0 ORDER BY created_at DESC LIMIT 1", TIMER_COLUMNS),
             p![user_id],

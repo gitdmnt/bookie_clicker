@@ -1,5 +1,5 @@
-use worker::*;
 use bookie_core::ports::{Filter, FilterValue, QueryBuilder};
+use worker::*;
 
 use crate::db::database_from_ctx;
 use crate::middleware::require_auth;
@@ -42,15 +42,13 @@ pub async fn export_database(req: Request, ctx: RouteContext<()>) -> Result<Resp
     let books_query = build_user_scoped_query(&user.id);
     let logs_query = build_user_scoped_query(&user.id);
 
-    let books = db.find_books(books_query)
-        .await
-        .map_err(handle_db_error)?;
-    let logs = db.find_reading_logs(logs_query)
+    let books = db.find_books(books_query).await.map_err(handle_db_error)?;
+    let logs = db
+        .find_reading_logs(logs_query)
         .await
         .map_err(handle_db_error)?;
 
-    let json = serialize_export(books, logs)
-        .map_err(worker::Error::RustError)?;
+    let json = serialize_export(books, logs).map_err(worker::Error::RustError)?;
 
     #[derive(serde::Serialize)]
     struct DataWrapper {
@@ -75,7 +73,10 @@ mod tests {
         assert_eq!(query.filters.len(), 1);
         assert_eq!(
             query.filters[0],
-            Filter::Eq("user_id".to_string(), FilterValue::String("user-123".to_string()))
+            Filter::Eq(
+                "user_id".to_string(),
+                FilterValue::String("user-123".to_string())
+            )
         );
     }
 

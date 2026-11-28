@@ -12,7 +12,7 @@ import {
 } from "react";
 import { generateCodeVerifier, generateCodeChallenge } from "@/utils/pkce";
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:8787";
+const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "";
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 const REDIRECT_URI = `${window.location.origin}/auth/callback`;
 

@@ -1,0 +1,4 @@
+# cp terraform.tfvars.example terraform.tfvars (コミットしない)
+# すべて既定値があるので、変えたい項目だけ書く
+# google_oauth_client_id = "xxxx.apps.googleusercontent.com"
+# gcp_services = ["serviceusage.googleapis.com"]

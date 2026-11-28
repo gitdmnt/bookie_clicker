@@ -26,3 +26,13 @@ bun.lock
 *.njsproj
 *.sln
 *.sw?
+
+.dev.vars
+
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log

@@ -7,7 +7,12 @@
 ## ベース URL
 
 ```
-VITE_API_BASE_URL（未設定の場合: http://localhost:8787）
+VITE_API_BASE_URL（未設定の場合: 空文字 = 同一オリジンの相対パス `/api/...`）
+```
+
+フロントエンドと API は同じ Worker が同一オリジンで配信するため、通常は設定しない。CORS は使わない。
+
+```
 ```
 
 ---

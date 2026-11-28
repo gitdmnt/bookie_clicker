@@ -8,6 +8,11 @@ export default defineConfig(async () => ({
   server: {
     port: 1430,
     strictPort: true,
+    // HMR で開発するとき: wrangler dev --local --port 8787 を別に起動し、API をそこへ流す
+    proxy: {
+      "/api": "http://localhost:8787",
+      "/health": "http://localhost:8787",
+    },
   },
   resolve: {
     alias: {

@@ -4,7 +4,7 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:8787";
+const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "";
 const SESSION_TOKEN_KEY = "bookie_session_token";
 
 export const AuthCallback = () => {

@@ -39,13 +39,18 @@ mod tests {
 
     #[test]
     fn handle_not_found() {
-        assert_eq!(error_status(&handle_db_error(DbError::NotFound)), (404, "Not found".to_string()));
+        assert_eq!(
+            error_status(&handle_db_error(DbError::NotFound)),
+            (404, "Not found".to_string())
+        );
     }
 
     #[test]
     fn handle_unique_constraint() {
         assert_eq!(
-            error_status(&handle_db_error(DbError::UniqueConstraint("duplicate key".to_string()))),
+            error_status(&handle_db_error(DbError::UniqueConstraint(
+                "duplicate key".to_string()
+            ))),
             (409, "Unique constraint: duplicate key".to_string())
         );
     }
@@ -73,7 +78,10 @@ mod tests {
 
     #[test]
     fn http_helpers_carry_status() {
-        assert_eq!(error_status(&unauthorized("no token")), (401, "no token".to_string()));
+        assert_eq!(
+            error_status(&unauthorized("no token")),
+            (401, "no token".to_string())
+        );
         assert_eq!(error_status(&bad_request("bad")), (400, "bad".to_string()));
     }
 }

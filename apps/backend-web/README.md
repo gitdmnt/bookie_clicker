@@ -39,11 +39,10 @@ wrangler d1 execute bookie --file=./src/db/schema.sql
 ### ローカル開発
 
 ```bash
-# ローカルでWorkerを起動
-wrangler dev
-
-# または
-npm run dev
+# frontend/dist を先にビルドしてから起動 (http://localhost:1430 でフロントと API が同時に動く)
+(cd ../../frontend && npm install && npm run build)
+cp .dev.vars.example .dev.vars   # 初回のみ。GOOGLE_CLIENT_SECRET を記入
+wrangler dev --local
 ```
 
 ### デプロイ
@@ -102,7 +101,7 @@ wrangler deploy
 
 ```
 src/
-├── lib.rs              # Worker entry point, Router setup, CORS
+├── lib.rs              # Worker entry point, Router setup
 ├── middleware.rs        # 認証ミドルウェア (require_auth)
 ├── models.rs           # ドメインモデル (User, Session, TimerSession, GoogleIdToken)
 ├── session.rs          # セッション・ユーザー管理 (SessionManager, UserManager)
@@ -143,12 +142,7 @@ export const addBook = api.addBook;
 // ...
 ```
 
-環境変数でAPIベースURLを設定:
-
-```bash
-# .env
-VITE_API_BASE_URL=https://your-worker.workers.dev
-```
+API は同一オリジンの相対パス (`/api/...`) を呼ぶ。別オリジンから呼ぶ場合だけ `VITE_API_BASE_URL` を設定する。
 
 ## データベーススキーマ
 
@@ -201,7 +195,7 @@ VITE_API_BASE_URL=https://your-worker.workers.dev
 - ✅ フロントエンド抽象化レイヤー
 - ✅ Google OAuth 認証・認可
 - ✅ セッション管理（Bearer Token方式）
-- ✅ CORS設定（FRONTEND_ORIGINS 環境変数対応）
+- ✅ フロントエンド静的配信と同一オリジン化（Workers Static Assets、CORS 不要）
 - ✅ タイマーセッション管理
 - ✅ NDL API 検索実装（WorkerHttpClient アダプター）
 - ✅ ユニットテスト（67テスト）

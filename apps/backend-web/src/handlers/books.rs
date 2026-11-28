@@ -105,7 +105,6 @@ pub async fn search_books(mut req: Request, ctx: RouteContext<()>) -> Result<Res
     // D1 (books_master) に書き込むため認証必須
     require_auth(&req, &ctx).await?;
 
-
     #[derive(serde::Deserialize)]
     struct SearchRequest {
         isbn: String,
@@ -114,8 +113,8 @@ pub async fn search_books(mut req: Request, ctx: RouteContext<()>) -> Result<Res
     let search_req: SearchRequest = req.json().await?;
 
     // 1. ISBNバリデーション（package/core）
-    let isbn = Isbn::parse(&search_req.isbn)
-        .map_err(|e| bad_request(format!("Invalid ISBN: {}", e)))?;
+    let isbn =
+        Isbn::parse(&search_req.isbn).map_err(|e| bad_request(format!("Invalid ISBN: {}", e)))?;
 
     // 2. NDL API検索（package/coreのアプリケーションサービス）
     let client = WorkerHttpClient;
@@ -238,7 +237,13 @@ mod tests {
         let bad = vec![("isbn".to_string(), "invalid".to_string())];
         assert!(build_delete_filter("u".to_string(), bad).is_err());
         let ok = vec![("isbn".to_string(), "9784003101018".to_string())];
-        assert_eq!(build_delete_filter("u".to_string(), ok).unwrap().filters.len(), 2);
+        assert_eq!(
+            build_delete_filter("u".to_string(), ok)
+                .unwrap()
+                .filters
+                .len(),
+            2
+        );
     }
 
     #[test]

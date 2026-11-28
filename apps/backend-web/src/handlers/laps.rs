@@ -48,7 +48,10 @@ pub async fn select_laps(req: Request, ctx: RouteContext<()>) -> Result<Response
 
     let db = database_from_ctx(&ctx)?;
 
-    let laps = db.find_laps(&user.id, &log_id).await.map_err(handle_db_error)?;
+    let laps = db
+        .find_laps(&user.id, &log_id)
+        .await
+        .map_err(handle_db_error)?;
 
     Response::from_json(&laps)
 }
@@ -62,9 +65,7 @@ pub async fn delete_lap(req: Request, ctx: RouteContext<()>) -> Result<Response>
 
     let db = database_from_ctx(&ctx)?;
 
-    db.delete_lap(&user.id, id)
-        .await
-        .map_err(handle_db_error)?;
+    db.delete_lap(&user.id, id).await.map_err(handle_db_error)?;
 
     Response::ok("")
 }
@@ -80,10 +81,7 @@ mod tests {
     #[test]
     fn extract_log_id_found() {
         let pairs = vec![("reading_log_id".to_string(), "log-123".to_string())];
-        assert_eq!(
-            extract_reading_log_id(pairs),
-            Some("log-123".to_string())
-        );
+        assert_eq!(extract_reading_log_id(pairs), Some("log-123".to_string()));
     }
 
     #[test]
@@ -104,9 +102,6 @@ mod tests {
             ("reading_log_id".to_string(), "log-456".to_string()),
             ("limit".to_string(), "10".to_string()),
         ];
-        assert_eq!(
-            extract_reading_log_id(pairs),
-            Some("log-456".to_string())
-        );
+        assert_eq!(extract_reading_log_id(pairs), Some("log-456".to_string()));
     }
 }
