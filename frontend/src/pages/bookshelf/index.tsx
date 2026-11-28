@@ -22,6 +22,14 @@ type BookListResult =
   | { status: "no-results"; message: string }
   | { status: "error"; message: string };
 
+const isIsbnLike = (term: string) => {
+  try {
+    return typeof parseIsbn(term) === "number";
+  } catch {
+    return true;
+  }
+};
+
 export const Bookshelf = ({
   book,
   setBook,
@@ -151,57 +159,57 @@ export const Bookshelf = ({
         />
         {isManualOpen ? (
           <ManualBookForm
-            initialTitle={
-              typeof parseIsbn(searchTerm) === "number" ? "" : searchTerm
-            }
+            initialTitle={isIsbnLike(searchTerm) ? "" : searchTerm}
             onSubmit={handleManualSubmit}
             onCancel={() => setIsManualOpen(false)}
           />
         ) : (
-          <button
-            type="button"
-            className="rounded-lg border-3 border-black bg-white px-4 py-2 text-xs font-black text-black shadow-brutal-sm"
-            onClick={() => setIsManualOpen(true)}
-          >
-            ✏️ 見つからない本をISBNなしで手入力登録
-          </button>
-        )}
-        {isManualOpen ? null : filteredBooks.length === 0 ? (
-          isbnResult.status === "loading" ? (
-            <div className="flex justify-center items-center h-80">
-              <div className="text-lg font-black text-black">
-                <Icon name="books" /> NDLで検索中...
-              </div>
-            </div>
-          ) : isbnResult.status === "results" && isbnResult.books.length > 0 ? (
-            <div className="space-y-4">
-              <h2 className="text-xl font-black text-black">NDL検索結果</h2>
+          <>
+            {filteredBooks.length > 0 ? (
               <BookshelfGrid
-                books={isbnResult.books}
-                selectedBook={null}
-                onSelect={handleAddBook}
+                books={filteredBooks}
+                selectedBook={book}
+                onSelect={(book: Book) => setBook(book)}
                 setPage={setPage}
-                isAddMode={true}
               />
-            </div>
-          ) : (
-            <EmptyState
-              onAction={loadBooks}
-              message={
-                isbnResult.status === "error" ||
+            ) : isbnResult.status === "loading" ? (
+              <div className="flex justify-center items-center h-80">
+                <div className="text-lg font-black text-black">
+                  <Icon name="books" /> NDLで検索中...
+                </div>
+              </div>
+            ) : isbnResult.status === "results" &&
+              isbnResult.books.length > 0 ? (
+              <div className="space-y-4">
+                <h2 className="text-xl font-black text-black">NDL検索結果</h2>
+                <BookshelfGrid
+                  books={isbnResult.books}
+                  selectedBook={null}
+                  onSelect={handleAddBook}
+                  setPage={setPage}
+                  isAddMode={true}
+                />
+              </div>
+            ) : searchTerm.trim() ? (
+              <p className="text-lg font-black text-black">
+                {isbnResult.status === "error" ||
                 isbnResult.status === "no-results"
                   ? isbnResult.message
-                  : ""
-              }
-            />
-          )
-        ) : (
-          <BookshelfGrid
-            books={filteredBooks}
-            selectedBook={book}
-            onSelect={(book: Book) => setBook(book)}
-            setPage={setPage}
-          />
+                  : "本が見つかりません"}
+              </p>
+            ) : (
+              <EmptyState onAction={loadBooks} />
+            )}
+            {searchTerm.trim() && isbnResult.status !== "loading" && (
+              <button
+                type="button"
+                className="w-full rounded-lg border-3 border-black bg-white px-4 py-3 text-sm font-black text-black shadow-brutal-sm"
+                onClick={() => setIsManualOpen(true)}
+              >
+                この本がない場合は手入力で登録
+              </button>
+            )}
+          </>
         )}
       </div>
     </main>
