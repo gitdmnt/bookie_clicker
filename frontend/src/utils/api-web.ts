@@ -551,3 +551,69 @@ export const saveTimerSession = async (
   return result;
 };
 
+
+// ============================================================
+// API Token Management (ログインセッションからのみ操作できる)
+// ============================================================
+
+export type TokenScope = "read" | "write" | "export";
+
+export interface ApiTokenInfo {
+  id: string;
+  name: string;
+  /** 一覧で見分けるための先頭数文字 (秘密ではない) */
+  prefix: string;
+  scopes: TokenScope[];
+  createdAt: string;
+  expiresAt: string | null;
+  lastUsedAt: string | null;
+}
+
+/** 発行直後だけ返る。`token` が平文で、再取得はできない。 */
+export interface IssuedApiToken extends ApiTokenInfo {
+  token: string;
+}
+
+export interface NewApiTokenInput {
+  name: string;
+  scopes: TokenScope[];
+  /** 省略で無期限 */
+  expiresInDays?: number;
+}
+
+/// API のエラー本文 (`{"error": {"message": ...}}`) から表示用メッセージを取り出す
+export const apiErrorMessage = (error: unknown): string => {
+  const raw = error instanceof Error ? error.message : String(error);
+  try {
+    const message = JSON.parse(raw)?.error?.message;
+    if (typeof message === "string") return message;
+  } catch {
+    // JSON でなければそのまま表示する
+  }
+  return raw;
+};
+
+export const listApiTokens = async (): Promise<ApiTokenInfo[]> => {
+  const response = await fetchWithCredentials(`${API_BASE}/api/tokens`);
+  const body = await handleResponse<{ items: ApiTokenInfo[] }>(response);
+  return body.items;
+};
+
+export const createApiToken = async (
+  input: NewApiTokenInput,
+): Promise<IssuedApiToken> => {
+  const response = await fetchWithCredentials(`${API_BASE}/api/tokens`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  return handleResponse<IssuedApiToken>(response);
+};
+
+export const revokeApiToken = async (id: string): Promise<void> => {
+  const response = await fetchWithCredentials(
+    `${API_BASE}/api/tokens/${encodeURIComponent(id)}`,
+    { method: "DELETE" },
+  );
+  await handleResponse<void>(response);
+};

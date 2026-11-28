@@ -3,6 +3,10 @@ pub mod exec;
 pub mod repo;
 #[cfg(test)]
 mod repo_tests;
+pub mod repo_tokens;
+pub mod repo_v1;
+#[cfg(test)]
+pub(crate) mod test_support;
 
 pub use d1_adapter::D1Database;
 use worker::{Result, RouteContext};

@@ -1,0 +1,1004 @@
+//! サービス層と API トークン認証のテスト。D1 と同じ SQL を SQLite 上で実行する。
+
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+use async_trait::async_trait;
+use bookie_core::domain::ReadingLog;
+use bookie_core::ports::HttpClient;
+use chrono::Utc;
+use futures::executor::block_on;
+use serde_json::{json, Value};
+
+use super::*;
+use crate::api_token::{hash_token, Scope, Scopes};
+use crate::db::test_support::SqliteExec;
+use crate::principal::{authenticate_token, Principal};
+
+pub const ISBN_A: u64 = 9784003101018;
+pub const ISBN_B: u64 = 9784873119038;
+
+// ---------------- fixtures ----------------
+
+pub fn setup() -> Repo<SqliteExec> {
+    let exec = SqliteExec::new();
+    {
+        let c = exec.conn.borrow();
+        for u in ["alice", "bob"] {
+            c.execute(
+                "INSERT INTO users (id, google_id, email, created_at, last_login_at) VALUES (?1, ?1, ?1 || '@x', 'now', 'now')",
+                [u],
+            )
+            .unwrap();
+        }
+    }
+    Repo::new(exec)
+}
+
+pub fn scopes(names: &[&str]) -> Scopes {
+    Scopes::parse_list(names).unwrap()
+}
+
+pub fn token_user(user: &str, names: &[&str]) -> Principal {
+    Principal::for_test(user, scopes(names))
+}
+
+/// NDL の代わりに固定の XML を返す。呼ばれた回数を数える。
+pub struct MockHttp {
+    pub calls: AtomicUsize,
+    pub fail: bool,
+}
+
+pub const NDL_XML: &str = r#"
+<searchRetrieveResponse><records><record><recordData><rdf:RDF><dcndl:BibResource>
+<dc:title><rdf:Description><rdf:value>NDL タイトル</rdf:value></rdf:Description></dc:title>
+<dcterms:creator><rdf:Description><foaf:Agent><foaf:name>山田, 太郎</foaf:name></foaf:Agent></rdf:Description></dcterms:creator>
+<dcterms:publisher><foaf:Agent><foaf:name>出版社名</foaf:name></foaf:Agent></dcterms:publisher>
+<dcterms:issued>2001</dcterms:issued>
+<dcterms:extent>203p ; 26cm</dcterms:extent>
+<dcterms:identifier rdf:datatype="http://ndl.go.jp/dcndl/terms/ISBN">4003101014</dcterms:identifier>
+</dcndl:BibResource></rdf:RDF></recordData></record></records></searchRetrieveResponse>
+"#;
+
+impl MockHttp {
+    pub fn ok() -> Self {
+        MockHttp {
+            calls: AtomicUsize::new(0),
+            fail: false,
+        }
+    }
+    pub fn failing() -> Self {
+        MockHttp {
+            calls: AtomicUsize::new(0),
+            fail: true,
+        }
+    }
+    pub fn calls(&self) -> usize {
+        self.calls.load(Ordering::SeqCst)
+    }
+}
+
+#[async_trait]
+impl HttpClient for MockHttp {
+    async fn get_text(&self, _url: &str) -> Result<String, String> {
+        self.calls.fetch_add(1, Ordering::SeqCst);
+        if self.fail {
+            Err("boom".to_string())
+        } else {
+            Ok(NDL_XML.to_string())
+        }
+    }
+}
+
+pub fn new_book(isbn: u64, title: &str) -> NewBook {
+    serde_json::from_value(json!({"isbn": isbn, "title": title, "authors": ["著者, A"], "publisher": "出版社", "year": 2020, "pageCount": 300}))
+        .unwrap()
+}
+
+pub fn new_log(isbn: u64) -> NewReadingLog {
+    serde_json::from_value(json!({
+        "isbn": isbn,
+        "createdAt": "2026-03-01T10:00:00+09:00",
+        "sessionDurationSec": 1200,
+        "page": [1, 30],
+        "rating": 4,
+        "laps": [{"elapsedMs": 60000, "note": "メモ, \"引用\"\n改行", "refPage": 10, "createdAt": "2026-03-01T10:01:00+09:00"}]
+    }))
+    .unwrap()
+}
+
+// ---------------- tokens ----------------
+
+fn issue(repo: &Repo<SqliteExec>, user: &str, names: &[&str]) -> IssuedToken {
+    let session = Principal::for_test_session(user);
+    block_on(Service::new(repo, &session).issue_token(NewApiToken {
+        name: "test".to_string(),
+        scopes: scopes(names),
+        expires_in_days: None,
+    }))
+    .unwrap()
+}
+
+fn auth(repo: &Repo<SqliteExec>, bearer: &str) -> Result<Principal, u16> {
+    block_on(authenticate_token(repo, bearer, Utc::now())).map_err(|e| e.status)
+}
+
+#[test]
+fn issued_token_authenticates_and_only_hash_is_stored() {
+    let repo = setup();
+    let t = issue(&repo, "alice", &["read", "write"]);
+    assert!(t.token.starts_with("bkc_"));
+
+    let p = auth(&repo, &t.token).unwrap();
+    assert_eq!(p.user_id(), "alice");
+    assert!(p.has(Scope::Read) && p.has(Scope::Write) && !p.has(Scope::Export));
+    assert!(!p.is_session());
+
+    // 平文はどの列にも残らない。ハッシュだけがある。
+    let c = repo.exec_for_test().conn.borrow();
+    let (hash, prefix): (String, String) = c
+        .query_row("SELECT token_hash, token_prefix FROM api_tokens", [], |r| {
+            Ok((r.get(0)?, r.get(1)?))
+        })
+        .unwrap();
+    assert_eq!(hash, hash_token(&t.token));
+    assert!(t.token.starts_with(&prefix) && prefix.len() < t.token.len());
+    let dump: Vec<String> = c
+        .prepare("SELECT id || name || token_hash || token_prefix || scopes || created_at FROM api_tokens")
+        .unwrap()
+        .query_map([], |r| r.get(0))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect();
+    assert!(dump.iter().all(|row| !row.contains(&t.token)));
+    // 発行レスポンスのメタ情報にも平文は 1 か所 (token) だけ
+    let json = serde_json::to_value(&t).unwrap();
+    assert_eq!(json["token"], t.token);
+    assert_eq!(json["scopes"], json!(["read", "write"]));
+    assert_eq!(json["prefix"], prefix);
+}
+
+#[test]
+fn revoked_unknown_and_malformed_tokens_are_401() {
+    let repo = setup();
+    let t = issue(&repo, "alice", &["read"]);
+    assert!(auth(&repo, &t.token).is_ok());
+
+    let session = Principal::for_test_session("alice");
+    block_on(Service::new(&repo, &session).revoke_token(&t.meta.id)).unwrap();
+    assert_eq!(auth(&repo, &t.token), Err(401));
+
+    assert_eq!(auth(&repo, "bkc_deadbeef"), Err(401));
+    // 接頭辞が違えば DB を引かずに拒否する (セッショントークンをここで受けない)
+    assert_eq!(auth(&repo, "0b9c6a1e-session-like-uuid"), Err(401));
+    assert_eq!(auth(&repo, ""), Err(401));
+}
+
+#[test]
+fn expired_token_is_401() {
+    let repo = setup();
+    let session = Principal::for_test_session("alice");
+    let t = block_on(Service::new(&repo, &session).issue_token(NewApiToken {
+        name: "short".to_string(),
+        scopes: scopes(&["read"]),
+        expires_in_days: Some(1),
+    }))
+    .unwrap();
+    assert!(auth(&repo, &t.token).is_ok());
+    // 期限を過去にする
+    repo.exec_for_test()
+        .conn
+        .borrow()
+        .execute(
+            "UPDATE api_tokens SET expires_at = '2020-01-01T00:00:00+00:00'",
+            [],
+        )
+        .unwrap();
+    assert_eq!(auth(&repo, &t.token), Err(401));
+}
+
+#[test]
+fn last_used_is_recorded_without_rewriting_every_request() {
+    let repo = setup();
+    let t = issue(&repo, "alice", &["read"]);
+    auth(&repo, &t.token).unwrap();
+    let get = |repo: &Repo<SqliteExec>| -> String {
+        repo.exec_for_test()
+            .conn
+            .borrow()
+            .query_row("SELECT last_used_at FROM api_tokens", [], |r| r.get(0))
+            .unwrap()
+    };
+    let first = get(&repo);
+    auth(&repo, &t.token).unwrap();
+    assert_eq!(get(&repo), first, "10 分以内は更新しない");
+}
+
+#[test]
+fn api_tokens_cannot_manage_tokens() {
+    let repo = setup();
+    let t = issue(&repo, "alice", &["read", "write", "export"]);
+    let p = auth(&repo, &t.token).unwrap();
+    let svc = Service::new(&repo, &p);
+    assert_eq!(
+        block_on(svc.list_tokens()).unwrap_err(),
+        ServiceError::SessionRequired
+    );
+    assert_eq!(
+        block_on(svc.issue_token(NewApiToken {
+            name: "x".into(),
+            scopes: scopes(&["read"]),
+            expires_in_days: None
+        }))
+        .unwrap_err(),
+        ServiceError::SessionRequired
+    );
+    assert_eq!(
+        block_on(svc.revoke_token(&t.meta.id)).unwrap_err(),
+        ServiceError::SessionRequired
+    );
+    assert_eq!(ServiceError::SessionRequired.status(), 403);
+    // 失敗しても元のトークンは有効なまま
+    assert!(auth(&repo, &t.token).is_ok());
+}
+
+#[test]
+fn token_list_and_revoke_are_per_user() {
+    let repo = setup();
+    let a = issue(&repo, "alice", &["read"]);
+    let b = issue(&repo, "bob", &["read"]);
+    let alice = Principal::for_test_session("alice");
+    let svc = Service::new(&repo, &alice);
+
+    let list = block_on(svc.list_tokens()).unwrap().items;
+    assert_eq!(list.len(), 1);
+    assert_eq!(list[0].id, a.meta.id);
+
+    // 他人のトークンは失効できず、そのトークンは使えたまま
+    assert!(matches!(
+        block_on(svc.revoke_token(&b.meta.id)),
+        Err(ServiceError::NotFound(_))
+    ));
+    assert!(auth(&repo, &b.token).is_ok());
+
+    // 失効したものは一覧から消える。二重失効は 404。
+    block_on(svc.revoke_token(&a.meta.id)).unwrap();
+    assert!(block_on(svc.list_tokens()).unwrap().items.is_empty());
+    assert!(matches!(
+        block_on(svc.revoke_token(&a.meta.id)),
+        Err(ServiceError::NotFound(_))
+    ));
+}
+
+#[test]
+fn issue_token_validates_input_and_limits_count() {
+    let repo = setup();
+    let s = Principal::for_test_session("alice");
+    let svc = Service::new(&repo, &s);
+    let mk = |name: &str, days: Option<u32>| NewApiToken {
+        name: name.to_string(),
+        scopes: scopes(&["read"]),
+        expires_in_days: days,
+    };
+    assert!(matches!(
+        block_on(svc.issue_token(mk("  ", None))),
+        Err(ServiceError::BadRequest(_))
+    ));
+    assert!(matches!(
+        block_on(svc.issue_token(mk(&"a".repeat(65), None))),
+        Err(ServiceError::BadRequest(_))
+    ));
+    assert!(matches!(
+        block_on(svc.issue_token(mk("ok", Some(0)))),
+        Err(ServiceError::BadRequest(_))
+    ));
+    // スコープなし / 未知のスコープは JSON の段階で弾かれる
+    assert!(serde_json::from_value::<NewApiToken>(json!({"name": "x", "scopes": []})).is_err());
+    assert!(
+        serde_json::from_value::<NewApiToken>(json!({"name": "x", "scopes": ["admin"]})).is_err()
+    );
+
+    let with_expiry = block_on(svc.issue_token(mk("exp", Some(30)))).unwrap();
+    assert!(with_expiry.meta.expires_at.is_some());
+
+    for i in 0..(crate::api_token::MAX_TOKENS_PER_USER - 1) {
+        block_on(svc.issue_token(mk(&format!("t{}", i), None))).unwrap();
+    }
+    assert!(matches!(
+        block_on(svc.issue_token(mk("over", None))),
+        Err(ServiceError::Conflict(_))
+    ));
+    // 別のユーザーには影響しない
+    issue(&repo, "bob", &["read"]);
+}
+
+// ---------------- scopes ----------------
+
+#[test]
+fn missing_scope_is_forbidden_for_every_operation() {
+    let repo = setup();
+    let http = MockHttp::ok();
+    let full = token_user("alice", &["read", "write", "export"]);
+    let full_svc = Service::new(&repo, &full);
+    block_on(full_svc.add_book(&http, new_book(ISBN_A, "A"))).unwrap();
+    let log = block_on(full_svc.create_reading_log(new_log(ISBN_A))).unwrap();
+    let log_id = log.id.clone().unwrap();
+
+    let read_only = token_user("alice", &["read"]);
+    let ro = Service::new(&repo, &read_only);
+    let forbidden = |e: ServiceError, scope: Scope| assert_eq!(e, ServiceError::Forbidden(scope));
+    forbidden(
+        block_on(ro.add_book(&http, new_book(ISBN_B, "B"))).unwrap_err(),
+        Scope::Write,
+    );
+    forbidden(
+        block_on(ro.create_reading_log(new_log(ISBN_A))).unwrap_err(),
+        Scope::Write,
+    );
+    forbidden(
+        block_on(ro.update_reading_log(&log_id, ReadingLogPatch::default())).unwrap_err(),
+        Scope::Write,
+    );
+    forbidden(
+        block_on(ro.delete_reading_log(&log_id)).unwrap_err(),
+        Scope::Write,
+    );
+    forbidden(
+        block_on(ro.add_laps(&log_id, vec![])).unwrap_err(),
+        Scope::Write,
+    );
+    forbidden(block_on(ro.delete_lap("x")).unwrap_err(), Scope::Write);
+    forbidden(block_on(ro.export()).unwrap_err(), Scope::Export);
+    assert!(block_on(ro.list_books(Default::default())).is_ok());
+    assert!(block_on(ro.get_stats()).is_ok());
+
+    let write_only = token_user("alice", &["write"]);
+    let wo = Service::new(&repo, &write_only);
+    forbidden(
+        block_on(wo.list_books(Default::default())).unwrap_err(),
+        Scope::Read,
+    );
+    forbidden(
+        block_on(wo.list_reading_logs(Default::default())).unwrap_err(),
+        Scope::Read,
+    );
+    forbidden(
+        block_on(wo.get_reading_log(&log_id)).unwrap_err(),
+        Scope::Read,
+    );
+    forbidden(block_on(wo.list_laps(&log_id)).unwrap_err(), Scope::Read);
+    forbidden(block_on(wo.get_stats()).unwrap_err(), Scope::Read);
+    forbidden(
+        block_on(wo.search_books(
+            &http,
+            SearchBooksArgs {
+                isbn: IsbnArg(ISBN_A),
+            },
+        ))
+        .unwrap_err(),
+        Scope::Read,
+    );
+    assert!(block_on(wo.create_reading_log(new_log(ISBN_A))).is_ok());
+
+    let export_only = token_user("alice", &["export"]);
+    let eo = Service::new(&repo, &export_only);
+    assert!(block_on(eo.export()).is_ok());
+    forbidden(
+        block_on(eo.list_books(Default::default())).unwrap_err(),
+        Scope::Read,
+    );
+    assert_eq!(ServiceError::Forbidden(Scope::Write).status(), 403);
+}
+
+// ---------------- isolation ----------------
+
+#[test]
+fn users_cannot_touch_each_others_data() {
+    let repo = setup();
+    let http = MockHttp::ok();
+    let alice = token_user("alice", &["read", "write", "export"]);
+    let bob = token_user("bob", &["read", "write", "export"]);
+    let a = Service::new(&repo, &alice);
+    let b = Service::new(&repo, &bob);
+
+    block_on(a.add_book(&http, new_book(ISBN_A, "Alice の本"))).unwrap();
+    let log = block_on(a.create_reading_log(new_log(ISBN_A))).unwrap();
+    let log_id = log.id.unwrap();
+    let lap_id = block_on(a.list_laps(&log_id)).unwrap().items[0]
+        .id
+        .clone()
+        .unwrap();
+
+    // 一覧、統計、エクスポートに他人のデータが出ない
+    assert!(block_on(b.list_books(Default::default()))
+        .unwrap()
+        .items
+        .is_empty());
+    assert!(block_on(b.list_reading_logs(Default::default()))
+        .unwrap()
+        .items
+        .is_empty());
+    assert_eq!(block_on(b.get_stats()).unwrap().sessions, 0);
+    let export = block_on(b.export()).unwrap();
+    assert!(export.books.is_empty() && export.reading_logs.is_empty() && export.laps.is_empty());
+
+    // 個別の取得、更新、削除はすべて 404 で、データは変わらない
+    let nf = |e: ServiceError| assert!(matches!(e, ServiceError::NotFound(_)), "{:?}", e);
+    nf(block_on(b.get_reading_log(&log_id)).unwrap_err());
+    nf(block_on(b.update_reading_log(
+        &log_id,
+        ReadingLogPatch {
+            rating: Some(Some(1)),
+            ..Default::default()
+        },
+    ))
+    .unwrap_err());
+    nf(block_on(b.delete_reading_log(&log_id)).unwrap_err());
+    nf(block_on(b.list_laps(&log_id)).unwrap_err());
+    nf(block_on(b.add_laps(
+        &log_id,
+        vec![serde_json::from_value(json!({"elapsedMs": 1})).unwrap()],
+    ))
+    .unwrap_err());
+    nf(block_on(b.delete_lap(&lap_id)).unwrap_err());
+    // 自分の本棚に無い本のログは作れない (他人が持っていても)
+    nf(block_on(b.create_reading_log(new_log(ISBN_A))).unwrap_err());
+
+    let after = block_on(a.get_reading_log(&log_id)).unwrap();
+    assert_eq!(after.rating, Some(4));
+    assert_eq!(block_on(a.list_laps(&log_id)).unwrap().items.len(), 1);
+
+    // 書誌マスタは共有だが、所持は別。同じ本を bob が追加しても alice の所持は変わらない
+    block_on(b.add_book(&http, new_book(ISBN_A, "Alice の本"))).unwrap();
+    assert_eq!(
+        block_on(a.list_books(Default::default()))
+            .unwrap()
+            .items
+            .len(),
+        1
+    );
+    assert_eq!(
+        block_on(b.list_books(Default::default()))
+            .unwrap()
+            .items
+            .len(),
+        1
+    );
+    assert!(block_on(b.list_reading_logs(Default::default()))
+        .unwrap()
+        .items
+        .is_empty());
+}
+
+// ---------------- books ----------------
+
+#[test]
+fn add_book_resolves_metadata_master_first_then_ndl() {
+    let repo = setup();
+    let http = MockHttp::ok();
+    let alice = token_user("alice", &["read", "write"]);
+    let bob = token_user("bob", &["read", "write"]);
+
+    let added = block_on(Service::new(&repo, &alice).add_book(
+        &http,
+        serde_json::from_value(json!({"isbn": "978-4-00-310101-8"})).unwrap(),
+    ))
+    .unwrap();
+    assert_eq!(added.isbn, ISBN_A);
+    assert_eq!(added.title, "NDL タイトル");
+    assert_eq!(http.calls(), 1);
+
+    // 2 人目は書誌マスタから補うので NDL を呼ばない
+    let added = block_on(Service::new(&repo, &bob).add_book(
+        &http,
+        serde_json::from_value(json!({"isbn": ISBN_A})).unwrap(),
+    ))
+    .unwrap();
+    assert_eq!(added.title, "NDL タイトル");
+    assert_eq!(http.calls(), 1);
+
+    // 同じ本の再追加は 409
+    let again = block_on(Service::new(&repo, &alice).add_book(&http, new_book(ISBN_A, "x")));
+    assert!(matches!(again, Err(ServiceError::Conflict(_))));
+}
+
+#[test]
+fn add_book_errors() {
+    let repo = setup();
+    let alice = token_user("alice", &["read", "write"]);
+    let svc = Service::new(&repo, &alice);
+    let failing = MockHttp::failing();
+    let err = block_on(svc.add_book(
+        &failing,
+        serde_json::from_value(json!({"isbn": ISBN_B})).unwrap(),
+    ))
+    .unwrap_err();
+    assert!(matches!(err, ServiceError::Upstream(_)));
+    assert_eq!(err.status(), 502);
+    // ISBN の検証は JSON を読む段階で行う
+    assert!(serde_json::from_value::<NewBook>(json!({"isbn": "123"})).is_err());
+    assert!(serde_json::from_value::<NewBook>(json!({"isbn": 9784003101019u64})).is_err());
+    assert!(serde_json::from_value::<NewBook>(json!({"isbn": 9784003101018u64})).is_ok());
+    assert!(serde_json::from_value::<NewBook>(json!({"isbn": "4003101014"})).is_ok());
+}
+
+#[test]
+fn search_books_caches_into_master_without_adding_to_library() {
+    let repo = setup();
+    let http = MockHttp::ok();
+    let alice = token_user("alice", &["read"]);
+    let svc = Service::new(&repo, &alice);
+    let found = block_on(svc.search_books(
+        &http,
+        SearchBooksArgs {
+            isbn: IsbnArg(ISBN_A),
+        },
+    ))
+    .unwrap();
+    assert_eq!(found[0].title, "NDL タイトル");
+    assert!(block_on(svc.list_books(Default::default()))
+        .unwrap()
+        .items
+        .is_empty());
+    assert!(block_on(repo.find_master_book(ISBN_A)).unwrap().is_some());
+}
+
+#[test]
+fn list_books_paginates_and_searches_literally() {
+    let repo = setup();
+    let http = MockHttp::ok();
+    let alice = token_user("alice", &["read", "write"]);
+    let svc = Service::new(&repo, &alice);
+    for (isbn, title) in [(ISBN_A, "100% Rust"), (ISBN_B, "Plain_book")] {
+        block_on(svc.add_book(&http, new_book(isbn, title))).unwrap();
+    }
+    let all = block_on(svc.list_books(ListBooksArgs::default())).unwrap();
+    assert_eq!(
+        (all.items.len(), all.limit, all.offset),
+        (2, DEFAULT_LIMIT, 0)
+    );
+
+    let page = block_on(svc.list_books(ListBooksArgs {
+        limit: Some(1),
+        offset: Some(1),
+        q: None,
+    }))
+    .unwrap();
+    assert_eq!(page.items.len(), 1);
+    assert_ne!(page.items[0].isbn, all.items[0].isbn);
+
+    let q = |s: &str| ListBooksArgs {
+        q: Some(s.to_string()),
+        ..Default::default()
+    };
+    // % と _ はワイルドカードではなく文字として扱う
+    assert_eq!(block_on(svc.list_books(q("%"))).unwrap().items.len(), 1);
+    assert_eq!(
+        block_on(svc.list_books(q("n_b"))).unwrap().items[0].isbn,
+        ISBN_B
+    );
+    assert_eq!(
+        block_on(svc.list_books(q("rust"))).unwrap().items[0].isbn,
+        ISBN_A
+    );
+    assert_eq!(block_on(svc.list_books(q("著者"))).unwrap().items.len(), 2);
+    assert!(block_on(svc.list_books(q("nothing")))
+        .unwrap()
+        .items
+        .is_empty());
+    // limit は 1..=200 に丸める
+    assert_eq!(
+        block_on(svc.list_books(ListBooksArgs {
+            limit: Some(0),
+            ..Default::default()
+        }))
+        .unwrap()
+        .limit,
+        1
+    );
+    assert_eq!(
+        block_on(svc.list_books(ListBooksArgs {
+            limit: Some(9999),
+            ..Default::default()
+        }))
+        .unwrap()
+        .limit,
+        MAX_LIMIT
+    );
+}
+
+// ---------------- reading logs ----------------
+
+#[test]
+fn reading_log_lifecycle() {
+    let repo = setup();
+    let http = MockHttp::ok();
+    let p = token_user("alice", &["read", "write"]);
+    let svc = Service::new(&repo, &p);
+    block_on(svc.add_book(&http, new_book(ISBN_A, "A"))).unwrap();
+
+    // 作成。時刻は +00:00 形式にそろえ、オフセットは保つ
+    let log = block_on(svc.create_reading_log(new_log(ISBN_A))).unwrap();
+    let id = log.id.clone().unwrap();
+    assert_eq!(log.created_at, "2026-03-01T10:00:00+09:00");
+    let z: NewReadingLog = serde_json::from_value(json!({"isbn": ISBN_A, "createdAt": "2026-03-01T01:00:00Z", "sessionDurationSec": 5, "page": [1, 2]})).unwrap();
+    assert_eq!(
+        block_on(svc.create_reading_log(z)).unwrap().created_at,
+        "2026-03-01T01:00:00+00:00"
+    );
+    let now_default: NewReadingLog =
+        serde_json::from_value(json!({"isbn": ISBN_A, "sessionDurationSec": 5, "page": [1, 2]}))
+            .unwrap();
+    assert!(chrono::DateTime::parse_from_rfc3339(
+        &block_on(svc.create_reading_log(now_default))
+            .unwrap()
+            .created_at
+    )
+    .is_ok());
+
+    let fetched = block_on(svc.get_reading_log(&id)).unwrap();
+    assert_eq!(fetched, log);
+    let laps = block_on(svc.list_laps(&id)).unwrap().items;
+    assert_eq!(laps.len(), 1);
+    assert_eq!(laps[0].note.as_deref(), Some("メモ, \"引用\"\n改行"));
+    assert_eq!(laps[0].ref_page, Some(10));
+
+    // 一覧は新しい順。isbn で絞れる
+    let listed = block_on(svc.list_reading_logs(ListLogsArgs::default())).unwrap();
+    assert_eq!(listed.items.len(), 3);
+    assert!(listed.items[0].created_at >= listed.items[1].created_at);
+    let by_isbn = block_on(svc.list_reading_logs(ListLogsArgs {
+        isbn: Some(IsbnArg(ISBN_B)),
+        ..Default::default()
+    }))
+    .unwrap();
+    assert!(by_isbn.items.is_empty());
+
+    // 部分更新: 渡した項目だけ変わり、rating: null で消える
+    let patch: ReadingLogPatch =
+        serde_json::from_value(json!({"sessionDurationSec": 99, "rating": null})).unwrap();
+    let updated = block_on(svc.update_reading_log(&id, patch)).unwrap();
+    assert_eq!(updated.session_duration_sec, 99);
+    assert_eq!(updated.rating, None);
+    assert_eq!(updated.page, [1, 30]);
+    assert_eq!(block_on(svc.get_reading_log(&id)).unwrap(), updated);
+    let patch: ReadingLogPatch = serde_json::from_value(json!({"page": [5, 50]})).unwrap();
+    let updated = block_on(svc.update_reading_log(&id, patch)).unwrap();
+    assert_eq!((updated.page, updated.session_duration_sec), ([5, 50], 99));
+
+    // ラップの追加と個別削除
+    let added = block_on(svc.add_laps(
+        &id,
+        vec![serde_json::from_value(json!({"elapsedMs": 5, "note": "n"})).unwrap()],
+    ))
+    .unwrap()
+    .items;
+    assert_eq!(block_on(svc.list_laps(&id)).unwrap().items.len(), 2);
+    block_on(svc.delete_lap(added[0].id.as_ref().unwrap())).unwrap();
+    assert!(matches!(
+        block_on(svc.delete_lap(added[0].id.as_ref().unwrap())),
+        Err(ServiceError::NotFound(_))
+    ));
+
+    // 削除するとラップも消える
+    block_on(svc.delete_reading_log(&id)).unwrap();
+    assert!(matches!(
+        block_on(svc.get_reading_log(&id)),
+        Err(ServiceError::NotFound(_))
+    ));
+    let n: i64 = repo
+        .exec_for_test()
+        .conn
+        .borrow()
+        .query_row("SELECT COUNT(*) FROM laps", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(n, 0);
+    assert!(matches!(
+        block_on(svc.delete_reading_log(&id)),
+        Err(ServiceError::NotFound(_))
+    ));
+}
+
+#[test]
+fn reading_log_validation() {
+    let repo = setup();
+    let http = MockHttp::ok();
+    let p = token_user("alice", &["read", "write"]);
+    let svc = Service::new(&repo, &p);
+    block_on(svc.add_book(&http, new_book(ISBN_A, "A"))).unwrap();
+    let mk = |v: Value| -> NewReadingLog { serde_json::from_value(v).unwrap() };
+    let base = |extra: Value| {
+        let mut v = json!({"isbn": ISBN_A, "sessionDurationSec": 10, "page": [1, 2]});
+        v.as_object_mut()
+            .unwrap()
+            .extend(extra.as_object().unwrap().clone());
+        v
+    };
+    let bad = |v: Value| {
+        matches!(
+            block_on(svc.create_reading_log(mk(v))),
+            Err(ServiceError::BadRequest(_))
+        )
+    };
+    assert!(bad(base(json!({"rating": 6}))));
+    assert!(bad(base(json!({"page": [10, 2]}))));
+    assert!(bad(base(json!({"createdAt": "yesterday"}))));
+    assert!(bad(base(json!({"sessionDurationSec": 99999999}))));
+    assert!(bad(base(
+        json!({"laps": [{"elapsedMs": 1, "createdAt": "x"}]})
+    )));
+    // 本が本棚に無ければ 404。ログもラップも作られない。
+    let r = block_on(svc.create_reading_log(mk(json!({"isbn": ISBN_B, "sessionDurationSec": 1, "page": [1, 2], "laps": [{"elapsedMs": 1}]}))));
+    assert!(matches!(r, Err(ServiceError::NotFound(_))));
+    let n: i64 = repo
+        .exec_for_test()
+        .conn
+        .borrow()
+        .query_row(
+            "SELECT (SELECT COUNT(*) FROM reading_logs) + (SELECT COUNT(*) FROM laps)",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(n, 0);
+    // 更新も検証する
+    let id = block_on(svc.create_reading_log(mk(base(json!({})))))
+        .unwrap()
+        .id
+        .unwrap();
+    let patch: ReadingLogPatch = serde_json::from_value(json!({"page": [9, 3]})).unwrap();
+    assert!(matches!(
+        block_on(svc.update_reading_log(&id, patch)),
+        Err(ServiceError::BadRequest(_))
+    ));
+    // 型が違う入力は JSON を読む段階で弾かれる
+    assert!(serde_json::from_value::<NewReadingLog>(
+        json!({"isbn": ISBN_A, "sessionDurationSec": -1, "page": [1, 2]})
+    )
+    .is_err());
+    assert!(serde_json::from_value::<NewReadingLog>(
+        json!({"isbn": ISBN_A, "sessionDurationSec": 1})
+    )
+    .is_err());
+}
+
+#[test]
+fn stats_reflect_logs() {
+    let repo = setup();
+    let http = MockHttp::ok();
+    let p = token_user("alice", &["read", "write"]);
+    let svc = Service::new(&repo, &p);
+    block_on(svc.add_book(&http, new_book(ISBN_A, "A"))).unwrap();
+    block_on(svc.create_reading_log(new_log(ISBN_A))).unwrap();
+    let s = block_on(svc.get_stats()).unwrap();
+    assert_eq!(
+        (s.books, s.sessions, s.total_reading_sec, s.total_pages),
+        (1, 1, 1200, 29)
+    );
+}
+
+// ---------------- export ----------------
+
+/// RFC 4180 の CSV を読む (テスト用)。引用符内のカンマ、改行、"" に対応する。
+fn parse_csv(input: &str) -> Vec<Vec<String>> {
+    let mut rows = vec![];
+    let mut row = vec![];
+    let mut cell = String::new();
+    let mut quoted = false;
+    let mut chars = input.chars().peekable();
+    while let Some(c) = chars.next() {
+        match (quoted, c) {
+            (true, '"') if chars.peek() == Some(&'"') => {
+                chars.next();
+                cell.push('"');
+            }
+            (true, '"') => quoted = false,
+            (true, c) => cell.push(c),
+            (false, '"') => quoted = true,
+            (false, ',') => row.push(std::mem::take(&mut cell)),
+            (false, '\r') => {}
+            (false, '\n') => {
+                row.push(std::mem::take(&mut cell));
+                rows.push(std::mem::take(&mut row));
+            }
+            (false, c) => cell.push(c),
+        }
+    }
+    assert!(!quoted, "unterminated quote");
+    if !cell.is_empty() || !row.is_empty() {
+        row.push(cell);
+        rows.push(row);
+    }
+    rows
+}
+
+fn seeded_export() -> Export {
+    let repo = setup();
+    let http = MockHttp::ok();
+    let p = token_user("alice", &["read", "write", "export"]);
+    let svc = Service::new(&repo, &p);
+    // 記号、改行、日本語、空の項目を含める
+    let tricky: NewBook = serde_json::from_value(json!({
+        "isbn": ISBN_B, "title": "タイトル, \"引用\"\n二行目", "seriesTitle": "シリーズ",
+        "authors": ["山田, 太郎", "Smith \"J\""], "publisher": "", "year": 0, "pageCount": 0, "imageUrl": "https://x/y?a=1,2"
+    })).unwrap();
+    block_on(svc.add_book(&http, tricky)).unwrap();
+    block_on(svc.add_book(&http, new_book(ISBN_A, "Plain"))).unwrap();
+    let log = block_on(svc.create_reading_log(new_log(ISBN_A))).unwrap();
+    let no_rating: NewReadingLog = serde_json::from_value(json!({"isbn": ISBN_B, "createdAt": "2026-03-02T00:00:00+00:00", "sessionDurationSec": 0, "page": [0, 0], "laps": [{"elapsedMs": 0, "createdAt": "2026-03-02T00:00:01+00:00"}]})).unwrap();
+    block_on(svc.create_reading_log(no_rating)).unwrap();
+    assert!(log.id.is_some());
+    // 他人のデータは含まれない
+    let bob = token_user("bob", &["write"]);
+    block_on(Service::new(&repo, &bob).add_book(&http, new_book(ISBN_A, "Bob"))).unwrap();
+    block_on(svc.export()).unwrap()
+}
+
+#[test]
+fn export_json_roundtrips_without_loss() {
+    let export = seeded_export();
+    assert_eq!(export.books.len(), 2);
+    assert_eq!(export.reading_logs.len(), 2);
+    assert_eq!(export.laps.len(), 2);
+
+    let json = export.to_json().unwrap();
+    let back: Export = serde_json::from_str(&json).unwrap();
+    assert_eq!(back, export);
+    let v: Value = serde_json::from_str(&json).unwrap();
+    for key in [
+        "formatVersion",
+        "exportedAt",
+        "books",
+        "readingLogs",
+        "laps",
+    ] {
+        assert!(v.get(key).is_some(), "missing {}", key);
+    }
+    assert!(v["laps"][0]["readingLogId"].is_string());
+}
+
+#[test]
+fn export_csv_roundtrips_without_loss() {
+    let export = seeded_export();
+    let csv = export.to_csv();
+    let rows = parse_csv(&csv);
+    let header = &rows[0];
+    assert_eq!(header.len(), super::export::CSV_HEADER.len());
+    assert!(
+        rows.iter().all(|r| r.len() == header.len()),
+        "all rows have the same width"
+    );
+    let col =
+        |row: &Vec<String>, name: &str| row[header.iter().position(|h| h == name).unwrap()].clone();
+    let of = |kind: &str| {
+        rows[1..]
+            .iter()
+            .filter(|r| r[0] == kind)
+            .collect::<Vec<_>>()
+    };
+
+    let books = of("book");
+    let logs = of("log");
+    let laps = of("lap");
+    assert_eq!((books.len(), logs.len(), laps.len()), (2, 2, 2));
+
+    let opt = |s: String| Some(s).filter(|s| !s.is_empty());
+    let rebuilt_books: Vec<LibraryBook> = books
+        .iter()
+        .map(|r| LibraryBook {
+            isbn: col(r, "isbn").parse().unwrap(),
+            title: col(r, "title"),
+            series_title: opt(col(r, "series_title")),
+            authors: serde_json::from_str(&col(r, "authors")).unwrap(),
+            publisher: col(r, "publisher"),
+            year: col(r, "year").parse().unwrap(),
+            page_count: col(r, "page_count").parse().unwrap(),
+            image_url: col(r, "image_url"),
+            added_at: col(r, "added_at"),
+            status: opt(col(r, "status")),
+            rating: opt(col(r, "rating")).map(|s| s.parse().unwrap()),
+        })
+        .collect();
+    assert_eq!(rebuilt_books, export.books);
+
+    let rebuilt_logs: Vec<ReadingLog> = logs
+        .iter()
+        .map(|r| ReadingLog {
+            id: opt(col(r, "id")),
+            isbn: col(r, "isbn").parse().unwrap(),
+            created_at: col(r, "created_at"),
+            session_duration_sec: col(r, "session_duration_sec").parse().unwrap(),
+            page: [
+                col(r, "page_start").parse().unwrap(),
+                col(r, "page_end").parse().unwrap(),
+            ],
+            rating: opt(col(r, "rating")).map(|s| s.parse().unwrap()),
+        })
+        .collect();
+    assert_eq!(rebuilt_logs, export.reading_logs);
+
+    let rebuilt_laps: Vec<crate::db::repo_v1::LapRow> = laps
+        .iter()
+        .map(|r| crate::db::repo_v1::LapRow {
+            id: col(r, "id"),
+            reading_log_id: col(r, "parent_id"),
+            elapsed_ms: col(r, "elapsed_ms").parse().unwrap(),
+            note: opt(col(r, "note")),
+            ref_page: opt(col(r, "ref_page")).map(|s| s.parse().unwrap()),
+            created_at: col(r, "created_at"),
+        })
+        .collect();
+    assert_eq!(rebuilt_laps, export.laps);
+    // ラップの親ログは実在する
+    assert!(rebuilt_laps.iter().all(|l| rebuilt_logs
+        .iter()
+        .any(|g| g.id.as_deref() == Some(&l.reading_log_id))));
+}
+
+#[test]
+fn export_format_parsing() {
+    assert_eq!(ExportFormat::parse("json"), Some(ExportFormat::Json));
+    assert_eq!(ExportFormat::parse("csv"), Some(ExportFormat::Csv));
+    assert_eq!(ExportFormat::parse("xml"), None);
+    assert!(ExportFormat::Csv.content_type().starts_with("text/csv"));
+    let empty = Export {
+        format_version: 1,
+        exported_at: "t".into(),
+        books: vec![],
+        reading_logs: vec![],
+        laps: vec![],
+    };
+    assert_eq!(parse_csv(&empty.to_csv()).len(), 1, "header only");
+}
+
+#[test]
+fn internal_errors_do_not_leak_details() {
+    let e = ServiceError::from(DbError::Query("SELECT secret FROM x".to_string()));
+    assert_eq!(e.status(), 500);
+    assert_eq!(e.message(), "Internal error");
+    assert_eq!(ServiceError::from(DbError::NotFound).status(), 404);
+}
+
+// ---------------- migration ----------------
+
+#[test]
+fn migration_creates_api_tokens_and_matches_schema_sql() {
+    let migration = include_str!("../../migrations/0002_api_tokens.sql");
+    let body: String = migration
+        .lines()
+        .filter(|l| !l.trim_start().starts_with("--"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    // schema.sql (新規 DB 用) は同じ定義を持つ
+    assert!(include_str!("../db/schema.sql").contains(body.trim()));
+
+    // 既存 DB (api_tokens が無い) に追加マイグレーションだけで作れる。2 回流しても壊れない。
+    let exec = SqliteExec::new();
+    let conn = exec.conn.borrow();
+    conn.execute_batch("DROP TABLE api_tokens;").unwrap();
+    conn.execute_batch(migration).unwrap();
+    conn.execute_batch(migration).unwrap();
+    conn.execute(
+        "INSERT INTO users (id, google_id, email, created_at, last_login_at) VALUES ('u', 'g', 'e', 'n', 'n')",
+        [],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO api_tokens (id, user_id, name, token_hash, token_prefix, scopes, created_at) VALUES ('1', 'u', 'n', 'h', 'p', 'read', 'n')",
+        [],
+    )
+    .unwrap();
+    // ハッシュは一意
+    assert!(conn
+        .execute(
+            "INSERT INTO api_tokens (id, user_id, name, token_hash, token_prefix, scopes, created_at) VALUES ('2', 'u', 'n', 'h', 'p', 'read', 'n')",
+            [],
+        )
+        .is_err());
+    // ユーザーを消すとトークンも消える
+    conn.execute("DELETE FROM users WHERE id = 'u'", [])
+        .unwrap();
+    let n: i64 = conn
+        .query_row("SELECT COUNT(*) FROM api_tokens", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(n, 0);
+}

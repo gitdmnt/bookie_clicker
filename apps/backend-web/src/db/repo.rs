@@ -11,14 +11,14 @@ use crate::models::TimerSession;
 use crate::p;
 
 pub struct Repo<E: SqlExec> {
-    exec: E,
+    pub(super) exec: E,
 }
 
 // ================================================================
 // Statement builders (純粋関数。テストで SQLite 上でも実行する)
 // ================================================================
 
-const OWNED_LOG_ROW: &str = "SELECT 1 FROM reading_logs rl JOIN user_books ub ON rl.user_book_id = ub.id WHERE rl.id = ? AND ub.user_id = ?";
+pub(super) const OWNED_LOG_ROW: &str = "SELECT 1 FROM reading_logs rl JOIN user_books ub ON rl.user_book_id = ub.id WHERE rl.id = ? AND ub.user_id = ?";
 
 fn upsert_master_stmt(book: &Book) -> Result<Stmt, DbError> {
     let authors_json = serde_json::to_string(&book.authors)
@@ -51,7 +51,7 @@ fn insert_user_book_stmt(user_id: &str, isbn: u64) -> Stmt {
 }
 
 /// user_books から user_book_id を引いて読書ログを挿入する。他人の本 / 未所持なら 0 行。
-fn insert_reading_log_stmt(log: &ReadingLog, id: &str, user_id: &str) -> Stmt {
+pub(super) fn insert_reading_log_stmt(log: &ReadingLog, id: &str, user_id: &str) -> Stmt {
     Stmt::new(
         "INSERT INTO reading_logs (id, user_book_id, created_at, session_duration_sec, page_start, page_end, rating) \
          SELECT ?, ub.id, ?, ?, ?, ?, ? FROM user_books ub WHERE ub.user_id = ? AND ub.isbn = ?",
@@ -69,7 +69,7 @@ fn insert_reading_log_stmt(log: &ReadingLog, id: &str, user_id: &str) -> Stmt {
 }
 
 /// ログの持ち主が user_id のときだけラップを挿入する。
-fn insert_lap_stmt(lap: &Lap, log_id: &str, user_id: &str) -> Stmt {
+pub(super) fn insert_lap_stmt(lap: &Lap, log_id: &str, user_id: &str) -> Stmt {
     Stmt::new(
         format!(
             "INSERT INTO laps (id, reading_log_id, elapsed_ms, note, ref_page, created_at) \
@@ -202,7 +202,7 @@ const TIMER_COLUMNS: &str =
 // Row parsers
 // ================================================================
 
-fn parse_book(row: &Value) -> Option<Book> {
+pub(super) fn parse_book(row: &Value) -> Option<Book> {
     Some(Book {
         isbn: row.get("isbn")?.as_u64()?,
         title: row.get("title")?.as_str()?.to_string(),
@@ -220,7 +220,7 @@ fn parse_book(row: &Value) -> Option<Book> {
     })
 }
 
-fn parse_reading_log(row: &Value) -> Option<ReadingLog> {
+pub(super) fn parse_reading_log(row: &Value) -> Option<ReadingLog> {
     Some(ReadingLog {
         id: row.get("id")?.as_str().map(|s| s.to_string()),
         isbn: row.get("isbn")?.as_u64()?,
@@ -234,7 +234,7 @@ fn parse_reading_log(row: &Value) -> Option<ReadingLog> {
     })
 }
 
-fn parse_lap(row: &Value) -> Option<Lap> {
+pub(super) fn parse_lap(row: &Value) -> Option<Lap> {
     Some(Lap {
         id: row.get("id")?.as_str().map(|s| s.to_string()),
         elapsed_ms: row.get("elapsed_ms")?.as_u64()?,
@@ -365,7 +365,11 @@ impl<E: SqlExec> Repo<E> {
 
     // ---------------- laps ----------------
 
-    async fn owns_reading_log(&self, user_id: &str, log_id: &str) -> Result<bool, DbError> {
+    pub(super) async fn owns_reading_log(
+        &self,
+        user_id: &str,
+        log_id: &str,
+    ) -> Result<bool, DbError> {
         let rows = self
             .exec
             .query(Stmt::new(OWNED_LOG_ROW, p![log_id, user_id]))

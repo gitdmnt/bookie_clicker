@@ -1,7 +1,11 @@
+mod api_token;
 mod db;
 mod handlers;
+mod mcp;
 mod middleware;
 mod models;
+mod principal;
+mod service;
 mod session;
 mod utils;
 
@@ -69,6 +73,36 @@ async fn main(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         //
         // Export
         .get_async("/api/export", handlers::export::export_database)
+        //
+        // API token management (login session only)
+        .get_async("/api/tokens", handlers::tokens::list_tokens)
+        .post_async("/api/tokens", handlers::tokens::create_token)
+        .delete_async("/api/tokens/:id", handlers::tokens::revoke_token)
+        //
+        // REST v1 (API token or session)
+        .get_async("/api/v1/me", handlers::v1::me)
+        .get_async("/api/v1/books", handlers::v1::list_books)
+        .post_async("/api/v1/books", handlers::v1::add_book)
+        .get_async("/api/v1/books/search", handlers::v1::search_books)
+        .get_async("/api/v1/reading-logs", handlers::v1::list_reading_logs)
+        .post_async("/api/v1/reading-logs", handlers::v1::create_reading_log)
+        .get_async("/api/v1/reading-logs/:id", handlers::v1::get_reading_log)
+        .patch_async("/api/v1/reading-logs/:id", handlers::v1::update_reading_log)
+        .delete_async("/api/v1/reading-logs/:id", handlers::v1::delete_reading_log)
+        .get_async("/api/v1/reading-logs/:id/laps", handlers::v1::list_laps)
+        .post_async("/api/v1/reading-logs/:id/laps", handlers::v1::add_laps)
+        .delete_async("/api/v1/laps/:id", handlers::v1::delete_lap)
+        .get_async("/api/v1/stats", handlers::v1::stats)
+        .get_async("/api/v1/export", handlers::v1::export)
+        //
+        // MCP (Streamable HTTP, API token only)。/mcp は wrangler.toml の run_worker_first に
+        // 載っている必要があるため、/api/v1/mcp でも同じものを受ける。
+        .post_async("/mcp", handlers::mcp::post)
+        .get_async("/mcp", handlers::mcp::method_not_allowed)
+        .delete_async("/mcp", handlers::mcp::method_not_allowed)
+        .post_async("/api/v1/mcp", handlers::mcp::post)
+        .get_async("/api/v1/mcp", handlers::mcp::method_not_allowed)
+        .delete_async("/api/v1/mcp", handlers::mcp::method_not_allowed)
         .run(req, env)
         .await;
 

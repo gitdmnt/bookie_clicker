@@ -19,6 +19,7 @@ serde_urlencoded = "0.7"
 base64 = "0.21"
 getrandom = { version = "0.3.4", features = ["wasm_js"] }
 async-trait = "0.1"
+sha2 = "0.10"
 
 [profile.release]
 opt-level = "z"   # Optimize for size

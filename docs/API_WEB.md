@@ -123,6 +123,32 @@ VITE_API_BASE_URL（未設定の場合: 空文字 = 同一オリジンの相対�
 
 ---
 
+## API Token Management
+
+設定ページ（`frontend/src/pages/settings`）が使う。外部ツール向けの API トークンを発行、一覧、失効する。ログインセッションだけが使える（API トークンでは 401）。トークンの使い方は [API_V1.md](API_V1.md) と [MCP.md](MCP.md) を参照。
+
+### `listApiTokens(): Promise<ApiTokenInfo[]>`
+
+- **エンドポイント**: `GET /api/tokens`
+- **概要**: 失効していないトークンを新しい順に返す。レスポンスは `{ "items": [...] }`。平文は含まない。
+
+### `createApiToken(input: NewApiTokenInput): Promise<IssuedApiToken>`
+
+- **エンドポイント**: `POST /api/tokens`
+- **リクエスト**: `{ "name": string, "scopes": ("read" | "write" | "export")[], "expiresInDays"?: number }`
+- **概要**: トークンを発行する。`token`（平文）はこのレスポンスにだけ含まれ、再取得できない。D1 には SHA-256 のハッシュだけを保存する。有効なトークンは 1 ユーザー 20 個まで（超えると 409）。
+
+### `revokeApiToken(id: string): Promise<void>`
+
+- **エンドポイント**: `DELETE /api/tokens/:id`
+- **概要**: トークンを失効する。失効したトークンは以後 401 になる。他人のトークンや失効済みのトークンは 404。
+
+### `apiErrorMessage(error: unknown): string`
+
+- **概要**: `/api/tokens` と `/api/v1` のエラー本文 `{ "error": { "code", "message" } }` から `message` を取り出す。JSON でなければ本文をそのまま返す。
+
+---
+
 ## Timer API
 
 タイマー機能はバックエンドとローカル（`localStorage`）の**ハイブリッド状態管理**を採用しています。
@@ -205,6 +231,8 @@ VITE_API_BASE_URL（未設定の場合: 空文字 = 同一オリジンの相対�
 | `ReadingLog`               | 読書ログ（ISBN、セッション時間、ページ範囲、評価など）         |
 | `Lap`                      | ラップ（経過ミリ秒、メモ、参照ページ）                         |
 | `Query`                    | 検索クエリ（ISBN / ID）                                        |
+| `ApiTokenInfo`             | API トークンの表示用情報（名前、接頭辞、スコープ、作成、最終利用、期限） |
+| `IssuedApiToken`           | 発行直後のレスポンス。`ApiTokenInfo` に平文の `token` が付く   |
 | `TimerTick`                | タイマー表示用データ（経過時間、時/分/秒、動作状態）           |
 | `TimerSessionResponse`     | バックエンドが返すセッション情報（ID、開始時刻、動作状態など） |
 | `TimerSessionSaveResponse` | セッション保存後のレスポンス（読書ログ ID、セッション時間）    |

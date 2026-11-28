@@ -141,7 +141,7 @@ pub async fn search_books(mut req: Request, ctx: RouteContext<()>) -> Result<Res
 // NDL API Adapters (Worker)
 // ============================================================
 
-struct WorkerHttpClient;
+pub(crate) struct WorkerHttpClient;
 #[cfg(not(target_arch = "wasm32"))]
 #[async_trait]
 impl HttpClient for WorkerHttpClient {

@@ -27,6 +27,21 @@ export const deleteLap = api.deleteLap;
 export const exportDatabase = api.exportDatabase;
 
 // ============================================================
+// API Token Management
+// ============================================================
+
+export const listApiTokens = api.listApiTokens;
+export const createApiToken = api.createApiToken;
+export const revokeApiToken = api.revokeApiToken;
+export const apiErrorMessage = api.apiErrorMessage;
+export type {
+  ApiTokenInfo,
+  IssuedApiToken,
+  NewApiTokenInput,
+  TokenScope,
+} from "./api-web";
+
+// ============================================================
 // Timer Operations
 // ============================================================
 
