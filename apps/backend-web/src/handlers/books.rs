@@ -1,13 +1,15 @@
 use async_trait::async_trait;
-use bookie_core::application::book_search::search_book_by_isbn;
 use bookie_core::domain::{Book, Isbn};
 use bookie_core::ports::{Filter, FilterValue, HttpClient, QueryBuilder};
 use chrono::Utc;
 use worker::*;
 
+use super::common::{authed, read_json, reply};
 use crate::db::database_from_ctx;
 use crate::middleware::require_auth;
-use crate::service::new_manual_id;
+use crate::principal::Accept;
+use crate::service::{new_manual_id, SearchBooksArgs, Service};
+use crate::tri;
 use crate::utils::errors::{bad_request, handle_db_error};
 
 /// URLクエリパラメータからISBNフィルタ付きのQueryBuilderを構築する純粋関数
@@ -108,42 +110,12 @@ pub async fn delete_books(req: Request, ctx: RouteContext<()>) -> Result<Respons
     Response::empty()
 }
 
-/// POST /api/books/search - NDL APIで書籍検索
+/// POST /api/books/search - 自前の書誌マスタと NDL で書籍検索 (`{isbn}` と `{q}` のどちらでも可)
 pub async fn search_books(mut req: Request, ctx: RouteContext<()>) -> Result<Response> {
-    // D1 (books_master) に書き込むため認証必須
-    require_auth(&req, &ctx).await?;
-
-    #[derive(serde::Deserialize)]
-    struct SearchRequest {
-        isbn: String,
-    }
-
-    let search_req: SearchRequest = req.json().await?;
-
-    // 1. ISBNバリデーション（package/core）
-    let isbn =
-        Isbn::parse(&search_req.isbn).map_err(|e| bad_request(format!("Invalid ISBN: {}", e)))?;
-
-    // 2. NDL API検索（package/coreのアプリケーションサービス）
-    let client = WorkerHttpClient;
-    let mut books = search_book_by_isbn(&isbn.value().to_string(), &client)
-        .await
-        .map_err(|e| Error::RustError(format!("NDL API error: {}", e)))?;
-    crate::service::resolve_covers(&client, &mut books).await;
-    let now = Utc::now().to_rfc3339();
-    for book in books.iter_mut() {
-        if book.created_at.is_none() {
-            book.created_at = Some(now.clone());
-        }
-    }
-
-    // upsert into shared master
-    let db = database_from_ctx(&ctx)?;
-    db.upsert_books_master(&books)
-        .await
-        .map_err(|e| Error::RustError(format!("Failed to upsert master book: {:?}", e)))?;
-
-    Response::from_json(&books)
+    let (repo, principal) = tri!(authed(&req, &ctx, Accept::Any).await);
+    let args: SearchBooksArgs = tri!(read_json(&mut req).await);
+    let svc = Service::new(&repo, &principal);
+    reply(svc.search_books(&WorkerHttpClient, args).await, 200)
 }
 
 // ============================================================

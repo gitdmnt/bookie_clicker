@@ -20,11 +20,22 @@ pub struct Repo<E: SqlExec> {
 
 pub(super) const OWNED_LOG_ROW: &str = "SELECT 1 FROM reading_logs rl JOIN user_books ub ON rl.user_book_id = ub.id WHERE rl.id = ? AND ub.user_id = ?";
 
+/// 既存行は空の項目だけ新しい値で埋める。ユーザーが直した値は上書きしない。
+const UPSERT_MASTER_SQL: &str = "INSERT INTO books_master (isbn, title, series_title, authors, publisher, year, page_count, image_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?) \
+ON CONFLICT(isbn) DO UPDATE SET \
+title = COALESCE(NULLIF(books_master.title, ''), excluded.title), \
+series_title = COALESCE(NULLIF(books_master.series_title, ''), excluded.series_title), \
+authors = CASE WHEN books_master.authors IN ('', '[]') THEN excluded.authors ELSE books_master.authors END, \
+publisher = COALESCE(NULLIF(books_master.publisher, ''), excluded.publisher), \
+year = CASE WHEN COALESCE(books_master.year, 0) = 0 THEN excluded.year ELSE books_master.year END, \
+page_count = CASE WHEN COALESCE(books_master.page_count, 0) = 0 THEN excluded.page_count ELSE books_master.page_count END, \
+image_url = COALESCE(NULLIF(books_master.image_url, ''), excluded.image_url)";
+
 fn upsert_master_stmt(book: &Book) -> Result<Stmt, DbError> {
     let authors_json = serde_json::to_string(&book.authors)
         .map_err(|e| DbError::Query(format!("Failed to serialize authors: {}", e)))?;
     Ok(Stmt::new(
-        "INSERT OR IGNORE INTO books_master (isbn, title, series_title, authors, publisher, year, page_count, image_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        UPSERT_MASTER_SQL,
         p![
             book.isbn,
             &book.title,
@@ -306,7 +317,7 @@ impl<E: SqlExec> Repo<E> {
             })
     }
 
-    /// 書誌情報をまとめて books_master に追加する (1 batch)。
+    /// 書誌情報をまとめて books_master に追加する (1 batch)。既存行は空の項目だけ補う。
     pub async fn upsert_books_master(&self, books: &[Book]) -> Result<(), DbError> {
         if books.is_empty() {
             return Ok(());

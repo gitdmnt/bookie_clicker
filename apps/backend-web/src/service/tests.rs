@@ -374,7 +374,8 @@ fn missing_scope_is_forbidden_for_every_operation() {
         block_on(wo.search_books(
             &http,
             SearchBooksArgs {
-                isbn: IsbnArg(ISBN_A),
+                isbn: Some(IsbnArg(ISBN_A)),
+                q: None,
             },
         ))
         .unwrap_err(),
@@ -583,7 +584,8 @@ fn search_books_caches_into_master_without_adding_to_library() {
     let found = block_on(svc.search_books(
         &http,
         SearchBooksArgs {
-            isbn: IsbnArg(ISBN_A),
+            isbn: Some(IsbnArg(ISBN_A)),
+            q: None,
         },
     ))
     .unwrap();
@@ -1054,4 +1056,93 @@ fn migration_creates_api_tokens_and_matches_schema_sql() {
         .query_row("SELECT COUNT(*) FROM api_tokens", [], |r| r.get(0))
         .unwrap();
     assert_eq!(n, 0);
+}
+
+fn search(
+    svc: &Service<'_, SqliteExec>,
+    http: &MockHttp,
+    isbn: Option<u64>,
+    q: Option<&str>,
+) -> ServiceResult<Vec<Book>> {
+    block_on(svc.search_books(
+        http,
+        SearchBooksArgs {
+            isbn: isbn.map(IsbnArg),
+            q: q.map(str::to_string),
+        },
+    ))
+}
+
+#[test]
+fn manual_books_are_searchable_by_other_users_and_survive_ndl_failure() {
+    let repo = setup();
+    let ok = MockHttp::ok();
+    let alice = token_user("alice", &["read", "write"]);
+    let mut nb = new_book(ISBN_B, "x");
+    nb.isbn = None;
+    nb.title = Some("同人誌 100%".to_string());
+    block_on(Service::new(&repo, &alice).add_book(&ok, nb)).unwrap();
+
+    let bob = token_user("bob", &["read"]);
+    let svc = Service::new(&repo, &bob);
+    let down = MockHttp::failing();
+    // タイトルの部分一致 (NDL は呼ばない)
+    let found = search(&svc, &down, None, Some("同人誌")).unwrap();
+    assert_eq!(found.len(), 1);
+    assert!(is_manual_id(found[0].isbn));
+    assert_eq!(down.calls(), 0);
+    // % はワイルドカードではない
+    assert!(search(&svc, &down, None, Some("%x")).unwrap().is_empty());
+    // 著者の部分一致
+    assert_eq!(search(&svc, &down, None, Some("著者")).unwrap().len(), 1);
+    // 内部 ID の一致
+    assert_eq!(
+        search(&svc, &down, Some(found[0].isbn), None)
+            .unwrap()
+            .len(),
+        1
+    );
+    // isbn も q も無ければ 400
+    assert!(search(&svc, &down, None, None).is_err());
+    // bob の本棚には何も入らない
+    assert!(block_on(svc.list_books(Default::default()))
+        .unwrap()
+        .items
+        .is_empty());
+}
+
+#[test]
+fn search_merges_master_and_ndl_without_duplicates_and_survives_ndl_failure() {
+    let repo = setup();
+    let ok = MockHttp::ok();
+    let alice = token_user("alice", &["read"]);
+    let svc = Service::new(&repo, &alice);
+    // 手で直された値
+    block_on(repo.upsert_books_master(&[Book {
+        isbn: ISBN_A,
+        title: "手で直したタイトル".to_string(),
+        series_title: None,
+        authors: vec![],
+        publisher: String::new(),
+        year: 0,
+        page_count: 0,
+        image_url: String::new(),
+        created_at: None,
+    }]))
+    .unwrap();
+    let found = search(&svc, &ok, Some(ISBN_A), None).unwrap();
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].title, "手で直したタイトル");
+    // 空の項目だけ NDL の値で補われる
+    assert_eq!(found[0].publisher, "");
+    let stored = block_on(repo.find_master_book(ISBN_A)).unwrap().unwrap();
+    assert_eq!(stored.title, "手で直したタイトル");
+    assert_eq!(stored.publisher, "出版社名");
+    assert_eq!(stored.authors, vec!["太郎 山田".to_string()]);
+    assert_eq!(stored.page_count, 203);
+
+    // NDL が落ちていても自前の結果は返る。何も無ければエラー
+    let down = MockHttp::failing();
+    assert_eq!(search(&svc, &down, Some(ISBN_A), None).unwrap().len(), 1);
+    assert!(search(&svc, &down, Some(ISBN_B), None).is_err());
 }

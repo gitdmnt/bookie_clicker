@@ -21,7 +21,6 @@ use crate::db::repo::Repo;
 use crate::db::repo_v1::LibraryBook;
 use crate::principal::Principal;
 
-pub use cover::resolve_covers;
 pub use export::{Export, ExportFormat};
 pub use stats::Stats;
 
@@ -173,8 +172,13 @@ pub struct Page<T> {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct SearchBooksArgs {
-    pub isbn: IsbnArg,
+    pub isbn: Option<IsbnArg>,
+    /// タイトル、シリーズ名、著者の部分一致 (自前の書誌マスタだけを引く)
+    pub q: Option<String>,
 }
+
+/// 書誌検索 1 回で返す最大件数と、マスタに書き込む NDL 結果の最大件数
+const SEARCH_LIMIT: u32 = 20;
 
 /// 本の追加。`title` を省けば書誌マスタ → NDL の順で書誌情報を補う。
 /// `isbn` を省くと ISBN のない本の手入力登録になり、`title` が必須 (内部 ID を振る)。
@@ -318,20 +322,42 @@ impl<'a, E: SqlExec> Service<'a, E> {
 
     // ---------------- books ----------------
 
-    /// ISBN で NDL を検索する。結果は共有の書誌マスタにも保存する (所持にはならない)。
+    /// 書誌を検索する。先に自前の書誌マスタ (ISBN 一致、`q` の部分一致) を引き、
+    /// ISBN があれば NDL の結果を ISBN で重複排除して後ろに足す。NDL の結果は共有の
+    /// 書誌マスタにも保存する (所持にはならない)。NDL が失敗しても自前の結果は返す。
     pub async fn search_books<H: HttpClient>(
         &self,
         http: &H,
         args: SearchBooksArgs,
     ) -> ServiceResult<Vec<Book>> {
         self.require(Scope::Read)?;
-        let mut books = self.lookup_ndl(http, args.isbn.0).await?;
-        let now = Utc::now().to_rfc3339();
-        for b in books.iter_mut() {
-            b.created_at.get_or_insert_with(|| now.clone());
+        let isbn = args.isbn.map(|i| i.0);
+        let q = args.q.as_deref().map(str::trim).filter(|q| !q.is_empty());
+        if isbn.is_none() && q.is_none() {
+            return Err(bad("isbn or q is required"));
         }
-        self.repo.upsert_books_master(&books).await?;
-        Ok(books)
+        let mut found = self.repo.search_master_books(isbn, q, SEARCH_LIMIT).await?;
+        let Some(isbn) = isbn.filter(|i| !is_manual_id(*i)) else {
+            return Ok(found);
+        };
+        match self.lookup_ndl(http, isbn).await {
+            Ok(mut books) => {
+                books.truncate(SEARCH_LIMIT as usize);
+                let now = Utc::now().to_rfc3339();
+                for b in books.iter_mut() {
+                    b.created_at.get_or_insert_with(|| now.clone());
+                }
+                self.repo.upsert_books_master(&books).await?;
+                for b in books {
+                    if !found.iter().any(|f| f.isbn == b.isbn) {
+                        found.push(b);
+                    }
+                }
+            }
+            Err(e) if found.is_empty() => return Err(e),
+            Err(_) => {}
+        }
+        Ok(found)
     }
 
     async fn lookup_ndl<H: HttpClient>(&self, http: &H, isbn: u64) -> ServiceResult<Vec<Book>> {

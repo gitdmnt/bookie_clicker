@@ -52,44 +52,44 @@ export const Bookshelf = ({
     [books, searchTerm],
   );
 
-  // ISBN検索のフォールバック処理
+  // 本棚に無いときの検索 (ISBN は NDL と自前の書誌マスタ、それ以外は自前の書誌マスタ)
   useEffect(() => {
-    const searchISBN = async () => {
-      if (!searchTerm.trim() || filteredBooks.length > 0) {
-        setIsbnResult({ status: "idle" });
-        return;
+    const term = searchTerm.trim();
+    if (!term || filteredBooks.length > 0) {
+      setIsbnResult({ status: "idle" });
+      return;
+    }
+
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      const isIsbn = typeof (await parseIsbn(term)) === "number";
+      if (cancelled) return;
+      setIsbnResult({ status: "loading" });
+      try {
+        const results = await searchBooksByISBN(term);
+        if (cancelled) return;
+        setIsbnResult(
+          results.length === 0
+            ? {
+                status: "no-results",
+                message: isIsbn
+                  ? "NDLで該当する書籍が見つかりませんでした"
+                  : "該当する書籍が見つかりませんでした",
+              }
+            : { status: "results", books: results },
+        );
+      } catch (error) {
+        if (cancelled) return;
+        setIsbnResult({
+          status: "error",
+          message: "検索中にエラーが発生しました",
+        });
       }
-
-      const isbnNumber = await parseIsbn(searchTerm);
-
-      if (typeof isbnNumber === "number") {
-        setIsbnResult({ status: "loading" });
-
-        try {
-          const results = await searchBooksByISBN(searchTerm);
-          if (results.length === 0) {
-            setIsbnResult({
-              status: "no-results",
-              message: "NDLで該当する書籍が見つかりませんでした",
-            });
-          } else {
-            setIsbnResult({
-              status: "results",
-              books: results,
-            });
-          }
-        } catch (error) {
-          setIsbnResult({
-            status: "error",
-            message: "検索中にエラーが発生しました",
-          });
-        }
-      } else {
-        setIsbnResult({ status: "idle" });
-      }
+    }, 300);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
     };
-
-    searchISBN();
   }, [searchTerm, filteredBooks.length]);
 
   const handleAddBook = async (newBook: Book) => {
@@ -175,13 +175,13 @@ export const Bookshelf = ({
             ) : isbnResult.status === "loading" ? (
               <div className="flex justify-center items-center h-80">
                 <div className="text-lg font-black text-black">
-                  <Icon name="books" /> NDLで検索中...
+                  <Icon name="books" /> 検索中...
                 </div>
               </div>
             ) : isbnResult.status === "results" &&
               isbnResult.books.length > 0 ? (
               <div className="space-y-4">
-                <h2 className="text-xl font-black text-black">NDL検索結果</h2>
+                <h2 className="text-xl font-black text-black">検索結果</h2>
                 <BookshelfGrid
                   books={isbnResult.books}
                   selectedBook={null}

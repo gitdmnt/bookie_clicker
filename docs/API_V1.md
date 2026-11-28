@@ -69,7 +69,7 @@ Web UI の設定ページ（メニューの歯車）から発行、一覧、失�
 | `GET /api/v1/me`                          | なし     | 認証の確認。持ち主、スコープ、認証の種類 |
 | `GET /api/v1/books`                       | read     | 本棚の一覧                             |
 | `POST /api/v1/books`                      | write    | 本棚に本を追加                         |
-| `GET /api/v1/books/search?isbn=`          | read     | ISBN で NDL を検索                     |
+| `GET /api/v1/books/search?isbn=&q=`        | read     | 自前の書誌マスタと NDL を検索          |
 | `GET /api/v1/reading-logs`                | read     | 読書セッションの一覧                   |
 | `POST /api/v1/reading-logs`               | write    | 読書セッションの作成（ラップも同時に） |
 | `GET /api/v1/reading-logs/:id`            | read     | 読書セッションの取得                   |
@@ -119,7 +119,7 @@ Web UI の設定ページ（メニューの歯車）から発行、一覧、失�
 
 `title` を省くと、共有の書誌マスタ、無ければ NDL の順で書誌情報を補います。NDL に無い本は `title`、`authors`、`publisher`、`year`、`pageCount`、`imageUrl`、`seriesTitle` を自分で渡せます。すでに本棚にある本は 409 です。
 
-`GET /api/v1/books/search?isbn=9784003101018` は NDL の検索結果を配列で返します。本棚には追加しません（共有の書誌マスタには保存します）。
+`GET /api/v1/books/search?isbn=9784003101018` は、自前の書誌マスタ（手入力の本を含む）の ISBN 一致と、NDL の検索結果を ISBN で重複排除して配列で返します。`q` を指定するとタイトル、シリーズ名、著者の部分一致で書誌マスタだけを引きます。`isbn` と `q` のどちらかが必要です。NDL が失敗しても書誌マスタの結果は返ります。本棚には追加しません。NDL の結果は共有の書誌マスタに保存し、既存行は空の項目だけ補います（検索 1 回で最大 20 件）。
 
 ### 読書セッション
 

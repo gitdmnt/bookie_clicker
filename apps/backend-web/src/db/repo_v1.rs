@@ -106,6 +106,37 @@ impl<E: SqlExec> Repo<E> {
         Ok(rows.first().and_then(super::repo::parse_book))
     }
 
+    /// 共有の書誌マスタを ISBN 一致またはタイトル、シリーズ名、著者の部分一致で引く。
+    /// ISBN 一致を先頭にし、最大 `limit` 件。ユーザーデータは含まない。
+    pub async fn search_master_books(
+        &self,
+        isbn: Option<u64>,
+        q: Option<&str>,
+        limit: u32,
+    ) -> Result<Vec<Book>, DbError> {
+        let mut conds = Vec::new();
+        let mut params = p![];
+        if let Some(isbn) = isbn {
+            conds.push("isbn = ?");
+            params.extend(p![isbn]);
+        }
+        if let Some(q) = q.filter(|q| !q.is_empty()) {
+            conds.push("title LIKE ? ESCAPE '\\' OR series_title LIKE ? ESCAPE '\\' OR authors LIKE ? ESCAPE '\\'");
+            let pat = like_pattern(q);
+            params.extend(p![&pat, &pat, &pat]);
+        }
+        if conds.is_empty() {
+            return Ok(Vec::new());
+        }
+        let sql = format!(
+            "SELECT * FROM books_master WHERE {} ORDER BY isbn = ? DESC, title, isbn LIMIT ?",
+            conds.join(" OR ")
+        );
+        params.extend(p![isbn.unwrap_or(0), limit]);
+        let rows = self.exec.query(Stmt::new(sql, params)).await?;
+        Ok(rows.iter().filter_map(super::repo::parse_book).collect())
+    }
+
     /// 所持している本。`q` があればタイトル、著者、出版社の部分一致で絞る。
     /// `page` が `None` なら全件。
     pub async fn list_library_books(

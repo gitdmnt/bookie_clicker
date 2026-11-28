@@ -46,7 +46,7 @@ pub async fn add_book(mut req: Request, ctx: RouteContext<()>) -> Result<Respons
     reply(svc.add_book(&WorkerHttpClient, body).await, 201)
 }
 
-/// GET /api/v1/books/search?isbn=
+/// GET /api/v1/books/search?isbn=&q=
 pub async fn search_books(req: Request, ctx: RouteContext<()>) -> Result<Response> {
     let (repo, principal) = tri!(authed(&req, &ctx, Accept::Any).await);
     let args: SearchBooksArgs = tri!(read_query(&req));

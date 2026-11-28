@@ -49,9 +49,12 @@ const handleResponse = async <T>(response: Response): Promise<T> => {
 // Book API
 // ============================================================
 
-export const searchBooksByISBN = async (isbn: string): Promise<Book[]> => {
-  const digits = isbn.replace(/\D/g, "");
-  if (!digits) {
+/** ISBN (数字とハイフンだけ) なら ISBN 検索、それ以外はタイトル、著者の部分一致検索 */
+export const searchBooksByISBN = async (term: string): Promise<Book[]> => {
+  const trimmed = term.trim();
+  const digits = trimmed.replace(/\D/g, "");
+  const body = /^[\d-]+$/.test(trimmed) ? { isbn: digits } : { q: trimmed };
+  if (!trimmed || (body.isbn !== undefined && !digits)) {
     return [];
   }
 
@@ -61,7 +64,7 @@ export const searchBooksByISBN = async (isbn: string): Promise<Book[]> => {
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ isbn: digits }),
+        body: JSON.stringify(body),
       },
     );
     const books = await handleResponse<Book[]>(response);

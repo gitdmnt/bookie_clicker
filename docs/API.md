@@ -32,7 +32,7 @@ https://<worker-domain>
 | POST     | `/api/books`                     |  🔒  | 書籍を追加                     |
 | GET      | `/api/books`                     |  🔒  | 書籍一覧を取得                 |
 | DELETE   | `/api/books`                     |  🔒  | 書籍を削除                     |
-| POST     | `/api/books/search`              |  -   | ISBNで書籍を検索（NDL API）    |
+| POST     | `/api/books/search`              |  -   | 書籍検索（書誌マスタ + NDL）   |
 | POST     | `/api/reading-logs`              |  🔒  | 読書ログを追加                 |
 | GET      | `/api/reading-logs`              |  🔒  | 読書ログ一覧を取得             |
 | DELETE   | `/api/reading-logs`              |  🔒  | 読書ログを削除                 |

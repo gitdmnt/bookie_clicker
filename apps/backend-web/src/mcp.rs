@@ -153,11 +153,11 @@ fn tools() -> Vec<Tool> {
     vec![
         Tool {
             name: "search_books",
-            description: "ISBN で国立国会図書館 (NDL) から書誌情報を検索する。本棚には追加しない。",
+            description: "書誌情報を検索する。自前の書誌マスタ (手入力の本を含む) を ISBN 一致と q (タイトル、シリーズ名、著者の部分一致) で引き、isbn があれば国立国会図書館 (NDL) の結果も足す。isbn か q のどちらかが必要。本棚には追加しない。",
             scope: Scope::Read,
             read_only: true,
             destructive: false,
-            schema: json!({"type": "object", "properties": {"isbn": isbn}, "required": ["isbn"]}),
+            schema: json!({"type": "object", "properties": {"isbn": isbn, "q": {"type": "string"}}}),
         },
         Tool {
             name: "add_book",
