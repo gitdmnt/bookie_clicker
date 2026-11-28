@@ -126,10 +126,13 @@ async fn main(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         .await;
 
     // ルーター処理中のエラーも含め、全レスポンスにCORSヘッダーを付与する
-    // `.await?` を使わず、Errの場合も500レスポンスに変換してCORSヘッダーを付ける
+    // `.await?` を使わず、Errの場合もステータス付きレスポンス(既定は500)に変換してCORSヘッダーを付ける
     let response = match router_result {
         Ok(resp) => resp,
-        Err(e) => Response::error(e.to_string(), 500)?,
+        Err(e) => {
+            let (status, message) = utils::errors::error_status(&e);
+            Response::error(message, status)?
+        }
     };
 
     // 許可オリジンからのリクエストにCORSヘッダーを付与

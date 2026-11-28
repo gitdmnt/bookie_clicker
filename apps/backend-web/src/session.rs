@@ -44,7 +44,12 @@ impl SessionManager {
         let now = Utc::now();
         let expires_at = now + Duration::days(7); // 7日間有効
         
-        let stmt = d1
+        // 期限切れセッションの掃除と作成を 1 batch で行う
+        let cleanup = d1
+            .prepare("DELETE FROM sessions WHERE expires_at < ?")
+            .bind(&[now.to_rfc3339().into()])
+            .map_err(|e| Error::RustError(format!("Failed to bind: {:?}", e)))?;
+        let insert = d1
             .prepare("INSERT INTO sessions (id, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)")
             .bind(&[
                 session_id.clone().into(),
@@ -53,11 +58,11 @@ impl SessionManager {
                 now.to_rfc3339().into(),
             ])
             .map_err(|e| Error::RustError(format!("Failed to bind session: {:?}", e)))?;
-        
-        stmt.run()
+
+        d1.batch(vec![cleanup, insert])
             .await
             .map_err(|e| Error::RustError(format!("Failed to create session: {:?}", e)))?;
-        
+
         Ok(session_id)
     }
     
@@ -197,63 +202,34 @@ impl UserManager {
     ) -> Result<User> {
         let now = Utc::now().to_rfc3339();
         
-        // 既存ユーザーを確認
-        if let Some(mut user) = Self::get_user_by_google_id(d1, google_id).await? {
-            // 既存ユーザーを更新
-            let stmt = d1
-                .prepare("UPDATE users SET email = ?, name = ?, picture_url = ?, last_login_at = ? WHERE google_id = ?")
-                .bind(&[
-                    email.into(),
-                    name.unwrap_or("").into(),
-                    picture_url.unwrap_or("").into(),
-                    now.clone().into(),
-                    google_id.into(),
-                ])
-                .map_err(|e| Error::RustError(format!("Failed to bind: {:?}", e)))?;
-            
-            stmt.run()
-                .await
-                .map_err(|e| Error::RustError(format!("Failed to update user: {:?}", e)))?;
-            
-            user.email = email.to_string();
-            user.name = name.map(|s| s.to_string());
-            user.picture_url = picture_url.map(|s| s.to_string());
-            user.last_login_at = now;
-            
-            Ok(user)
-        } else {
-            // 新規ユーザーを作成
-            let user_id = Uuid::new_v4().to_string();
-            
-            let stmt = d1
-                .prepare("INSERT INTO users (id, google_id, email, name, picture_url, created_at, last_login_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
-                .bind(&[
-                    user_id.clone().into(),
-                    google_id.into(),
-                    email.into(),
-                    name.unwrap_or("").into(),
-                    picture_url.unwrap_or("").into(),
-                    now.clone().into(),
-                    now.clone().into(),
-                ])
-                .map_err(|e| Error::RustError(format!("Failed to bind: {:?}", e)))?;
-            
-            stmt.run()
-                .await
-                .map_err(|e| Error::RustError(format!("Failed to create user: {:?}", e)))?;
-            
-            Ok(User {
-                id: user_id,
-                google_id: google_id.to_string(),
-                email: email.to_string(),
-                name: name.map(|s| s.to_string()),
-                picture_url: picture_url.map(|s| s.to_string()),
-                created_at: now.clone(),
-                last_login_at: now,
-            })
-        }
+        // 1 文で作成または更新する (同時ログインで UNIQUE 違反にならない)
+        let stmt = d1
+            .prepare(
+                "INSERT INTO users (id, google_id, email, name, picture_url, created_at, last_login_at) \
+                 VALUES (?, ?, ?, ?, ?, ?, ?) \
+                 ON CONFLICT(google_id) DO UPDATE SET email = excluded.email, name = excluded.name, \
+                 picture_url = excluded.picture_url, last_login_at = excluded.last_login_at",
+            )
+            .bind(&[
+                Uuid::new_v4().to_string().into(),
+                google_id.into(),
+                email.into(),
+                name.unwrap_or("").into(),
+                picture_url.unwrap_or("").into(),
+                now.clone().into(),
+                now.into(),
+            ])
+            .map_err(|e| Error::RustError(format!("Failed to bind: {:?}", e)))?;
+
+        stmt.run()
+            .await
+            .map_err(|e| Error::RustError(format!("Failed to upsert user: {:?}", e)))?;
+
+        Self::get_user_by_google_id(d1, google_id)
+            .await?
+            .ok_or_else(|| Error::RustError("User not found after upsert".to_string()))
     }
-    
+
     fn row_to_user(row: &serde_json::Value) -> User {
         User {
             id: row.get("id").and_then(|v| v.as_str()).unwrap_or("").to_string(),

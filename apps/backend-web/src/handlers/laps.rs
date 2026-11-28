@@ -3,7 +3,7 @@ use worker::*;
 
 use crate::db::database_from_ctx;
 use crate::middleware::require_auth;
-use crate::utils::errors::handle_db_error;
+use crate::utils::errors::{bad_request, handle_db_error};
 
 /// URLクエリパラメータからreading_log_idを抽出する純粋関数
 fn extract_reading_log_id(query_pairs: Vec<(String, String)>) -> Option<String> {
@@ -11,19 +11,6 @@ fn extract_reading_log_id(query_pairs: Vec<(String, String)>) -> Option<String> 
         .into_iter()
         .find(|(key, _)| key == "reading_log_id")
         .map(|(_, value)| value)
-}
-
-/// ラップ検索用のダミーReadingLogを構築する純粋関数
-/// ラップ検索にはReadingLogのIDのみが必要
-fn build_reading_log_for_laps(log_id: String) -> ReadingLog {
-    ReadingLog {
-        id: Some(log_id),
-        isbn: 0,
-        created_at: String::new(),
-        session_duration_sec: 0,
-        page: [0, 0],
-        rating: None,
-    }
 }
 
 /// POST /api/laps - ラップを追加（バッチ）
@@ -49,7 +36,7 @@ pub async fn add_laps(mut req: Request, ctx: RouteContext<()>) -> Result<Respons
 
 /// GET /api/laps?reading_log_id=abc - ラップを検索
 pub async fn select_laps(req: Request, ctx: RouteContext<()>) -> Result<Response> {
-    require_auth(&req, &ctx).await?;
+    let user = require_auth(&req, &ctx).await?;
     let url = req.url()?;
     let query_pairs: Vec<(String, String)> = url
         .query_pairs()
@@ -57,27 +44,25 @@ pub async fn select_laps(req: Request, ctx: RouteContext<()>) -> Result<Response
         .collect();
 
     let log_id = extract_reading_log_id(query_pairs)
-        .ok_or_else(|| worker::Error::RustError("Missing reading_log_id parameter".to_string()))?;
-
-    let reading_log = build_reading_log_for_laps(log_id);
+        .ok_or_else(|| bad_request("Missing reading_log_id parameter"))?;
 
     let db = database_from_ctx(&ctx)?;
 
-    let laps = db.find_laps(reading_log).await.map_err(handle_db_error)?;
+    let laps = db.find_laps(&user.id, &log_id).await.map_err(handle_db_error)?;
 
     Response::from_json(&laps)
 }
 
 /// DELETE /api/laps/:id - ラップを削除
 pub async fn delete_lap(req: Request, ctx: RouteContext<()>) -> Result<Response> {
-    require_auth(&req, &ctx).await?;
+    let user = require_auth(&req, &ctx).await?;
     let id = ctx
         .param("id")
-        .ok_or_else(|| worker::Error::RustError("Missing id parameter".to_string()))?;
+        .ok_or_else(|| bad_request("Missing id parameter"))?;
 
     let db = database_from_ctx(&ctx)?;
 
-    db.delete_lap(id.to_string())
+    db.delete_lap(&user.id, id)
         .await
         .map_err(handle_db_error)?;
 
@@ -123,25 +108,5 @@ mod tests {
             extract_reading_log_id(pairs),
             Some("log-456".to_string())
         );
-    }
-
-    // ========================================
-    // build_reading_log_for_laps のユニットテスト
-    // ========================================
-
-    #[test]
-    fn build_log_for_laps_sets_id() {
-        let log = build_reading_log_for_laps("my-log-id".to_string());
-        assert_eq!(log.id, Some("my-log-id".to_string()));
-    }
-
-    #[test]
-    fn build_log_for_laps_uses_defaults() {
-        let log = build_reading_log_for_laps("id".to_string());
-        assert_eq!(log.isbn, 0);
-        assert_eq!(log.session_duration_sec, 0);
-        assert_eq!(log.page, [0, 0]);
-        assert!(log.rating.is_none());
-        assert!(log.created_at.is_empty());
     }
 }

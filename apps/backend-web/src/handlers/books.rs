@@ -7,7 +7,7 @@ use worker::*;
 
 use crate::db::database_from_ctx;
 use crate::middleware::require_auth;
-use crate::utils::errors::handle_db_error;
+use crate::utils::errors::{bad_request, handle_db_error};
 
 /// URLクエリパラメータからISBNフィルタ付きのQueryBuilderを構築する純粋関数
 fn build_isbn_filter(user_id: String, query_pairs: Vec<(String, String)>) -> QueryBuilder {
@@ -28,6 +28,24 @@ fn build_isbn_filter(user_id: String, query_pairs: Vec<(String, String)>) -> Que
     }
 
     query
+}
+
+/// DELETE 用: ISBN を必須としてフィルタを構築する純粋関数。
+/// ISBN が無い / 不正な場合は Err (条件省略による全件削除を防ぐ)。
+fn build_delete_filter(
+    user_id: String,
+    query_pairs: Vec<(String, String)>,
+) -> std::result::Result<QueryBuilder, String> {
+    let query = build_isbn_filter(user_id, query_pairs);
+    let has_isbn = query
+        .filters
+        .iter()
+        .any(|f| matches!(f, Filter::Eq(field, _) if field == "isbn"));
+    if has_isbn {
+        Ok(query)
+    } else {
+        Err("Missing or invalid isbn parameter".to_string())
+    }
 }
 
 /// POST /api/books - 書籍を追加
@@ -74,7 +92,7 @@ pub async fn delete_books(req: Request, ctx: RouteContext<()>) -> Result<Respons
         .map(|(k, v)| (k.to_string(), v.to_string()))
         .collect();
 
-    let query = build_isbn_filter(user.id, query_pairs);
+    let query = build_delete_filter(user.id, query_pairs).map_err(bad_request)?;
 
     let db = database_from_ctx(&ctx)?;
     db.delete_books(query).await.map_err(handle_db_error)?;
@@ -83,7 +101,11 @@ pub async fn delete_books(req: Request, ctx: RouteContext<()>) -> Result<Respons
 }
 
 /// POST /api/books/search - NDL APIで書籍検索
-pub async fn search_books(mut req: Request, _ctx: RouteContext<()>) -> Result<Response> {
+pub async fn search_books(mut req: Request, ctx: RouteContext<()>) -> Result<Response> {
+    // D1 (books_master) に書き込むため認証必須
+    require_auth(&req, &ctx).await?;
+
+
     #[derive(serde::Deserialize)]
     struct SearchRequest {
         isbn: String,
@@ -93,7 +115,7 @@ pub async fn search_books(mut req: Request, _ctx: RouteContext<()>) -> Result<Re
 
     // 1. ISBNバリデーション（package/core）
     let isbn = Isbn::parse(&search_req.isbn)
-        .map_err(|e| Error::RustError(format!("Invalid ISBN: {}", e)))?;
+        .map_err(|e| bad_request(format!("Invalid ISBN: {}", e)))?;
 
     // 2. NDL API検索（package/coreのアプリケーションサービス）
     let client = WorkerHttpClient;
@@ -108,12 +130,10 @@ pub async fn search_books(mut req: Request, _ctx: RouteContext<()>) -> Result<Re
     }
 
     // upsert into shared master
-    let db = database_from_ctx(&_ctx)?;
-    for book in books.iter() {
-        db.upsert_books_master(book)
-            .await
-            .map_err(|e| Error::RustError(format!("Failed to upsert master book: {:?}", e)))?;
-    }
+    let db = database_from_ctx(&ctx)?;
+    db.upsert_books_master(&books)
+        .await
+        .map_err(|e| Error::RustError(format!("Failed to upsert master book: {:?}", e)))?;
 
     Response::from_json(&books)
 }
@@ -210,6 +230,15 @@ mod tests {
         ];
         let query = build_isbn_filter("user1".to_string(), pairs);
         assert_eq!(query.filters.len(), 1);
+    }
+
+    #[test]
+    fn delete_filter_requires_valid_isbn() {
+        assert!(build_delete_filter("u".to_string(), vec![]).is_err());
+        let bad = vec![("isbn".to_string(), "invalid".to_string())];
+        assert!(build_delete_filter("u".to_string(), bad).is_err());
+        let ok = vec![("isbn".to_string(), "9784003101018".to_string())];
+        assert_eq!(build_delete_filter("u".to_string(), ok).unwrap().filters.len(), 2);
     }
 
     #[test]

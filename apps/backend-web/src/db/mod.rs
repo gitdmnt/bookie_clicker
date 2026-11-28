@@ -1,9 +1,16 @@
 pub mod d1_adapter;
+pub mod exec;
+pub mod repo;
+#[cfg(test)]
+mod repo_tests;
 
 pub use d1_adapter::D1Database;
 use worker::{Result, RouteContext};
 
+use exec::D1Exec;
+use repo::Repo;
+
 pub fn database_from_ctx(ctx: &RouteContext<()>) -> Result<D1Database> {
     let d1 = ctx.env.d1("DB")?;
-    Ok(D1Database::new(d1))
+    Ok(Repo::new(D1Exec::new(d1)))
 }

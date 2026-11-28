@@ -26,6 +26,7 @@ VITE_API_BASE_URL（未設定の場合: http://localhost:8787）
 ### `searchBooksByISBN(isbn: string): Promise<Book[]>`
 
 - **エンドポイント**: `POST /api/books/search`
+- **認証**: 必須（未認証は 401）。検索結果を共有の `books_master` に書き込むため。
 - **概要**: ISBN（数字以外を除去）でバックエンド経由の書籍検索を行う。  
   `createdAt` を `Temporal.PlainDateTime` に変換して返す。
 - **エラー時**: 空配列を返す（例外はコンソールに出力）。
@@ -47,7 +48,8 @@ VITE_API_BASE_URL（未設定の場合: http://localhost:8787）
 ### `deleteBooks(query: Query): Promise<void>`
 
 - **エンドポイント**: `DELETE /api/books?isbn=<isbn>`
-- **概要**: クエリ条件（ISBN）に合致する書籍を削除する。
+- **概要**: ISBN に合致する、ログインユーザー自身の所持記録を削除する。
+- **ISBN 必須**: `isbn` が無い、または不正な場合は 400（条件省略による全件削除は行わない）。
 
 ---
 
@@ -67,7 +69,8 @@ VITE_API_BASE_URL（未設定の場合: http://localhost:8787）
 ### `deleteReadingLogs(query: Query): Promise<void>`
 
 - **エンドポイント**: `DELETE /api/reading-logs?id=<id>`
-- **概要**: クエリ条件（ID）に合致する読書ログを削除する。
+- **概要**: ID に合致する、ログインユーザー自身の読書ログを削除する。他人のログは削除されない。
+- **ID 必須**: `id` が無い、または空の場合は 400（条件省略による全件削除は行わない）。
 
 ---
 
@@ -77,18 +80,32 @@ VITE_API_BASE_URL（未設定の場合: http://localhost:8787）
 
 - **エンドポイント**: `POST /api/laps`
 - **ボディ**: `{ readingLog, laps }`
-- **概要**: 読書ログと紐づくラップ一覧を一括追加する。
+- **概要**: 読書ログと紐づくラップ一覧を 1 回の D1 batch で一括追加する。
+  `readingLog.id` を指定した場合、そのログの持ち主がログインユーザーでなければ 404。
+  ID が無い場合は読書ログも新規作成する（ユーザーが所持していない本なら 404）。
 
 ### `selectLaps(readingLog: ReadingLog): Promise<Lap[]>`
 
 - **エンドポイント**: `GET /api/laps?reading_log_id=<id>`
-- **概要**: 指定した読書ログに紐づくラップ一覧を取得する。  
+- **概要**: 指定した読書ログに紐づくラップ一覧を取得する。他人の読書ログの場合は空配列を返す。  
   `createdAt` が存在する場合は `Temporal.PlainDateTime` に変換して返す。
 
 ### `deleteLap(id: string): Promise<void>`
 
 - **エンドポイント**: `DELETE /api/laps/:id`
-- **概要**: 指定した ID のラップを削除する。
+- **概要**: 指定した ID のラップを削除する。持ち主がログインユーザーのラップだけが対象で、他人のラップは削除されない（200 を返すが何も消えない）。
+
+---
+
+## 共通のエラーレスポンス
+
+| ステータス | 条件                                                                 |
+| ---------- | -------------------------------------------------------------------- |
+| 400        | 必須パラメータの欠落（`DELETE` の `isbn` / `id`、`reading_log_id` 等）や不正な ISBN |
+| 401        | セッショントークンが無い、不明、期限切れ                             |
+| 404        | 対象が存在しない、またはログインユーザーのものではない               |
+| 409        | 一意制約違反（すでに所持している本の追加など）                       |
+| 500        | その他のサーバーエラー                                               |
 
 ---
 

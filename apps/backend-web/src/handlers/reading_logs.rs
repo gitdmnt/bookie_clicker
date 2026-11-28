@@ -4,7 +4,7 @@ use worker::*;
 
 use crate::db::database_from_ctx;
 use crate::middleware::require_auth;
-use crate::utils::errors::handle_db_error;
+use crate::utils::errors::{bad_request, handle_db_error};
 
 /// URLクエリパラメータからReadingLogのフィルタ付きQueryBuilderを構築する純粋関数
 fn build_reading_log_filters(user_id: String, query_pairs: Vec<(String, String)>) -> QueryBuilder {
@@ -30,23 +30,24 @@ fn build_reading_log_filters(user_id: String, query_pairs: Vec<(String, String)>
     query
 }
 
-/// DELETE用: URLクエリパラメータからidフィルタ付きQueryBuilderを構築する純粋関数
+/// DELETE用: URLクエリパラメータからidフィルタ付きQueryBuilderを構築する純粋関数。
+/// id が無い / 空の場合は Err (条件省略による全件削除を防ぐ)。
 fn build_reading_log_delete_filters(
     user_id: String,
     query_pairs: Vec<(String, String)>,
-) -> QueryBuilder {
-    let mut query = QueryBuilder::new().filter(Filter::Eq(
-        "user_id".to_string(),
-        FilterValue::String(user_id),
-    ));
+) -> std::result::Result<QueryBuilder, String> {
+    let id = query_pairs
+        .into_iter()
+        .find(|(key, value)| key == "id" && !value.is_empty())
+        .map(|(_, value)| value)
+        .ok_or_else(|| "Missing id parameter".to_string())?;
 
-    for (key, value) in query_pairs {
-        if key == "id" {
-            query = query.filter(Filter::Eq("id".to_string(), FilterValue::String(value)));
-        }
-    }
-
-    query
+    Ok(QueryBuilder::new()
+        .filter(Filter::Eq(
+            "user_id".to_string(),
+            FilterValue::String(user_id),
+        ))
+        .filter(Filter::Eq("id".to_string(), FilterValue::String(id))))
 }
 
 /// POST /api/reading-logs - 読書ログを追加
@@ -97,7 +98,7 @@ pub async fn delete_reading_logs(req: Request, ctx: RouteContext<()>) -> Result<
         .map(|(k, v)| (k.to_string(), v.to_string()))
         .collect();
 
-    let query = build_reading_log_delete_filters(user.id, query_pairs);
+    let query = build_reading_log_delete_filters(user.id, query_pairs).map_err(bad_request)?;
 
     let db = database_from_ctx(&ctx)?;
     db.delete_reading_logs(query)
@@ -183,15 +184,19 @@ mod tests {
     // ========================================
 
     #[test]
-    fn delete_filters_no_params() {
-        let query = build_reading_log_delete_filters("user1".to_string(), vec![]);
-        assert_eq!(query.filters.len(), 1);
+    fn delete_filters_without_id_is_rejected() {
+        assert!(build_reading_log_delete_filters("user1".to_string(), vec![]).is_err());
+        let empty = vec![("id".to_string(), String::new())];
+        assert!(build_reading_log_delete_filters("user1".to_string(), empty).is_err());
+        // isbn だけでは削除できない
+        let isbn = vec![("isbn".to_string(), "12345".to_string())];
+        assert!(build_reading_log_delete_filters("user1".to_string(), isbn).is_err());
     }
 
     #[test]
     fn delete_filters_with_id() {
         let pairs = vec![("id".to_string(), "log-delete-1".to_string())];
-        let query = build_reading_log_delete_filters("user1".to_string(), pairs);
+        let query = build_reading_log_delete_filters("user1".to_string(), pairs).unwrap();
         assert_eq!(query.filters.len(), 2);
         assert_eq!(
             query.filters[1],
@@ -200,13 +205,5 @@ mod tests {
                 FilterValue::String("log-delete-1".to_string())
             )
         );
-    }
-
-    #[test]
-    fn delete_filters_ignores_isbn() {
-        let pairs = vec![("isbn".to_string(), "12345".to_string())];
-        let query = build_reading_log_delete_filters("user1".to_string(), pairs);
-        // delete ではISBNフィルタは無視
-        assert_eq!(query.filters.len(), 1);
     }
 }

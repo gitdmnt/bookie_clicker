@@ -24,3 +24,7 @@ async-trait = "0.1"
 opt-level = "z"   # Optimize for size
 lto = true        # Enable Link Time Optimization
 codegen-units = 1 # Reduce number of codegen units to increase optimizations
+
+[dev-dependencies]
+rusqlite = { version = "0.37", features = ["bundled"] }
+futures = "0.3"
