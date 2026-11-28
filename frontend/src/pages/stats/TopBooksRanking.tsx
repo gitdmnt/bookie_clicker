@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 import {
   calculateBookStats,
   getTopBooksByReadingTime,
@@ -19,12 +20,12 @@ export const TopBooksRanking = ({
     return null;
   }
 
-  const medals = ["🥇", "🥈", "🥉"];
+  const medals = ["first-medal", "second-medal", "third-medal"];
 
   return (
     <div className="rounded-lg border-3 border-black bg-white p-6 shadow-brutal-lg">
       <h2 className="text-xl font-black text-black mb-4">
-        🏆 最も読んだ本 TOP3
+        <Icon name="trophy" /> 最も読んだ本 TOP3
       </h2>
 
       <div className="space-y-3">
@@ -33,7 +34,9 @@ export const TopBooksRanking = ({
             key={item.book.isbn}
             className="flex items-center gap-3 p-3 rounded-lg border-2 border-black bg-nb-pink-50 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
           >
-            <div className="text-3xl flex-shrink-0">{medals[index]}</div>
+            <div className="text-3xl flex-shrink-0">
+              {index < 3 ? <Icon name={medals[index]} /> : index + 1}
+            </div>
 
             <img
               src={item.book.imageUrl}
@@ -65,4 +68,3 @@ export const TopBooksRanking = ({
 };
 
 export type { BookStats as TopBook };
-

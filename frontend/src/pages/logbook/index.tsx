@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 import { useState, useEffect, useMemo } from "react";
 
 import { BookDisplay } from "./BookDisplay";
@@ -88,7 +89,9 @@ export const Logbook = ({ book }: { book: Book | null }) => {
       <main className="min-h-screen bg-gradient-to-br from-nb-pink-50 via-white to-nb-yellow-50 p-8">
         <div className="mx-auto max-w-4xl">
           <div className="text-center py-20">
-            <div className="text-6xl mb-4">📚</div>
+            <div className="text-6xl mb-4">
+              <Icon name="books" />
+            </div>
             <h2 className="text-2xl font-black text-gray-600">
               本を選択してください
             </h2>
@@ -124,4 +127,3 @@ export const Logbook = ({ book }: { book: Book | null }) => {
     </main>
   );
 };
-

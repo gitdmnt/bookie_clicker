@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 import { MemoCard } from "./MemoCard";
 
 interface MemoListProps {
@@ -11,7 +12,9 @@ export const MemoList = ({ laps, sortBy, onSortChange }: MemoListProps) => {
     <div className="rounded-lg border-3 border-black bg-white shadow-brutal-lg">
       <div className="p-4 border-b-3 border-black bg-nb-pink-50">
         <div className="flex items-center justify-between">
-          <h2 className="text-xl font-black text-black">📝 読書メモ</h2>
+          <h2 className="text-xl font-black text-black">
+            <Icon name="memo" /> 読書メモ
+          </h2>
 
           <div className="flex gap-2">
             <button
@@ -22,7 +25,7 @@ export const MemoList = ({ laps, sortBy, onSortChange }: MemoListProps) => {
                   : "bg-white text-gray-700 shadow-brutal-sm hover:shadow-brutal"
               }`}
             >
-              📅 日時順
+              <Icon name="calendar" /> 日時順
             </button>
             <button
               onClick={() => onSortChange("page")}
@@ -32,7 +35,7 @@ export const MemoList = ({ laps, sortBy, onSortChange }: MemoListProps) => {
                   : "bg-white text-gray-700 shadow-brutal-sm hover:shadow-brutal"
               }`}
             >
-              📖 ページ順
+              <Icon name="book-open-cover" /> ページ順
             </button>
           </div>
         </div>
@@ -43,7 +46,9 @@ export const MemoList = ({ laps, sortBy, onSortChange }: MemoListProps) => {
           laps.map((lap) => <MemoCard key={lap.id} lap={lap} />)
         ) : (
           <div className="text-center py-12 text-gray-400">
-            <div className="text-4xl mb-2">📭</div>
+            <div className="text-4xl mb-2">
+              <Icon name="inbox" />
+            </div>
             <div className="font-semibold">まだメモがありません</div>
           </div>
         )}

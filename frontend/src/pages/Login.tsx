@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 // TODO: AuthCallbackで例外が発生した場合の処理を追加する
 import { useAuth } from "../contexts/AuthContext";
 
@@ -8,7 +9,7 @@ export const Login = () => {
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-nb-pink-50 via-white to-nb-yellow/20">
       <div className="bg-white p-8 rounded-lg border-3 border-black shadow-brutal max-w-md w-full">
         <h1 className="text-3xl font-black mb-6 text-center">
-          📚 Bookie Clicker
+          <Icon name="books" /> Bookie Clicker
         </h1>
 
         <p className="text-center mb-6 text-gray-600">読書の記録と可視化</p>

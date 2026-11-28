@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { StatsCard } from "@/components/ui/StatsCard";
 import {
   calculateAverageReadingSpeed,
@@ -7,11 +8,11 @@ import {
 
 export const AverageSpeed = ({
   color,
-  emoji,
+  icon,
   allLogs,
 }: {
   color: string;
-  emoji: string;
+  icon: ReactNode;
   allLogs: { readingLog: ReadingLog; laps: Lap[] }[];
 }) => {
   const totalPages = calculateTotalPages(allLogs);
@@ -21,10 +22,9 @@ export const AverageSpeed = ({
   return (
     <StatsCard
       color={color}
-      emoji={emoji}
+      icon={icon}
       value={averageSpeed}
       title="平均速度(分/ページ)"
     />
   );
 };
-

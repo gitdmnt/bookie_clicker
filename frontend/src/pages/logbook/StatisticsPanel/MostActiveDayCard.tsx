@@ -41,7 +41,6 @@ export const MostActiveDayCard = ({ logs }: MostActiveDayCardProps) => {
   return (
     <StatsCard
       color="text-nb-blue"
-      emoji=""
       value={`${mostActiveDay}曜日`}
       title="最も読んだ曜日"
     />

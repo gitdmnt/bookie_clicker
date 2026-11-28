@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 import Card from "@/components/ui/Card";
 import { Temporal } from "temporal-polyfill";
 
@@ -48,7 +49,7 @@ export const StreakCard = ({ logs }: StreakCardProps) => {
     <Card variant="default">
       <div className="text-center">
         <div className="text-3xl font-black text-nb-orange mb-1">
-          🔥 {streak}
+          <Icon name="flame" /> {streak}
         </div>
         <div className="text-xs font-bold text-gray-600">連続読書日数</div>
       </div>

@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 import { calculateTimeSlotDistribution } from "@/pages/stats/utils";
 
 interface TimeSlot {
@@ -7,10 +8,10 @@ interface TimeSlot {
 }
 
 const slotIcons: { [key: string]: string } = {
-  朝: "🌅",
-  昼: "☀️",
-  夕方: "🌆",
-  夜: "🌙",
+  朝: "sunrise",
+  昼: "sun",
+  夕方: "sunset",
+  夜: "moon",
 };
 
 const slotColors: { [key: string]: string } = {
@@ -33,14 +34,18 @@ export const TimeSlotDistribution = ({
 
   return (
     <div className="rounded-lg border-3 border-black bg-white p-6 shadow-brutal-lg">
-      <h2 className="text-xl font-black text-black mb-4">🕐 よく読む時間帯</h2>
+      <h2 className="text-xl font-black text-black mb-4">
+        <Icon name="clock" /> よく読む時間帯
+      </h2>
 
       <div className="space-y-3">
         {distribution.map((item) => (
           <div key={item.slot}>
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
-                <span className="text-xl">{slotIcons[item.slot]}</span>
+                <span className="text-xl">
+                  <Icon name={slotIcons[item.slot]} />
+                </span>
                 <span className="text-sm font-bold text-gray-700">
                   {item.slot}
                 </span>

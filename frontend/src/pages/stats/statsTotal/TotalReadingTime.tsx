@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { StatsCard } from "@/components/ui/StatsCard";
 import {
   calculateTotalReadingTimeSec,
@@ -6,23 +7,17 @@ import {
 
 export const TotalReadingTime = ({
   color,
-  emoji,
+  icon,
   allLogs,
 }: {
   color: string;
-  emoji: string;
+  icon: ReactNode;
   allLogs: { readingLog: ReadingLog; laps: Lap[] }[];
 }) => {
   const totalSeconds = calculateTotalReadingTimeSec(allLogs);
   const { formatted } = formatSecondsToHM(totalSeconds);
 
   return (
-    <StatsCard
-      color={color}
-      emoji={emoji}
-      value={formatted}
-      title="総読書時間"
-    />
+    <StatsCard color={color} icon={icon} value={formatted} title="総読書時間" />
   );
 };
-

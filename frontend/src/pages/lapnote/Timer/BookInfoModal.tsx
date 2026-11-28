@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
 
 export const BookInfoModal = ({
@@ -22,10 +23,18 @@ export const BookInfoModal = ({
             {book?.title}
           </h2>
           <div className="space-y-1 text-sm font-semibold text-gray-700">
-            <p>📝 {(book?.authors ?? []).join(", ")}</p>
-            <p>🏢 {book?.publisher}</p>
-            <p>📅 {book?.year ?? "年不明"}</p>
-            <p>📄 {book?.pageCount} ページ</p>
+            <p>
+              <Icon name="memo" /> {(book?.authors ?? []).join(", ")}
+            </p>
+            <p>
+              <Icon name="building" /> {book?.publisher}
+            </p>
+            <p>
+              <Icon name="calendar" /> {book?.year ?? "年不明"}
+            </p>
+            <p>
+              <Icon name="document" /> {book?.pageCount} ページ
+            </p>
           </div>
         </div>
       </div>

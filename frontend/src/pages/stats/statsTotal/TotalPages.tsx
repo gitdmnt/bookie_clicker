@@ -1,13 +1,14 @@
+import type { ReactNode } from "react";
 import { StatsCard } from "@/components/ui/StatsCard";
 import { calculateTotalPages } from "@/utils/stats-helpers";
 
 export const TotalPages = ({
   color,
-  emoji,
+  icon,
   allLogs,
 }: {
   color: string;
-  emoji: string;
+  icon: ReactNode;
   allLogs: { readingLog: ReadingLog; laps: Lap[] }[];
 }) => {
   const totalReadPages = calculateTotalPages(allLogs);
@@ -15,10 +16,9 @@ export const TotalPages = ({
   return (
     <StatsCard
       color={color}
-      emoji={emoji}
+      icon={icon}
       value={totalReadPages}
       title="総読了ページ数"
     />
   );
 };
-

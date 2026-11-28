@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 import Button from "@/components/ui/Button";
 import { RangeSlider, SingleSlider } from "@/components/ui/RangeSlider";
 import { Modal } from "@/components/ui/Modal";
@@ -75,7 +76,7 @@ export const SaveForm = ({
       book: Book | null,
       firstPage: number,
       lastPage: number,
-      rating: number
+      rating: number,
     ) => Promise<void>;
     handleReset: () => void;
   };
@@ -182,7 +183,9 @@ export const SaveForm = ({
             評価
           </label>
           <span className="text-2xl font-black text-nb-pink-500">
-            {"⭐".repeat(rating)}
+            {Array.from({ length: rating }, (_, i) => (
+              <Icon key={i} name="star" />
+            ))}
           </span>
         </div>
         <SingleSlider
@@ -215,7 +218,9 @@ export const SaveForm = ({
 
       <Modal isOpen={isModalOpen} onClose={onCloseModal}>
         <div className="text-center p-4">
-          <div className="text-6xl">🎉</div>
+          <div className="text-6xl">
+            <Icon name="party-horn" />
+          </div>
           <h2 className="text-2xl font-black text-black">保存完了！</h2>
           <p className="text-base text-gray-700">読書記録を保存しました。</p>
           <Button onClick={onCloseModal} className="w-full">

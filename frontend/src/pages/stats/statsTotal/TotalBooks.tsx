@@ -1,18 +1,19 @@
+import type { ReactNode } from "react";
 import { StatsCard } from "@/components/ui/StatsCard";
 
 export const TotalBooks = ({
   color,
-  emoji,
+  icon,
   books,
 }: {
   color: string;
-  emoji: string;
+  icon: ReactNode;
   books: Book[];
 }) => {
   return (
     <StatsCard
       color={color}
-      emoji={emoji}
+      icon={icon}
       value={books.length}
       title="総書籍数"
     />

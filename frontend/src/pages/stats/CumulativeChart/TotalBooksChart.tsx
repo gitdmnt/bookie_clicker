@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 import { BaseChart } from "./BaseChart";
 
 interface TotalBooksChartProps {
@@ -16,7 +17,11 @@ export const TotalBooksChart = ({
       books={books}
       allLogs={allLogs}
       periodDays={periodDays}
-      title="📖 累積蔵書数"
+      title={
+        <>
+          <Icon name="book-open-cover" /> 累積蔵書数
+        </>
+      }
       color="#3b82f6"
       unit="冊"
       getMetricValue={(d) => d.totalBooks}

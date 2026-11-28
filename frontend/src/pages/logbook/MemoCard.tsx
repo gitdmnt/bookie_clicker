@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 import { useState } from "react";
 import { formatTime, formatDateTime } from "./utils";
 
@@ -26,7 +27,7 @@ export const MemoCard = ({ lap }: MemoCardProps) => {
               {formatDateTime(lap.createdAt)}
             </span>
             <span className="text-xs font-bold text-nb-purple">
-              ⏱️ {formatTime(lap.elapsedMs / 1000)}
+              <Icon name="stopwatch" /> {formatTime(lap.elapsedMs / 1000)}
             </span>
           </div>
 

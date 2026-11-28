@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 import { motion } from "framer-motion";
 
 export const BookCard = ({
@@ -90,7 +91,7 @@ export const BookCard = ({
                 onSelect();
               }}
             >
-              📚 この本を追加
+              <Icon name="books" /> この本を追加
             </button>
           ) : setPage ? (
             <div className="flex gap-2 w-full">
@@ -102,7 +103,7 @@ export const BookCard = ({
                   setPage(0);
                 }}
               >
-                📖 読む
+                <Icon name="book-open-cover" /> 読む
               </button>
               <button
                 type="button"
@@ -112,7 +113,7 @@ export const BookCard = ({
                   setPage(2);
                 }}
               >
-                📊 記録
+                <Icon name="chart-histogram" /> 記録
               </button>
             </div>
           ) : null}

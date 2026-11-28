@@ -185,3 +185,7 @@ AuthContext.tsx から PKCE 関連関数を `utils/pkce.ts` へ抽出：
 
 - `base64UrlEncode`, `generateCodeVerifier`, `generateCodeChallenge`
 
+
+## アイコンのライセンス
+
+UI のアイコンは Flaticon UIcons (`@flaticon/flaticon-uicons`、regular-rounded) を使用している。無料版は帰属表示が必要なため、公開時は Flaticon / UIcons の出典を明記すること。

@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 import { useMemo } from "react";
 import { generateReadingPaceData } from "./utils";
 
@@ -16,7 +17,9 @@ export const ReadingPaceChart = ({ logs }: ReadingPaceChartProps) => {
 
   return (
     <div className="rounded-lg border-3 border-black bg-white p-6 shadow-brutal-lg">
-      <h2 className="text-xl font-black text-black mb-4">📈 週間読書ペース</h2>
+      <h2 className="text-xl font-black text-black mb-4">
+        <Icon name="chart-line-up" /> 週間読書ペース
+      </h2>
 
       <div className="space-y-3">
         {paceData.map((data, index) => (

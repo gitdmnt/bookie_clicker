@@ -1,18 +1,19 @@
+import type { ReactNode } from "react";
 import { StatsCard } from "@/components/ui/StatsCard";
 
 export const TotalSessions = ({
   color,
-  emoji,
+  icon,
   allLogs,
 }: {
   color: string;
-  emoji: string;
+  icon: ReactNode;
   allLogs: { readingLog: ReadingLog; laps: Lap[] }[];
 }) => {
   return (
     <StatsCard
       color={color}
-      emoji={emoji}
+      icon={icon}
       value={allLogs.length}
       title="総セッション数"
     />

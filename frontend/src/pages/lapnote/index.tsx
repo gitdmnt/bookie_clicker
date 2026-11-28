@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 import { Timer } from "./Timer";
 import { LapnoteForm } from "./LapnoteForm";
 import { LapHistory } from "./LapHistory";
@@ -64,7 +65,7 @@ export const Lapnote = ({ book }: { book: Book | null }) => {
         >
           <div className="inline-block p-8 bg-white rounded-lg border-3 border-black shadow-brutal-lg">
             <p className="text-xl font-black text-black">
-              📚 本棚から本を選んで
+              <Icon name="books" /> 本棚から本を選んで
               <br />
               ラップノートを始めましょう！
             </p>

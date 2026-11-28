@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 import { useState } from "react";
 import BarcodeScanner from "./BarcodeScanner";
 
@@ -29,7 +30,7 @@ export const BookshelfHeader = ({
             value={searchTerm}
             onChange={(event) => onSearchTermChange(event.target.value)}
             className="flex-1 min-w-0 text-xs rounded-lg border-3 border-black bg-white px-4 py-3 font-bold text-black placeholder:text-gray-400 focus:outline-none focus:ring-4 focus:ring-nb-pink-200 shadow-brutal-sm"
-            placeholder="🔍 ISBN・タイトル・著者・出版社・年で検索"
+            placeholder="ISBN・タイトル・著者・出版社・年で検索"
             aria-label="Search books"
           />
           <button
@@ -38,7 +39,7 @@ export const BookshelfHeader = ({
             aria-label="Scan barcode"
             title="バーコードスキャン"
           >
-            📷
+            <Icon name="camera" />
           </button>
         </div>
         <div className="text-xs font-semibold text-gray-500 px-1">

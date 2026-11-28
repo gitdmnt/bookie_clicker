@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useMemo, useRef, useState, useEffect } from "react";
 import { Temporal } from "temporal-polyfill";
 import { LinePath } from "@visx/shape";
@@ -11,7 +12,7 @@ interface BaseChartProps {
   books: Book[];
   allLogs: { readingLog: ReadingLog; laps: Lap[] }[];
   periodDays?: number;
-  title: string;
+  title: ReactNode;
   color: string;
   unit: string;
   getMetricValue: (d: CumulativeDataPoint) => number;

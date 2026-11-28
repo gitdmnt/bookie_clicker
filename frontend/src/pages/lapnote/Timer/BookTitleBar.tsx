@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 export const BookTitleBar = ({
   book,
   onInfoClick,
@@ -8,7 +9,7 @@ export const BookTitleBar = ({
   <div className="flex items-center justify-between mb-4 pb-3 border-b-2 border-black">
     <div className="flex-1 min-w-0">
       <h3 className="text-sm font-black text-black truncate">
-        📖 {book?.title || "本を選択してください"}
+        <Icon name="book-open-cover" /> {book?.title || "本を選択してください"}
       </h3>
     </div>
     <button

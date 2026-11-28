@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 import { useEffect, useMemo, useState } from "react";
 
 import useLoadBooks from "@/hooks/useLoadBooks";
@@ -128,7 +129,7 @@ export const Bookshelf = ({
           isbnResult.status === "loading" ? (
             <div className="flex justify-center items-center h-80">
               <div className="text-lg font-black text-black">
-                📚 NDLで検索中...
+                <Icon name="books" /> NDLで検索中...
               </div>
             </div>
           ) : isbnResult.status === "results" && isbnResult.books.length > 0 ? (
@@ -165,4 +166,3 @@ export const Bookshelf = ({
     </main>
   );
 };
-

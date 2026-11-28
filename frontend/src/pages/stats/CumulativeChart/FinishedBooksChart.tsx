@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 import { BaseChart } from "./BaseChart";
 
 interface FinishedBooksChartProps {
@@ -16,7 +17,11 @@ export const FinishedBooksChart = ({
       books={books}
       allLogs={allLogs}
       periodDays={periodDays}
-      title="🏆 累積読了冊数"
+      title={
+        <>
+          <Icon name="trophy" /> 累積読了冊数
+        </>
+      }
       color="#fbbf24"
       unit="冊"
       getMetricValue={(d) => d.finishedBooks}

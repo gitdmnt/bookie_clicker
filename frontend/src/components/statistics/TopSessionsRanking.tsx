@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 interface TopSession {
   date: string;
   duration: number;
@@ -21,12 +22,12 @@ export const TopSessionsRanking = ({
     return null;
   }
 
-  const medals = ["🥇", "🥈", "🥉"];
+  const medals = ["first-medal", "second-medal", "third-medal"];
 
   return (
     <div className="rounded-lg border-3 border-black bg-white p-6 shadow-brutal-lg">
       <h2 className="text-xl font-black text-black mb-4">
-        🏆 最長セッション TOP5
+        <Icon name="trophy" /> 最長セッション TOP5
       </h2>
 
       <div className="space-y-3">
@@ -36,7 +37,7 @@ export const TopSessionsRanking = ({
             className="flex items-center gap-3 p-3 rounded-lg border-2 border-black bg-nb-yellow bg-opacity-30 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
           >
             <div className="text-2xl flex-shrink-0">
-              {index < 3 ? medals[index] : `${index + 1}`}
+              {index < 3 ? <Icon name={medals[index]} /> : index + 1}
             </div>
             <div className="flex-1">
               <div className="text-lg font-black text-nb-purple">

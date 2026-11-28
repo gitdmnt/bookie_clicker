@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 interface SessionFrequencyData {
   month: string;
   count: number;
@@ -19,7 +20,7 @@ export const SessionFrequencyChart = ({
   return (
     <div className="rounded-lg border-3 border-black bg-white p-6 shadow-brutal-lg">
       <h2 className="text-xl font-black text-black mb-4">
-        📊 月別セッション数
+        <Icon name="chart-histogram" /> 月別セッション数
       </h2>
 
       <div className="flex items-end justify-between gap-2 h-48">

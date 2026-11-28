@@ -25,7 +25,6 @@ export const AverageSessionCard = ({ logs }: AverageSessionCardProps) => {
   return (
     <StatsCard
       color="text-nb-blue"
-      emoji=""
       value={formatReadingTime(avgSessionTime)}
       title="平均セッション"
     />

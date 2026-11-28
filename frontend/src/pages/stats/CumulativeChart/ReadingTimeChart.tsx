@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 import { BaseChart } from "./BaseChart";
 
 interface ReadingTimeChartProps {
@@ -16,7 +17,11 @@ export const ReadingTimeChart = ({
       books={books}
       allLogs={allLogs}
       periodDays={periodDays}
-      title="⏰ 累積読書時間"
+      title={
+        <>
+          <Icon name="alarm-clock" /> 累積読書時間
+        </>
+      }
       color="#ec4899"
       unit="分"
       getMetricValue={(d) => d.readingTime}

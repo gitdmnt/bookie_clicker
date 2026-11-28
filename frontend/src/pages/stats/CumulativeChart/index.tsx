@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 import { ReadingTimeChart } from "./ReadingTimeChart";
 import { PagesReadChart } from "./PagesReadChart";
 import { FinishedBooksChart } from "./FinishedBooksChart";
@@ -19,15 +20,45 @@ export const CumulativeChart = ({
   return (
     <div className="rounded-lg border-3 border-black bg-white p-6 shadow-brutal-lg">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-        <h2 className="text-2xl font-black text-black">📈 累積推移</h2>
+        <h2 className="text-2xl font-black text-black">
+          <Icon name="chart-line-up" /> 累積推移
+        </h2>
         <div className="flex flex-wrap gap-2">
           {/* 指標選択 */}
           <div className="flex gap-2">
             {[
-              { key: "readingTime" as const, label: "⏰ 読書時間" },
-              { key: "pagesRead" as const, label: "📚 ページ数" },
-              { key: "finishedBooks" as const, label: "🏆 読了冊数" },
-              { key: "totalBooks" as const, label: "📖 蔵書数" },
+              {
+                key: "readingTime" as const,
+                label: (
+                  <>
+                    <Icon name="alarm-clock" /> 読書時間
+                  </>
+                ),
+              },
+              {
+                key: "pagesRead" as const,
+                label: (
+                  <>
+                    <Icon name="books" /> ページ数
+                  </>
+                ),
+              },
+              {
+                key: "finishedBooks" as const,
+                label: (
+                  <>
+                    <Icon name="trophy" /> 読了冊数
+                  </>
+                ),
+              },
+              {
+                key: "totalBooks" as const,
+                label: (
+                  <>
+                    <Icon name="book-open-cover" /> 蔵書数
+                  </>
+                ),
+              },
             ].map((item) => (
               <button
                 key={item.key}

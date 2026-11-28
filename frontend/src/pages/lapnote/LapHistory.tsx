@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 import { formatElapsed } from "./utils";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState } from "react";
@@ -36,7 +37,7 @@ export const LapHistory = ({ states }: { states: { laps: Lap[] } }) => {
         className="w-full flex items-center justify-between mb-3 p-2 rounded-lg hover:bg-nb-pink-50 transition-colors"
       >
         <label className="text-sm font-bold text-black uppercase tracking-wide cursor-pointer">
-          📋 履歴
+          <Icon name="clipboard-list" /> 履歴
         </label>
         <div className="flex items-center gap-3">
           <span className="text-xs font-bold text-nb-pink-600 bg-nb-pink-100 px-3 py-1 rounded-full border-2 border-black">

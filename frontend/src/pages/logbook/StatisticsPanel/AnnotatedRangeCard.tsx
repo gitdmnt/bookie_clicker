@@ -42,7 +42,6 @@ export const AnnotatedRangeCard = ({ laps }: AnnotatedRangeCardProps) => {
   return (
     <StatsCard
       color="text-nb-blue"
-      emoji=""
       value={annotatedRange}
       title="最多メモ範囲"
     />

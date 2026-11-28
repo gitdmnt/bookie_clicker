@@ -1,14 +1,11 @@
+import { Icon } from "@/components/ui/Icon";
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "../../../../components/ui/Modal";
 import Button from "../../../../components/ui/Button";
 import { scanBarcodeISBN } from "../../../../utils/api";
 
 type ScanState =
-  | "idle"
-  | "camera-loading"
-  | "camera-ready"
-  | "processing"
-  | "error";
+  "idle" | "camera-loading" | "camera-ready" | "processing" | "error";
 
 interface BarcodeScannerProps {
   isOpen: boolean;
@@ -153,7 +150,7 @@ export default function BarcodeScanner({
     <Modal isOpen={isOpen} onClose={onClose}>
       <div className="p-6">
         <h2 className="text-2xl font-black text-black mb-4">
-          📷 バーコードスキャン
+          <Icon name="camera" /> バーコードスキャン
         </h2>
         <div className="flex flex-col gap-4">
           {/* カメラプレビュー */}
@@ -226,7 +223,7 @@ export default function BarcodeScanner({
               disabled={state === "processing"}
               variant="secondary"
             >
-              📷 切替
+              <Icon name="camera" /> 切替
             </Button>
 
             {state === "error" && (
@@ -242,16 +239,20 @@ export default function BarcodeScanner({
 
           {/* 使い方のヒント */}
           <div className="text-sm text-gray-600 bg-gray-50 p-3 rounded">
-            <p className="font-semibold mb-1">💡 使い方のヒント</p>
+            <p className="font-semibold mb-1">
+              <Icon name="bulb" /> 使い方のヒント
+            </p>
             <ul className="list-disc list-inside space-y-1 text-xs">
               <li>バーコード全体が緑色の枠内に収まるようにしてください</li>
               <li>明るい場所で、影がかからないようにしてください</li>
               <li>カメラをバーコードに対して平行に保ってください</li>
               <li>
-                「📷 切替」ボタンでフロント/バックカメラを切り替えられます
+                「<Icon name="camera" />{" "}
+                切替」ボタンでフロント/バックカメラを切り替えられます
               </li>
               <li className="text-blue-600 font-semibold">
-                🔍 デバッグ: Shiftキー+スキャンボタンで画像を保存できます
+                <Icon name="search" /> デバッグ:
+                Shiftキー+スキャンボタンで画像を保存できます
               </li>
             </ul>
           </div>

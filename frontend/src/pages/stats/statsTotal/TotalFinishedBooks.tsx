@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { StatsCard } from "@/components/ui/StatsCard";
 
 export const isFinished = (
@@ -35,12 +36,12 @@ export const isFinished = (
 
 export const TotalFinishedBooks = ({
   color,
-  emoji,
+  icon,
   books,
   allLogs,
 }: {
   color: string;
-  emoji: string;
+  icon: ReactNode;
   books: Book[];
   allLogs: { readingLog: ReadingLog; laps: Lap[] }[];
 }) => {
@@ -51,7 +52,7 @@ export const TotalFinishedBooks = ({
   return (
     <StatsCard
       color={color}
-      emoji={emoji}
+      icon={icon}
       value={finishedCount}
       title="総読了書籍数"
     />

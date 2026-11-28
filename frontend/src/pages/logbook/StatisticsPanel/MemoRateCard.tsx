@@ -21,7 +21,6 @@ export const MemoRateCard = ({ laps }: MemoRateCardProps) => {
   return (
     <StatsCard
       color="text-nb-yellow"
-      emoji=""
       value={`${memoRate}%`}
       title="メモ記録率"
     />

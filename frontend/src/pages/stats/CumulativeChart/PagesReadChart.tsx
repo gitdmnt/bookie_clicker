@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 import { BaseChart } from "./BaseChart";
 
 interface PagesReadChartProps {
@@ -16,7 +17,11 @@ export const PagesReadChart = ({
       books={books}
       allLogs={allLogs}
       periodDays={periodDays}
-      title="📚 累積読了ページ数"
+      title={
+        <>
+          <Icon name="books" /> 累積読了ページ数
+        </>
+      }
       color="#8b5cf6"
       unit="ページ"
       getMetricValue={(d) => d.pagesRead}

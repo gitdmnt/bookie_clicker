@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 import { StatsCard } from "@/components/ui/StatsCard";
 
 interface TotalMemosCardProps {
@@ -17,7 +18,7 @@ export const TotalMemosCard = ({ laps }: TotalMemosCardProps) => {
   return (
     <StatsCard
       color="text-nb-pink-500"
-      emoji="📝"
+      icon={<Icon name="memo" />}
       value={totalMemos}
       title="総メモ数"
     />

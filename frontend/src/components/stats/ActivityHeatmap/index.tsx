@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 import { Temporal } from "temporal-polyfill";
 
 interface ActivityData {
@@ -98,7 +99,9 @@ export const ActivityHeatmap = ({
 
   return (
     <div className="flex flex-col gap-3 rounded-lg border-3 border-black bg-white p-6 shadow-brutal-lg">
-      <h2 className="text-xl font-black text-black">📅 読書活動ヒートマップ</h2>
+      <h2 className="text-xl font-black text-black">
+        <Icon name="calendar" /> 読書活動ヒートマップ
+      </h2>
 
       <div className="overflow-y-hidden">
         <div className="flex gap-1 justify-start items-start">

@@ -22,11 +22,6 @@ export const FocusScoreCard = ({ laps }: FocusScoreCardProps) => {
   const focusScore = calculateFocusScore(laps);
 
   return (
-    <StatsCard
-      color="text-nb-purple"
-      emoji=""
-      value={focusScore}
-      title="集中度スコア"
-    />
+    <StatsCard color="text-nb-purple" value={focusScore} title="集中度スコア" />
   );
 };

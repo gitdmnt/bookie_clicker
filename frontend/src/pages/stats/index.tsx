@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 import { useState, useEffect } from "react";
 import { selectBooks, selectReadingLogs, selectLaps } from "@/utils/api";
 import { TopBooksRanking } from "./TopBooksRanking";
@@ -68,7 +69,9 @@ export const Stats = () => {
     return (
       <main className="min-h-screen bg-gradient-to-br from-nb-pink-50 via-white to-nb-yellow-50 p-8">
         <div className="mx-auto max-w-7xl text-center py-20">
-          <div className="text-6xl mb-4">📊</div>
+          <div className="text-6xl mb-4">
+            <Icon name="chart-histogram" />
+          </div>
           <h2 className="text-2xl font-black text-gray-600">
             統計を読み込み中...
           </h2>
@@ -82,7 +85,9 @@ export const Stats = () => {
       <div className="mx-auto max-w-7xl space-y-6">
         {/* ヘッダー */}
         <div className="rounded-lg border-3 border-black bg-white p-6 shadow-brutal-lg">
-          <h1 className="text-3xl font-black text-black">📊 全体統計</h1>
+          <h1 className="text-3xl font-black text-black">
+            <Icon name="chart-histogram" /> 全体統計
+          </h1>
           <p className="text-sm font-semibold text-gray-600 mt-2">
             すべての本の読書記録を一覧表示
           </p>
@@ -90,31 +95,55 @@ export const Stats = () => {
 
         {/* 全体統計カード */}
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-          <TotalBooks color="text-nb-pink-500" emoji="📚" books={books} />{" "}
+          <TotalBooks
+            color="text-nb-pink-500"
+            icon={<Icon name="books" />}
+            books={books}
+          />{" "}
           <TotalFinishedBooks
             color="text-nb-yellow"
-            emoji="🏆"
+            icon={<Icon name="trophy" />}
             books={books}
             allLogs={allLogs}
           />
-          <TotalPages color="text-nb-purple" emoji="📚" allLogs={allLogs} />
-          <TotalReadingTime
-            color="text-nb-pink-500"
-            emoji="⏰"
+          <TotalPages
+            color="text-nb-purple"
+            icon={<Icon name="books" />}
             allLogs={allLogs}
           />
-          <TotalSessions color="text-nb-blue" emoji="📖" allLogs={allLogs} />
-          <TotalMemos color="text-nb-orange" emoji="📝" allLogs={allLogs} />
+          <TotalReadingTime
+            color="text-nb-pink-500"
+            icon={<Icon name="alarm-clock" />}
+            allLogs={allLogs}
+          />
+          <TotalSessions
+            color="text-nb-blue"
+            icon={<Icon name="book-open-cover" />}
+            allLogs={allLogs}
+          />
+          <TotalMemos
+            color="text-nb-orange"
+            icon={<Icon name="memo" />}
+            allLogs={allLogs}
+          />
         </div>
 
         {/* モチベーション系統計カード */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <StreakDays color="text-nb-pink-500" emoji="🔥" allLogs={allLogs} />
+          <StreakDays
+            color="text-nb-pink-500"
+            icon={<Icon name="flame" />}
+            allLogs={allLogs}
+          />
         </div>
 
         {/* パフォーマンス系統計カード */}
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-          <AverageSpeed color="text-nb-orange" emoji="⏱️" allLogs={allLogs} />
+          <AverageSpeed
+            color="text-nb-orange"
+            icon={<Icon name="stopwatch" />}
+            allLogs={allLogs}
+          />
         </div>
 
         {/* 累積推移グラフ */}

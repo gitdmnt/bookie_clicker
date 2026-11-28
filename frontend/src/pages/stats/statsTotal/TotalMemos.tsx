@@ -1,22 +1,22 @@
+import type { ReactNode } from "react";
 import { StatsCard } from "@/components/ui/StatsCard";
 import { calculateTotalMemos } from "@/utils/stats-helpers";
 
 export const TotalMemos = ({
   color,
-  emoji,
+  icon,
   allLogs,
 }: {
   color: string;
-  emoji: string;
+  icon: ReactNode;
   allLogs: { readingLog: ReadingLog; laps: Lap[] }[];
 }) => {
   return (
     <StatsCard
       color={color}
-      emoji={emoji}
+      icon={icon}
       value={calculateTotalMemos(allLogs)}
       title="総メモ数"
     />
   );
 };
-

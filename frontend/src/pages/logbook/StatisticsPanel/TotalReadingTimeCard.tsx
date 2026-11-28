@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 import Card from "@/components/ui/Card";
 import { formatReadingTime } from "../utils";
 
@@ -17,7 +18,7 @@ export const TotalReadingTimeCard = ({
           {formattedTime}
         </div>
         <div className="text-sm font-bold text-gray-600 uppercase tracking-wide">
-          ⏱️ 総読書時間
+          <Icon name="stopwatch" /> 総読書時間
         </div>
       </div>
     </Card>

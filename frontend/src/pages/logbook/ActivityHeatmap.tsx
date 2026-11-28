@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 import { useMemo } from "react";
 import { generateActivityData, groupByWeeks, getHeatmapColor } from "./utils";
 
@@ -12,7 +13,9 @@ export const ActivityHeatmap = ({ logs }: ActivityHeatmapProps) => {
   return (
     <div className="rounded-lg border-3 border-black bg-white p-6 shadow-brutal-lg">
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-xl font-black text-black">📊 読書アクティビティ</h2>
+        <h2 className="text-xl font-black text-black">
+          <Icon name="chart-histogram" /> 読書アクティビティ
+        </h2>
         <div className="flex items-center gap-2 text-xs font-semibold text-gray-600">
           <span>Less</span>
           <div className="flex gap-1">

@@ -1,24 +1,19 @@
+import type { ReactNode } from "react";
 import { StatsCard } from "@/components/ui/StatsCard";
 import { calculateStreak } from "@/utils/stats-helpers";
 
 export const StreakDays = ({
   color,
-  emoji,
+  icon,
   allLogs,
 }: {
   color: string;
-  emoji: string;
+  icon: ReactNode;
   allLogs: { readingLog: ReadingLog; laps: Lap[] }[];
 }) => {
   const streak = calculateStreak(allLogs);
 
   return (
-    <StatsCard
-      color={color}
-      emoji={emoji}
-      value={streak}
-      title="連続読書日数"
-    />
+    <StatsCard color={color} icon={icon} value={streak} title="連続読書日数" />
   );
 };
-

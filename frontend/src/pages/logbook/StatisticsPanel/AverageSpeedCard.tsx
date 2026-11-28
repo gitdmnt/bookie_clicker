@@ -25,7 +25,6 @@ export const AverageSpeedCard = ({
   return (
     <StatsCard
       color="text-nb-pink-500"
-      emoji=""
       value={avgSpeed > 0 ? `${avgSpeed}分` : "-"}
       title="平均速度/ページ"
     />

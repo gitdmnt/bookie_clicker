@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 import { useMemo } from "react";
 import { generateSessionFrequencyData } from "./utils";
 
@@ -20,7 +21,7 @@ export const SessionFrequencyChart = ({ logs }: SessionFrequencyChartProps) => {
   return (
     <div className="rounded-lg border-3 border-black bg-white p-6 shadow-brutal-lg">
       <h2 className="text-xl font-black text-black mb-4">
-        📊 月間セッション頻度
+        <Icon name="chart-histogram" /> 月間セッション頻度
       </h2>
 
       <div className="flex items-end justify-between gap-2 h-48">

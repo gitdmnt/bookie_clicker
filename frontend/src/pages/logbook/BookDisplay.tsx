@@ -1,8 +1,11 @@
+import { Icon } from "@/components/ui/Icon";
 export const BookDisplay = ({ book }: { book: Book | null }) => {
   if (!book) {
     return (
       <div className="rounded-lg border-3 border-black bg-white p-6 shadow-brutal-lg text-center">
-        <div className="text-4xl mb-2">📚</div>
+        <div className="text-4xl mb-2">
+          <Icon name="books" />
+        </div>
         <p className="text-gray-600 font-semibold">本が選択されていません</p>
       </div>
     );
@@ -20,7 +23,7 @@ export const BookDisplay = ({ book }: { book: Book | null }) => {
               className="h-40 w-28 rounded border-3 border-black object-cover shadow-brutal"
             />
             <div className="absolute -top-2 -right-2 bg-nb-yellow text-black text-xs font-black px-2 py-1 rounded border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] rotate-12">
-              📖
+              <Icon name="book-open-cover" />
             </div>
           </div>
         </div>

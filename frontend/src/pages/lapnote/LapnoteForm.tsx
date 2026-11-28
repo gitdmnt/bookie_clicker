@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 import type { RefObject } from "react";
 import Button from "@/components/ui/Button";
 import { motion } from "framer-motion";
@@ -34,7 +35,7 @@ export const LapnoteForm = ({
       className=""
     >
       <label className="text-sm font-bold text-black uppercase tracking-wide mb-3 block">
-        📝 ラップノート
+        <Icon name="memo" /> ラップノート
       </label>
       <div className="rounded-lg border-3 border-black bg-white shadow-brutal-sm p-5">
         <div className="mb-5">

@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 import { useMemo } from "react";
 import { formatReadingTime, formatDateTime } from "./utils";
 
@@ -19,12 +20,12 @@ export const TopSessionsRanking = ({ logs }: TopSessionsRankingProps) => {
     return null;
   }
 
-  const medals = ["🥇", "🥈", "🥉", "4️⃣", "5️⃣"];
+  const medals = ["first-medal", "second-medal", "third-medal"];
 
   return (
     <div className="rounded-lg border-3 border-black bg-white p-6 shadow-brutal-lg">
       <h2 className="text-xl font-black text-black mb-4">
-        🏆 最長セッション TOP5
+        <Icon name="trophy" /> 最長セッション TOP5
       </h2>
 
       <div className="space-y-3">
@@ -35,7 +36,9 @@ export const TopSessionsRanking = ({ logs }: TopSessionsRankingProps) => {
               key={session.readingLog.id}
               className="flex items-center gap-3 p-3 rounded-lg border-2 border-black bg-nb-pink-50 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
             >
-              <div className="text-2xl flex-shrink-0">{medals[index]}</div>
+              <div className="text-2xl flex-shrink-0">
+                {index < 3 ? <Icon name={medals[index]} /> : index + 1}
+              </div>
 
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-1">

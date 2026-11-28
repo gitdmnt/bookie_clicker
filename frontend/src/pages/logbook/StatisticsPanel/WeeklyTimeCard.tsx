@@ -29,7 +29,6 @@ export const WeeklyTimeCard = ({ logs }: WeeklyTimeCardProps) => {
   return (
     <StatsCard
       color="text-nb-yellow"
-      emoji=""
       value={formatReadingTime(weeklyTime)}
       title="今週の読書時間"
     />

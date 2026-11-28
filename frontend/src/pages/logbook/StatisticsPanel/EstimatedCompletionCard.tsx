@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 import Card from "@/components/ui/Card";
 import { Temporal } from "temporal-polyfill";
 
@@ -64,7 +65,7 @@ export const EstimatedCompletionCard = ({
       <Card variant="default">
         <div className="text-center">
           <div className="text-sm font-bold text-gray-600 mb-2">
-            🎯 予想完読日
+            <Icon name="bullseye-arrow" /> 予想完読日
           </div>
           <div className="text-2xl font-black text-nb-pink-500">読了！</div>
         </div>
@@ -76,7 +77,7 @@ export const EstimatedCompletionCard = ({
     <Card variant="default">
       <div className="text-center">
         <div className="text-sm font-bold text-gray-600 mb-2">
-          🎯 予想完読日
+          <Icon name="bullseye-arrow" /> 予想完読日
         </div>
         <div className="text-2xl font-black text-nb-pink-500">
           {completionDate}

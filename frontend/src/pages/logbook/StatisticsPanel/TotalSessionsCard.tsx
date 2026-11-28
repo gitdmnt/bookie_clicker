@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 import Card from "@/components/ui/Card";
 
 interface TotalSessionsCardProps {
@@ -14,7 +15,7 @@ export const TotalSessionsCard = ({
           {totalSessions}
         </div>
         <div className="text-sm font-bold text-gray-600 uppercase tracking-wide">
-          📚 読書セッション
+          <Icon name="books" /> 読書セッション
         </div>
       </div>
     </Card>
