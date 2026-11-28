@@ -63,6 +63,7 @@ declare global {
     stopTime?: string | null;
     durationSec?: number;
     isRunning: boolean;
+    pausedMs: number;
   }
 
   /** Web版タイマーセッション保存応答 */

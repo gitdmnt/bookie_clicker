@@ -14,15 +14,15 @@ Claude Code などの MCP クライアントから、読書記録の追加、取
 - ブラウザのログインセッションは `/mcp` では受け付けません。API トークンだけです。
 - OAuth には対応していません。
 
-### `/mcp` を Worker に届けるための設定
+### `/api/v1/mcp` は互換用です
 
-静的ファイル配信の設定（`apps/backend-web/wrangler.toml` の `run_worker_first`）には、現在 `/api/*` と `/health` だけが載っています。`/mcp` を Worker に届けるには、ここに `/mcp` を足す必要があります。
+接続先は `/mcp` が正です。`apps/backend-web/wrangler.toml` の `run_worker_first` に `/mcp` を載せてあり、静的ファイル配信より先に Worker が受けます。
 
 ```toml
 run_worker_first = ["/api/*", "/health", "/mcp"]
 ```
 
-足すまでは、同じ処理を `https://bc.udama.net/api/v1/mcp` でも受けています。接続先の URL をこちらに読み替えれば、設定を変えずに使えます。
+`/api/v1/mcp` も同じ処理に繋がっていて、互換として残してあります。新しく設定するときは `/mcp` を使ってください。
 
 ## Claude Code からの接続
 
