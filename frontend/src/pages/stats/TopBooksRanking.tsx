@@ -1,4 +1,5 @@
 import { Icon } from "@/components/ui/Icon";
+import { BookCover } from "@/components/ui/BookCover";
 import {
   calculateBookStats,
   getTopBooksByReadingTime,
@@ -38,10 +39,10 @@ export const TopBooksRanking = ({
               {index < 3 ? <Icon name={medals[index]} /> : index + 1}
             </div>
 
-            <img
+            <BookCover
               src={item.book.imageUrl}
-              alt={item.book.title}
-              className="h-16 w-11 rounded border-2 border-black object-cover shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+              title={item.book.title}
+              className="h-16 w-11 shrink-0 rounded border-2 border-black object-cover shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] text-lg"
             />
 
             <div className="flex-1 min-w-0">

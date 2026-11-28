@@ -1,4 +1,5 @@
 import { Icon } from "@/components/ui/Icon";
+import { BookCover } from "@/components/ui/BookCover";
 import { Modal } from "@/components/ui/Modal";
 
 export const BookInfoModal = ({
@@ -13,10 +14,10 @@ export const BookInfoModal = ({
   <Modal isOpen={isOpen} onClose={onClose}>
     <div className="p-6">
       <div className="flex items-start gap-4 mb-6">
-        <img
+        <BookCover
           src={book?.imageUrl}
-          alt={book?.title}
-          className="w-24 h-36 object-cover rounded border-3 border-black shadow-brutal"
+          title={book?.title}
+          className="w-24 h-36 shrink-0 object-cover rounded border-3 border-black shadow-brutal text-3xl"
         />
         <div className="flex-1">
           <h2 className="text-xl font-black text-black mb-2 leading-tight">

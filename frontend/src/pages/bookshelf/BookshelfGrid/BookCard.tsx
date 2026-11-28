@@ -1,4 +1,5 @@
 import { Icon } from "@/components/ui/Icon";
+import { BookCover } from "@/components/ui/BookCover";
 import { motion } from "framer-motion";
 
 import { isManualBook } from "@/utils/book";
@@ -62,10 +63,10 @@ export const BookCard = ({
             📖
           </div>
         ) : (
-          <img
+          <BookCover
             src={`https://ndlsearch.ndl.go.jp/thumbnail/${book.isbn}.jpg`}
-            alt={book.title}
-            className="w-24 h-36 object-cover rounded border-2 border-black"
+            title={book.title}
+            className="w-24 h-36 object-cover rounded border-2 border-black text-3xl"
           />
         )}
       </div>

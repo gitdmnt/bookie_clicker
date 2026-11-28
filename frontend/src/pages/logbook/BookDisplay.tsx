@@ -1,4 +1,5 @@
 import { Icon } from "@/components/ui/Icon";
+import { BookCover } from "@/components/ui/BookCover";
 export const BookDisplay = ({ book }: { book: Book | null }) => {
   if (!book) {
     return (
@@ -17,10 +18,10 @@ export const BookDisplay = ({ book }: { book: Book | null }) => {
         {/* Book Cover */}
         <div className="flex-shrink-0">
           <div className="relative">
-            <img
+            <BookCover
               src={book.imageUrl}
-              alt={book.title}
-              className="h-40 w-28 rounded border-3 border-black object-cover shadow-brutal"
+              title={book.title}
+              className="h-40 w-28 rounded border-3 border-black object-cover shadow-brutal text-3xl"
             />
             <div className="absolute -top-2 -right-2 bg-nb-yellow text-black text-xs font-black px-2 py-1 rounded border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] rotate-12">
               <Icon name="book-open-cover" />
