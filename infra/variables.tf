@@ -39,13 +39,11 @@ variable "gcp_services" {
   type        = set(string)
   default = [
     "serviceusage.googleapis.com",
-    "cloudresourcemanager.googleapis.com",
-    "iam.googleapis.com",
   ]
 }
 
 variable "google_oauth_client_id" {
   description = "手動作成した OAuth クライアント (ウェブアプリ) の ID。公開情報。wrangler.toml の GOOGLE_CLIENT_ID と frontend の VITE_GOOGLE_CLIENT_ID に使う"
   type        = string
-  default     = "971629838346-4hhc8e5n1n17vl1kal3lt0sstsmop110.apps.googleusercontent.com"
+  default     = "728573759808-6ov3vi1oej38p6v5p50lki4q4fpjpnd0.apps.googleusercontent.com"
 }

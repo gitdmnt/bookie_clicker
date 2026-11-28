@@ -56,7 +56,7 @@ GCP プロジェクト `bookie-clicker-udama` (owner: 本人の Google アカウ
 6. 「承認済みのリダイレクト URI」の「+ URI を追加」をクリックし `https://bc.udama.net/auth/callback` を入力。もう一度追加して `http://localhost:1430/auth/callback` を入力
 7. 「作成」をクリック
 8. 表示された「クライアント ID」と「クライアント シークレット」を控える (シークレットはダイアログを閉じても、クライアントの詳細画面で再確認できる)
-9. クライアント ID が現在の値 (`971629838346-...apps.googleusercontent.com`) と違う場合は、次を書き換える
+9. クライアント ID が現在の値 (`728573759808-...apps.googleusercontent.com`) と違う場合は、次を書き換える
    - `apps/backend-web/wrangler.toml` の `GOOGLE_CLIENT_ID`
    - `frontend/.env.production` の `VITE_GOOGLE_CLIENT_ID`
    - `infra/terraform.tfvars` の `google_oauth_client_id` (出力用)

@@ -25,7 +25,7 @@ database_id = "1d1fa696-695e-4b82-a77a-fdc359c17f81"
 
 [vars]
 ENVIRONMENT = "production"
-GOOGLE_CLIENT_ID = "971629838346-4hhc8e5n1n17vl1kal3lt0sstsmop110.apps.googleusercontent.com"
+GOOGLE_CLIENT_ID = "728573759808-6ov3vi1oej38p6v5p50lki4q4fpjpnd0.apps.googleusercontent.com"
 GOOGLE_REDIRECT_URI = "https://bc.udama.net/auth/callback"
 
 # シークレット: wrangler secret put GOOGLE_CLIENT_SECRET

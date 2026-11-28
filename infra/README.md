@@ -40,8 +40,8 @@ Cloudflare トークンの権限 (Account: lumpoler@gmail.com's Account, Zone: u
 | `worker_name` | bookie-clicker | Worker 名 (wrangler.toml の name と一致) |
 | `d1_database_name` | bookie | 既存 D1 の名前 |
 | `gcp_project_id` | bookie-clicker-udama | GCP プロジェクト ID |
-| `gcp_services` | serviceusage, cloudresourcemanager, iam | 管理する GCP API の一覧 |
-| `google_oauth_client_id` | 971629838346-...apps.googleusercontent.com | 手動作成した OAuth クライアント ID (出力用) |
+| `gcp_services` | serviceusage | 管理する GCP API の一覧 |
+| `google_oauth_client_id` | 728573759808-...apps.googleusercontent.com | 手動作成した OAuth クライアント ID (出力用) |
 
 既定値を変える場合は `terraform.tfvars` に書く (`.gitignore` 済み。`terraform.tfvars.example` を参照)。シークレットは変数にしない。
 
