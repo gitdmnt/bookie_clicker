@@ -36,3 +36,4 @@ bun.lock
 *.tfvars
 !*.tfvars.example
 crash.log
+.wrangler/
