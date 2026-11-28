@@ -3,6 +3,7 @@
 //! `Service` は認証済みの `Principal` と `Repo` を束ねる。メソッドは冒頭でスコープを確認し、
 //! SQL には必ず `principal.user_id()` を渡す。ハンドラ側で user_id を扱う必要は無い。
 
+mod cover;
 mod export;
 mod stats;
 #[cfg(test)]
@@ -20,6 +21,7 @@ use crate::db::repo::Repo;
 use crate::db::repo_v1::LibraryBook;
 use crate::principal::Principal;
 
+pub use cover::resolve_covers;
 pub use export::{Export, ExportFormat};
 pub use stats::Stats;
 
@@ -333,9 +335,11 @@ impl<'a, E: SqlExec> Service<'a, E> {
     }
 
     async fn lookup_ndl<H: HttpClient>(&self, http: &H, isbn: u64) -> ServiceResult<Vec<Book>> {
-        search_book_by_isbn(&isbn.to_string(), http)
+        let mut books = search_book_by_isbn(&isbn.to_string(), http)
             .await
-            .map_err(|e| ServiceError::Upstream(format!("NDL search failed: {}", e)))
+            .map_err(|e| ServiceError::Upstream(format!("NDL search failed: {}", e)))?;
+        cover::resolve_covers(http, &mut books).await;
+        Ok(books)
     }
 
     /// 本棚に本を追加する。

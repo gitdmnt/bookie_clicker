@@ -79,7 +79,10 @@ impl MockHttp {
 
 #[async_trait]
 impl HttpClient for MockHttp {
-    async fn get_text(&self, _url: &str) -> Result<String, String> {
+    async fn get_text(&self, url: &str) -> Result<String, String> {
+        if url.contains("/thumbnail/") {
+            return Ok(String::new());
+        }
         self.calls.fetch_add(1, Ordering::SeqCst);
         if self.fail {
             Err("boom".to_string())

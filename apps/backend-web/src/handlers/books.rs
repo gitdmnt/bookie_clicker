@@ -129,6 +129,7 @@ pub async fn search_books(mut req: Request, ctx: RouteContext<()>) -> Result<Res
     let mut books = search_book_by_isbn(&isbn.value().to_string(), &client)
         .await
         .map_err(|e| Error::RustError(format!("NDL API error: {}", e)))?;
+    crate::service::resolve_covers(&client, &mut books).await;
     let now = Utc::now().to_rfc3339();
     for book in books.iter_mut() {
         if book.created_at.is_none() {
@@ -172,7 +173,7 @@ impl HttpClient for WorkerHttpClient {
             .map_err(|e| e.to_string())?;
 
         if !(200..300).contains(&resp.status_code()) {
-            return Err(format!("NDL API request failed: {}", resp.status_code()));
+            return Err(format!("HTTP request failed: {}", resp.status_code()));
         }
 
         resp.text().await.map_err(|e| e.to_string())

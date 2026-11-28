@@ -64,7 +64,7 @@ export const BookCard = ({
           </div>
         ) : (
           <BookCover
-            src={`https://ndlsearch.ndl.go.jp/thumbnail/${book.isbn}.jpg`}
+            src={book.imageUrl}
             title={book.title}
             className="w-24 h-36 object-cover rounded border-2 border-black text-3xl"
           />
