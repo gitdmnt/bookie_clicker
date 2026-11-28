@@ -1,5 +1,4 @@
 import {
-  addLaps,
   startTimer,
   stopTimer,
   resetTimer,
@@ -9,15 +8,12 @@ import {
   onTimerTick,
   saveTimerSession,
 } from "@/utils/api";
-import { isTauri } from "@/utils/env-detect";
 import {
   computeFirstPage,
   computeLastPage,
-  stopwatchTimeToSeconds,
 } from "@/utils/stats-helpers";
 import { useEffect, useRef, useState } from "react";
 
-import { Temporal } from "temporal-polyfill";
 
 export const useLapnoteTimer = () => {
   // Timer states
@@ -146,29 +142,10 @@ export const useLapnoteTimer = () => {
   ) => {
     if (!book) return;
 
-    if (isTauri()) {
-      // Tauri版: 従来通り addLaps で保存
-      const createdAt = Temporal.Now.plainDateTimeISO();
-      const sessionDurationSec = stopwatchTimeToSeconds(time);
-
-      const readingLog: ReadingLog = {
-        isbn: book.isbn,
-        createdAt,
-        sessionDurationSec,
-        page: [firstPage, lastPage],
-        rating,
-      };
-
-      addLaps(readingLog, laps).catch((error) => {
-        console.error("Failed to save laps", error);
-      });
-    } else {
-      // Web版: saveTimerSession でバックエンドにセッション保存
-      try {
-        await saveTimerSession(book.isbn, firstPage, lastPage, rating, laps);
-      } catch (error) {
-        console.error("Failed to save timer session", error);
-      }
+    try {
+      await saveTimerSession(book.isbn, firstPage, lastPage, rating, laps);
+    } catch (error) {
+      console.error("Failed to save timer session", error);
     }
   };
 

@@ -1,13 +1,12 @@
 # Bookie Clicker
 
-読書の計測・記録・可視化を行うデスクトップアプリ（Tauri + React）。
+読書の計測・記録・可視化を行う Web アプリ（React + Cloudflare Workers）。
 本棚から本を選び、タイマーで読書セッションを計測し、ラップメモを残してログ・統計を確認できます。
 
 ## 主な機能
 
 - 本棚管理（検索/フィルタ）
 - ISBN 検索（NDL API）による書誌取得
-- バーコード画像からの ISBN 認識
 - ラップタイマー & メモ（ラップごとのページ/メモ）
 - 読書ログの保存・一覧
 - 統計ダッシュボード（読書時間、セッション頻度、連続日数など）
@@ -24,17 +23,14 @@
 ## 技術スタック
 
 - **フロントエンド**: React 18, TypeScript, Vite, Tailwind CSS, Framer Motion
-- **デスクトップ**: Tauri 2
-- **バックエンド**: Rust
-- **DB**: SurrealDB（開発はメモリ、リリースは RocksDB）
+- **バックエンド**: Rust（Cloudflare Workers、`apps/backend-web`）
+- **DB**: Cloudflare D1
 - **外部API**: NDL Search API
-- **画像/バーコード**: image + rxing
 
 ## アーキテクチャ概要
 
-- フロントエンドは Tauri の `invoke` を通じて Rust コマンドを呼び出し、
-	書誌検索・バーコード認識・DB操作・タイマー制御を行います。
-- タイマーはアプリ内メモリで管理され、`timer:tick` イベントで UI を更新します。
+- フロントエンドは `frontend/src/utils/api-web.ts` 経由で Web バックエンドの HTTP API を呼び出します（API は `docs/API_WEB.md` を参照）。
+- タイマーはブラウザの LocalStorage で経過時間を計算し、セッションはバックエンドに保存します。
 - 書誌情報は NDL API から取得し、ISBN・著者・出版社・ページ数などを保持します。
 
 ## データモデル（概要）
@@ -48,42 +44,32 @@
 ### 必要要件
 
 - Node.js（または互換ランタイム）
-- Rust（Tauri ビルド用）
+- Bun
+- Rust（バックエンド開発用）
 
 ### 開発起動
 
 ```bash
+cd frontend
 bun install
-bun tauri:dev
-```
-
-### ビルド
-
-```bash
-bun tauri:build
+bun run dev
 ```
 
 ### テスト
 
 ```bash
-bun web:test
+cd frontend
+bun run test
 ```
-
-## ストレージについて
-
-- 開発時は SurrealDB のメモリDBを使用
-- 本番ビルドは `--features release-storage` で RocksDB を使用
 
 ## 主要ディレクトリ
 
 - `frontend/src/`: React UI
 - `frontend/src/pages/`: 画面ロジック
 - `frontend/src/hooks/`: 画面状態管理
-- `frontend/src/utils/api.ts`: Tauri コマンド呼び出し
-- `apps/tauri/src-tauri/`: Rust バックエンド
-- `apps/tauri/src-tauri/src/commands/`: Tauri コマンド実装
-- `apps/tauri/src-tauri/src/db/`: DB操作とモデル
-- `apps/tauri/src-tauri/src/timer/`: タイマー実装
+- `frontend/src/utils/api.ts`: バックエンド API 呼び出しのファサード
+- `apps/backend-web/`: Rust バックエンド（Cloudflare Workers）
+- `packages/core/`: ドメインモデルとポート（backend-web が利用）
 
 ## ライセンス
 

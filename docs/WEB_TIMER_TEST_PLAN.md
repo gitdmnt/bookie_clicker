@@ -92,7 +92,6 @@ api モジュール全体をモックする。
 | `handleLap_updates_lastPage`            | ラップのページからlastPageが自動更新される               |
 | `handleReset_clears_state`              | handleReset 後に全ステートがリセットされる               |
 | `handleSave_web_calls_saveTimerSession` | Web環境で saveTimerSession が呼ばれる                    |
-| `handleSave_tauri_calls_addLaps`        | Tauri環境で addLaps が呼ばれる                           |
 | `handleSave_null_book_noop`             | book が null の場合何もしない                            |
 | `handleFirstPageChange_sets_flag`       | 手動変更で isFPUpdatedByUser フラグが立つ                |
 | `handleLastPageChange_sets_flag`        | 手動変更で isLPUpdatedByUser フラグが立つ                |

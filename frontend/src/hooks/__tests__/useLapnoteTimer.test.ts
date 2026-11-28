@@ -8,7 +8,7 @@
  * 前提: @testing-library/react が利用不可の場合でも動作する
  * 純粋ロジックテスト。
  */
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect } from "vitest";
 
 // ============================================================
 // ページ番号の自動計算ロジックを抽出してテスト
@@ -67,138 +67,6 @@ describe("ページ番号の自動計算ロジック", () => {
   it("currentRefPage が最大の場合はそちらを返す", () => {
     const laps = [{ refPage: 10 }, { refPage: 20 }];
     expect(computeLastPage(laps, 50)).toBe(50);
-  });
-});
-
-// ============================================================
-// handleSave の環境分岐ロジック
-// ============================================================
-
-describe("handleSave 環境分岐ロジック", () => {
-  // isTauri の結果に基づく分岐をロジックとしてテスト
-  const createSaveHandler = (opts: {
-    isTauri: boolean;
-    addLaps: (...args: unknown[]) => Promise<void>;
-    saveTimerSession: (...args: unknown[]) => Promise<unknown>;
-    time: { h: number; m: number; s: number };
-    laps: Lap[];
-  }) => {
-    return async (
-      book: Book | null,
-      firstPage: number,
-      lastPage: number,
-      rating: number,
-    ) => {
-      if (!book) return;
-
-      if (opts.isTauri) {
-        const sessionDurationSec =
-          opts.time.h * 3600 + opts.time.m * 60 + opts.time.s;
-        await opts.addLaps(
-          {
-            isbn: book.isbn,
-            sessionDurationSec,
-            page: [firstPage, lastPage],
-            rating,
-          },
-          opts.laps,
-        );
-      } else {
-        await opts.saveTimerSession(
-          book.isbn,
-          firstPage,
-          lastPage,
-          rating,
-          opts.laps,
-        );
-      }
-    };
-  };
-
-  const mockBook: Book = {
-    isbn: 9784001234567,
-    title: "テスト本",
-    authors: ["著者A"],
-    imageUrl: "",
-    pageCount: 200,
-    publisher: "テスト出版",
-    createdAt: {} as any, // テストでは使用しない
-  };
-
-  it("Web 環境では saveTimerSession が呼ばれる", async () => {
-    const saveFn = vi.fn().mockResolvedValue({});
-    const addFn = vi.fn().mockResolvedValue(undefined);
-
-    const handler = createSaveHandler({
-      isTauri: false,
-      addLaps: addFn,
-      saveTimerSession: saveFn,
-      time: { h: 1, m: 30, s: 0 },
-      laps: [],
-    });
-
-    await handler(mockBook, 1, 100, 5);
-
-    expect(saveFn).toHaveBeenCalledWith(9784001234567, 1, 100, 5, []);
-    expect(addFn).not.toHaveBeenCalled();
-  });
-
-  it("Tauri 環境では addLaps が呼ばれる", async () => {
-    const saveFn = vi.fn().mockResolvedValue({});
-    const addFn = vi.fn().mockResolvedValue(undefined);
-
-    const handler = createSaveHandler({
-      isTauri: true,
-      addLaps: addFn,
-      saveTimerSession: saveFn,
-      time: { h: 0, m: 45, s: 0 },
-      laps: [{ elapsedMs: 1000, note: "lap1", refPage: 10 }],
-    });
-
-    await handler(mockBook, 10, 50, 4);
-
-    expect(addFn).toHaveBeenCalledTimes(1);
-    const [readingLog, laps] = addFn.mock.calls[0];
-    expect(readingLog.isbn).toBe(9784001234567);
-    expect(readingLog.sessionDurationSec).toBe(2700); // 45 min
-    expect(readingLog.page).toEqual([10, 50]);
-    expect(laps).toHaveLength(1);
-    expect(saveFn).not.toHaveBeenCalled();
-  });
-
-  it("book が null の場合何もしない", async () => {
-    const saveFn = vi.fn();
-    const addFn = vi.fn();
-
-    const handler = createSaveHandler({
-      isTauri: false,
-      addLaps: addFn,
-      saveTimerSession: saveFn,
-      time: { h: 0, m: 0, s: 0 },
-      laps: [],
-    });
-
-    await handler(null, 1, 1, 5);
-
-    expect(saveFn).not.toHaveBeenCalled();
-    expect(addFn).not.toHaveBeenCalled();
-  });
-
-  it("sessionDurationSec が正しく計算される", async () => {
-    const addFn = vi.fn().mockResolvedValue(undefined);
-
-    const handler = createSaveHandler({
-      isTauri: true,
-      addLaps: addFn,
-      saveTimerSession: vi.fn(),
-      time: { h: 2, m: 15, s: 30 },
-      laps: [],
-    });
-
-    await handler(mockBook, 1, 1, 5);
-
-    const [readingLog] = addFn.mock.calls[0];
-    expect(readingLog.sessionDurationSec).toBe(2 * 3600 + 15 * 60 + 30); // 8130
   });
 });
 

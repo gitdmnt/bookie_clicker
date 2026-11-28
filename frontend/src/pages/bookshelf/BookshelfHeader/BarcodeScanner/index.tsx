@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "../../../../components/ui/Modal";
 import Button from "../../../../components/ui/Button";
+import { scanBarcodeISBN } from "../../../../utils/api";
 
 type ScanState =
   | "idle"
@@ -118,19 +119,7 @@ export default function BarcodeScanner({
         .split(",")[1];
 
       // バックエンドでバーコード認識
-      // デバッグモード: Shift+クリックでデバッグ画像を保存
-      const isDebugMode = (window.event as MouseEvent)?.shiftKey || false;
-      const { invoke } = await import("@tauri-apps/api/core");
-      const isbn = await invoke<string>("scan_barcode", {
-        imageData: base64Image,
-        saveDebugImages: isDebugMode,
-      });
-
-      if (isDebugMode) {
-        console.log(
-          "デバッグモード: 画像を保存しました (ホームディレクトリ/barcode_debug/)",
-        );
-      }
+      const isbn = await scanBarcodeISBN(base64Image);
 
       // 認識成功
       onScanSuccess(isbn);

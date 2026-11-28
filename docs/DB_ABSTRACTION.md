@@ -2,7 +2,7 @@
 
 ## 概要
 
-Bookie ClickerのDB層を抽象化し、TauriのSurrealDBとWebバックエンドの異なるDBを透過的に扱えるようにしました。
+Bookie ClickerのDB層を抽象化し、`packages/core` の `ports` で DB 操作を抽象化し、Web バックエンド（Cloudflare D1）の実装を差し替え可能にしています。過去には Tauri 版の SurrealDB 実装も同じ抽象を使っていましたが、Tauri 版は削除済みです。
 
 ## アーキテクチャ
 
@@ -10,8 +10,8 @@ Bookie ClickerのDB層を抽象化し、TauriのSurrealDBとWebバックエン�
 
 ```
 ┌─────────────────────────────────────────┐
-│  Commands Layer (Tauri/Web Handlers)     │
-│  - エラー型: String (Tauri互換)          │
+│  Handlers Layer (apps/backend-web)       │
+│  - DbError を HTTP エラーに変換          │
 └─────────────────┬───────────────────────┘
                   │ uses DatabasePort trait
 ┌─────────────────▼───────────────────────┐
@@ -23,8 +23,7 @@ Bookie ClickerのDB層を抽象化し、TauriのSurrealDBとWebバックエン�
                   │ implemented by
 ┌─────────────────▼───────────────────────┐
 │  DB Implementation Layer                │
-│  - SurrealDatabase (Tauri)              │
-│  - SqliteDatabase (Web - 未実装)         │
+│  - D1 adapter (apps/backend-web)        │
 └─────────────────────────────────────────┘
 ```
 
@@ -73,7 +72,7 @@ pub enum DbError {
 
 **変換戦略**:
 - SurrealDB の `surrealdb::Error` → `DbError::Query(e.to_string())`
-- コマンド層で `DbError` → `String` (Tauri互換)
+- ハンドラ層で `DbError` → HTTP エラーに変換
 
 ### 3. QueryBuilder
 
@@ -103,140 +102,6 @@ let query = QueryBuilder::new()
     .limit(10);
 
 let books = db.find_books(query).await?;
-```
-
-## SurrealDatabase実装
-
-**場所**: [apps/tauri/src-tauri/src/db/mod.rs](../apps/tauri/src-tauri/src/db/mod.rs)
-
-### 主要な設計決定
-
-#### 1. ID管理の統一
-
-**問題**: SurrealDBは `table:id` 形式のRecordIdを使用
-
-**解決策**:
-- `*ForStore` 型 (ReadingLogForStore, LapForStore) で内部的にRecordIdを管理
-- DatabasePortの公開APIでは常に `String` 型のIDを使用
-- 変換は実装内部で自動処理
-
-```rust
-// core::ReadingLog (公開API)
-pub struct ReadingLog {
-    pub id: Option<String>, // "reading_logs:ulid_xxx"
-    // ...
-}
-
-// ReadingLogForStore (SurrealDB内部)
-struct ReadingLogForStore {
-    pub id: Option<RecordId>, // Thing型
-    // ...
-}
-```
-
-#### 2. QueryBuilder → SurrealQL変換
-
-**実装**: `query_builder_to_where_clause()` ヘルパー関数
-
-```rust
-fn query_builder_to_where_clause(builder: &QueryBuilder) -> Option<String> {
-    // Filter::Eq("isbn", U64(123)) → "isbn = 123"
-    // Filter::Gte("date", U32(20240101)) → "date >= 20240101"
-    // ...
-}
-```
-
-**生成例**:
-```rust
-QueryBuilder { filters: [Eq("isbn", U64(123))], limit: Some(10) }
-↓
-"SELECT * FROM books WHERE isbn = 123 LIMIT 10"
-```
-
-#### 3. トランザクション的操作
-
-**`add_laps` の実装**:
-```rust
-async fn add_laps(&self, reading_log: ReadingLog, laps: Vec<Lap>) -> Result<(), DbError> {
-    // 1. ReadingLogのIDを取得または作成
-    let id = match &reading_log.id {
-        Some(id) => RecordId::from_str(id)?,
-        None => {
-            // ReadingLogを作成してIDを取得
-            let created: Option<ReadingLogForStore> = db.create("reading_logs")...
-            created.id.unwrap()
-        }
-    };
-
-    // 2. 各Lapを作成（失敗時はDbError::Transactionを返す）
-    for lap in laps {
-        let mut lap_store: LapForStore = lap.into();
-        lap_store.reading_log = Some(id.clone()); // 親IDをセット
-        db.create("laps").content(lap_store).await?;
-    }
-}
-```
-
-**注意**: 現状はSurrealDBのトランザクション機能を使っていないため、部分的な失敗時のロールバックは未実装。
-
-## コマンド層の移行
-
-**場所**: [apps/tauri/src-tauri/src/commands/db.rs](../apps/tauri/src-tauri/src/commands/db.rs)
-
-### 変更点
-
-**Before**:
-```rust
-#[tauri::command]
-pub async fn add_book(db: State<'_, Database>, book: Book) -> Result<(), surrealdb::Error> {
-    db.add_book(book).await
-}
-```
-
-**After**:
-```rust
-#[tauri::command]
-pub async fn add_book(db: State<'_, Database>, book: Book) -> Result<(), String> {
-    DatabasePort::add_book(db.inner(), book)
-        .await
-        .map_err(|e| e.to_string())
-}
-```
-
-**理由**:
-- Tauriコマンドは `surrealdb::Error` を直接返せない（シリアライズ不可）
-- `String` エラーに統一することでフロントエンドとの互換性を維持
-
-## レガシー互換性
-
-### Database型エイリアス
-
-**場所**: [apps/tauri/src-tauri/src/db/mod.rs](../apps/tauri/src-tauri/src/db/mod.rs#L23)
-
-```rust
-pub type Database = SurrealDatabase;
-```
-
-**効果**:
-- 既存のコマンド層コードは `Database` 型を継続使用可能
-- 段階的な移行が可能
-
-### レガシーメソッド
-
-SurrealDatabaseは以下のレガシーメソッドを保持（未使用警告あり）:
-- `add_book` (surrealdb::Error版)
-- `select_books` (Query版)
-- `select_reading_logs` (Query版)
-- `export` (PathBuf版)
-
-**移行後の削除候補**:
-```rust
-// TODO: 完全移行後に削除
-impl SurrealDatabase {
-    pub async fn add_book(&self, book: Book) -> Result<(), surrealdb::Error> { /* ... */ }
-    pub async fn select_books(&self, query: Query) -> Result<Vec<Book>, surrealdb::Error> { /* ... */ }
-    // ...
-}
 ```
 
 ## Webバックエンド実装ガイド (未実装)
@@ -405,7 +270,6 @@ mod tests {
 
 ### 統合テスト
 
-**SurrealDB**: `apps/tauri/src-tauri/tests/db_integration.rs`
 **SQLite**: `apps/backend-web/tests/db_integration.rs`
 
 ## パフォーマンス考慮事項

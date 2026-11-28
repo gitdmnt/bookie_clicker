@@ -1,12 +1,9 @@
 /**
- * 統合API - 環境に応じてTauriまたはWebバックエンドを自動選択
+ * 統合API - Webバックエンドへのアクセス
  */
-import { isTauri } from "./env-detect";
-import * as TauriAPI from "./api-tauri";
 import * as WebAPI from "./api-web";
 
-// 環境に応じたAPI実装を選択
-const api = isTauri() ? TauriAPI : WebAPI;
+const api = WebAPI;
 
 // ============================================================
 // Book API
@@ -21,7 +18,6 @@ export const scanBarcodeISBN = api.scanBarcodeISBN;
 
 export const addBook = api.addBook;
 export const addReadingLog = api.addReadingLog;
-export const addLaps = api.addLaps;
 export const selectBooks = api.selectBooks;
 export const selectReadingLogs = api.selectReadingLogs;
 export const selectLaps = api.selectLaps;

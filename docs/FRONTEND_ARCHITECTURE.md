@@ -2,7 +2,7 @@
 
 ## 概要
 
-Bookie Clicker のフロントエンドは React + TypeScript + Vite で構成され、Tauri（デスクトップ）と Web（Cloudflare Workers）の両環境で動作する読書管理アプリケーションです。
+Bookie Clicker のフロントエンドは React + TypeScript + Vite で構成され、Web（Cloudflare Workers）で動作する読書管理アプリケーションです。
 
 ## ディレクトリ構成
 
@@ -18,10 +18,8 @@ frontend/src/
 │   ├── useLoadBooks.ts     # 書籍一覧読み込みフック
 │   └── useReadingLogs.ts   # 読書ログ読み込みフック
 ├── utils/
-│   ├── api.ts           # 統合APIファサード（環境自動選択）
+│   ├── api.ts           # APIファサード（api-web を再エクスポート）
 │   ├── api-web.ts       # Web版API実装
-│   ├── api-tauri.ts     # Tauri版API実装
-│   ├── env-detect.ts    # 環境検出ユーティリティ
 │   └── isbn.ts          # ISBNバリデーション・変換
 ├── pages/
 │   ├── Login.tsx         # ログインページ
@@ -45,10 +43,8 @@ frontend/src/
 | モジュール      | 責務                                                |
 | --------------- | --------------------------------------------------- |
 | `isbn.ts`       | ISBN-10/13 のバリデーション・正規化・変換           |
-| `env-detect.ts` | Tauri/Web 環境の判定                                |
-| `api.ts`        | 環境に応じた API 実装の自動選択ファサード           |
+| `api.ts`        | api-web を再エクスポートするファサード            |
 | `api-web.ts`    | Web 版 fetch ベース API + LocalStorage タイマー管理 |
-| `api-tauri.ts`  | Tauri invoke ベース API                             |
 
 ### pages/lapnote/utils.ts — タイマー表示ユーティリティ
 
@@ -155,7 +151,6 @@ frontend/src/
 | `utils/__tests__/stats-helpers.test.ts`                    | 44       | ユニット       | 統計・計算の純粋関数       |
 | `utils/__tests__/pkce.test.ts`                             | 11       | ユニット       | PKCE ヘルパー              |
 | `utils/__tests__/isbn.test.ts`                             | 13       | ユニット       | ISBN バリデーション・変換  |
-| `utils/__tests__/env-detect.test.ts`                       | 2        | ユニット       | 環境検出                   |
 | `utils/__tests__/api-web-timer.test.ts`                    | 22       | ユニット       | Web版タイマーAPI           |
 | `pages/lapnote/__tests__/utils.test.ts`                    | 12       | モジュール     | ラップノートユーティリティ |
 | `pages/logbook/__tests__/utils.test.ts`                    | 25       | モジュール     | 読書記録ユーティリティ     |

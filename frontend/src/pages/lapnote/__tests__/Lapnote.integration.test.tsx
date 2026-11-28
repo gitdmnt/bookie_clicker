@@ -50,10 +50,6 @@ vi.mock("@/utils/api", () => ({
   selectBooks: mockSelectBooks,
 }));
 
-vi.mock("@/utils/env-detect", () => ({
-  isTauri: () => false,
-}));
-
 import { Lapnote } from "@/pages/lapnote";
 
 describe("Lapnote 結合テスト", () => {
