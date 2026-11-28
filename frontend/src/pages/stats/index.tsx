@@ -12,6 +12,7 @@ import { StreakDays } from "./statsMotive/StreakDays";
 import { AverageSpeed } from "./statsPerf/AverageSpeed";
 import { ActivityHeatmap } from "@/components/stats/ActivityHeatmap";
 import { CumulativeChart } from "./CumulativeChart";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 export const Stats = () => {
   const [books, setBooks] = useState<Book[]>([]);
@@ -117,13 +118,21 @@ export const Stats = () => {
         </div>
 
         {/* 累積推移グラフ */}
-        <CumulativeChart books={books} allLogs={allLogs} />
+        <ErrorBoundary message="累積推移を表示できませんでした">
+          <CumulativeChart books={books} allLogs={allLogs} />
+        </ErrorBoundary>
 
         {/* グラフ・ランキングセクション */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <TopBooksRanking books={books} allLogs={allLogs} />
-          <ActivityHeatmap allLogs={allLogs} />
-          <TimeSlotDistribution allLogs={allLogs} />
+          <ErrorBoundary>
+            <TopBooksRanking books={books} allLogs={allLogs} />
+          </ErrorBoundary>
+          <ErrorBoundary>
+            <ActivityHeatmap allLogs={allLogs} />
+          </ErrorBoundary>
+          <ErrorBoundary>
+            <TimeSlotDistribution allLogs={allLogs} />
+          </ErrorBoundary>
         </div>
       </div>
     </main>

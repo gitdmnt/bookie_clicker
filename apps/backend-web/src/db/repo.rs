@@ -143,7 +143,7 @@ fn require_user(query: &QueryBuilder) -> Result<String, DbError> {
 fn find_books_stmt(query: &QueryBuilder) -> Result<Stmt, DbError> {
     let user_id = require_user(query)?;
     let mut sql =
-        "SELECT bm.* FROM books_master bm INNER JOIN user_books ub ON ub.isbn = bm.isbn WHERE ub.user_id = ?"
+        "SELECT bm.*, ub.added_at AS created_at FROM books_master bm INNER JOIN user_books ub ON ub.isbn = bm.isbn WHERE ub.user_id = ?"
             .to_string();
     let mut params = p![user_id];
     if let Some(isbn) = eq_u64(query, "isbn") {
@@ -216,7 +216,10 @@ pub(super) fn parse_book(row: &Value) -> Option<Book> {
         year: row.get("year")?.as_u64()? as u32,
         page_count: row.get("page_count")?.as_u64()? as u32,
         image_url: row.get("image_url")?.as_str()?.to_string(),
-        created_at: None,
+        created_at: row
+            .get("created_at")
+            .and_then(|v| v.as_str())
+            .map(|s| s.to_string()),
     })
 }
 

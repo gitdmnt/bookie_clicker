@@ -48,6 +48,8 @@ export const generateCumulativeData = (
 
   // 書籍の追加日を集計
   books.forEach((book) => {
+    // 追加日が不明な本は期間内の増加には数えない (期間開始前の累計側で数える)
+    if (!book.createdAt) return;
     const bookDate = Temporal.PlainDate.from(book.createdAt.toString());
     if (Temporal.PlainDate.compare(bookDate, startDate) < 0) return;
 
@@ -107,8 +109,10 @@ export const generateCumulativeData = (
   });
 
   books.forEach((book) => {
-    const bookDate = Temporal.PlainDate.from(book.createdAt.toString());
-    if (Temporal.PlainDate.compare(bookDate, startDate) < 0) {
+    const bookDate = book.createdAt
+      ? Temporal.PlainDate.from(book.createdAt.toString())
+      : null;
+    if (!bookDate || Temporal.PlainDate.compare(bookDate, startDate) < 0) {
       cumulativeTotalBooks += 1;
 
       // 期間開始前に読了していた本

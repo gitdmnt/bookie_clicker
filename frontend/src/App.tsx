@@ -10,6 +10,7 @@ import { Settings } from "./pages/settings";
 import { Logbook } from "./pages/logbook";
 import { Login } from "./pages/Login";
 import { AuthCallback } from "./pages/AuthCallback";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 
 const MainApp = () => {
@@ -19,7 +20,9 @@ const MainApp = () => {
     <Lapnote book={book} />,
     <Bookshelf book={book} setBook={setBook} setPage={setPage} />,
     <Logbook book={book} />,
-    <Stats />,
+    <ErrorBoundary message="統計ページを表示できませんでした">
+      <Stats />
+    </ErrorBoundary>,
     <Settings />,
   ];
   const icons = ["fi-rr-edit", "fi-rr-books", "fi-rr-journal-alt", "fi-rr-chart-histogram", "fi-rr-settings"];

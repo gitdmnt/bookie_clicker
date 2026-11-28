@@ -10,7 +10,8 @@ declare global {
     pageCount: number;
     publisher: string;
     year?: number;
-    createdAt: Temporal.PlainDateTime;
+    /** バックエンドが追加日を持たない場合は null */
+    createdAt: Temporal.PlainDateTime | null;
   }
 
   export interface ReadingLog {

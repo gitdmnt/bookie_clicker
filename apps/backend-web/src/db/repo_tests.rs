@@ -113,6 +113,8 @@ fn multi_condition_queries_use_all_params() {
         let books = repo.find_books(q).await.unwrap();
         assert_eq!(books.len(), 1);
         assert_eq!(books[0].isbn, 2);
+        // 統計ページが依存する createdAt (user_books.added_at) が埋まる
+        assert!(books[0].created_at.is_some());
 
         // user_id + isbn + id の 3 条件
         let a = repo

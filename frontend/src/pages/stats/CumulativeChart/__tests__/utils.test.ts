@@ -83,3 +83,12 @@ describe("generateCumulativeData", () => {
   });
 });
 
+
+describe("createdAt が null の本 (バックエンドが追加日を返さなかった場合)", () => {
+  it("例外を出さず、蔵書数には数える", () => {
+    const book = { ...mkBook(1, 100, "2020-01-01T00:00:00"), createdAt: null };
+    const data = generateCumulativeData([book], [], 7);
+    expect(data).toHaveLength(7);
+    expect(data[0].totalBooks).toBe(1);
+  });
+});
