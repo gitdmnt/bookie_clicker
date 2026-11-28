@@ -224,7 +224,8 @@ pub(super) fn parse_book(row: &Value) -> Option<Book> {
             .map(|s| s.to_string()),
         authors: serde_json::from_str(row.get("authors")?.as_str()?).ok()?,
         publisher: row.get("publisher")?.as_str()?.to_string(),
-        year: row.get("year")?.as_u64()? as u32,
+        // 手入力で出版年が空の本は NULL。落とさず 0 (不明) にする
+        year: row.get("year").and_then(|v| v.as_u64()).unwrap_or(0) as u32,
         page_count: row.get("page_count")?.as_u64()? as u32,
         image_url: row.get("image_url")?.as_str()?.to_string(),
         created_at: row

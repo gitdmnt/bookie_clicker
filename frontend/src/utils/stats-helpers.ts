@@ -65,8 +65,11 @@ export const calculateStreak = (
   if (allLogs.length === 0) return 0;
 
   const todayDate = today ?? Temporal.Now.plainDateISO();
+  // 同じ日の複数セッションを 1 日に数えるため、日付 (ローカル日付) に落としてから重複を除く
   const uniqueDates = new Set(
-    allLogs.map(({ readingLog }) => readingLog.createdAt.toString()),
+    allLogs.map(({ readingLog }) =>
+      readingLog.createdAt.toPlainDate().toString(),
+    ),
   );
 
   const sortedDates = Array.from(uniqueDates)

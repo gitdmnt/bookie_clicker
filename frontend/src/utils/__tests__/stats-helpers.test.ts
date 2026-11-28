@@ -174,6 +174,25 @@ describe("calculateStreak", () => {
     expect(calculateStreak(logs, today)).toBe(2);
   });
 
+  it("同じ日の複数セッションは1日として数える", () => {
+    const logs = [
+      mkLog(1, [1, 10], 600, "2025-06-14T08:00"),
+      mkLog(1, [10, 20], 600, "2025-06-14T21:00"),
+      mkLog(1, [20, 30], 600, "2025-06-15T09:00"),
+      mkLog(1, [30, 40], 600, "2025-06-15T22:00"),
+    ];
+    expect(calculateStreak(logs, today)).toBe(2);
+  });
+
+  it("月をまたぐ連続日数を数える", () => {
+    const logs = [
+      mkLog(1, [1, 10], 600, "2025-05-31T23:30"),
+      mkLog(1, [10, 20], 600, "2025-06-01T00:10"),
+      mkLog(1, [20, 30], 600, "2025-06-01T12:00"),
+    ];
+    expect(calculateStreak(logs, Temporal.PlainDate.from("2025-06-01"))).toBe(2);
+  });
+
   it("2日以上前で途切れていれば0を返す", () => {
     const logs = [mkLog(1, [1, 10], 600, "2025-06-13T10:00")];
     expect(calculateStreak(logs, today)).toBe(0);

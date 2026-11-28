@@ -415,3 +415,25 @@ fn timer_legacy_row_without_paused_ms_still_works() {
         .unwrap();
     assert_eq!(paused, 0);
 }
+
+#[test]
+fn book_with_null_year_is_listed_and_searched() {
+    let repo = setup();
+    block_on(async {
+        repo.add_book_with_user(book(1), "alice").await.unwrap();
+        repo.exec_for_test()
+            .conn
+            .borrow()
+            .execute("UPDATE books_master SET year = NULL WHERE isbn = 1", [])
+            .unwrap();
+
+        let books = repo.find_books(uq("alice")).await.unwrap();
+        assert_eq!(books.len(), 1);
+        assert_eq!(books[0].year, 0);
+        let lib = repo.list_library_books("alice", None, None).await.unwrap();
+        assert_eq!(lib.len(), 1);
+        let found = repo.search_master_books(None, Some("title"), 10).await.unwrap();
+        assert_eq!(found.len(), 1);
+        assert!(repo.find_master_book(1).await.unwrap().is_some());
+    });
+}
