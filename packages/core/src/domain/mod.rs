@@ -4,7 +4,7 @@ pub mod reading_log;
 pub mod services;
 
 pub use book::Book;
-pub use isbn::{is_manual_id, manual_id_from, parse_isbn, Isbn};
+pub use isbn::{is_isdn, is_manual_id, manual_id_from, parse_isbn, parse_isdn, Isbn};
 pub use reading_log::{Lap, ReadingLog};
 pub use services::reading_session::ReadingSession;
 

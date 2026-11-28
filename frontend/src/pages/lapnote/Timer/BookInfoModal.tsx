@@ -38,7 +38,7 @@ export const BookInfoModal = ({
                 <Icon name="building" /> {book?.publisher}
               </p>
               <p>
-                <Icon name="calendar" /> {book?.year ?? "年不明"}
+                <Icon name="calendar" /> {book?.year ?? "出版年不明"}
               </p>
               <p>
                 <Icon name="document" /> {book?.pageCount} ページ

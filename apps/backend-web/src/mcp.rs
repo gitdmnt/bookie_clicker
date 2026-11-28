@@ -153,7 +153,7 @@ fn tools() -> Vec<Tool> {
     vec![
         Tool {
             name: "search_books",
-            description: "書誌情報を検索する。自前の書誌マスタ (手入力の本を含む) を ISBN 一致と q (タイトル、シリーズ名、著者の部分一致) で引き、isbn があれば国立国会図書館 (NDL) の結果も足す。isbn か q のどちらかが必要。本棚には追加しない。",
+            description: "書誌情報を検索する。自前の書誌マスタ (手入力の本を含む) を ISBN 一致と q (タイトル、シリーズ名、著者の部分一致) で引き、isbn があれば国立国会図書館 (NDL) の結果も足す (ISDN の場合は書誌マスタに無いときだけ isdn.jp から取得する)。isbn か q のどちらかが必要。本棚には追加しない。",
             scope: Scope::Read,
             read_only: true,
             destructive: false,

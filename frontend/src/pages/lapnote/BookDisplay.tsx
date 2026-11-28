@@ -25,7 +25,7 @@ const BookDisplay = ({ book }: { book: Book | null }) => (
       </h2>
       <p className="text-xs font-semibold text-gray-600">
         {(book?.authors ?? []).join(" / ")} ・ {book?.publisher} ・{" "}
-        {book?.year ?? "年不明"} ・ {book?.pageCount}ページ
+        {book?.year ?? "出版年不明"} ・ {book?.pageCount}ページ
       </p>
     </div>
   </motion.div>

@@ -49,11 +49,13 @@ const handleResponse = async <T>(response: Response): Promise<T> => {
 // Book API
 // ============================================================
 
-/** ISBN (数字とハイフンだけ) なら ISBN 検索、それ以外はタイトル、著者の部分一致検索 */
+/** ISBN、ISDN (数字とハイフンだけ、ISDN 接頭辞可) なら ISBN 検索、それ以外はタイトル、著者の部分一致検索 */
 export const searchBooksByISBN = async (term: string): Promise<Book[]> => {
   const trimmed = term.trim();
-  const digits = trimmed.replace(/\D/g, "");
-  const body = /^[\d-]+$/.test(trimmed) ? { isbn: digits } : { q: trimmed };
+  const digits = trimmed.replace(/^ISDN/i, "").replace(/\D/g, "");
+  const body = /^(ISDN)?[\d-]+$/i.test(trimmed)
+    ? { isbn: digits }
+    : { q: trimmed };
   if (!trimmed || (body.isbn !== undefined && !digits)) {
     return [];
   }

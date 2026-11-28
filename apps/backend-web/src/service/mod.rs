@@ -11,7 +11,8 @@ mod stats;
 pub(crate) mod tests;
 
 use bookie_core::application::book_search::search_book_by_isbn;
-use bookie_core::domain::{is_manual_id, manual_id_from, Book, Isbn, Lap, ReadingLog};
+use bookie_core::application::isdn::fetch_book_by_isdn;
+use bookie_core::domain::{is_isdn, is_manual_id, manual_id_from, Book, Isbn, Lap, ReadingLog};
 use bookie_core::ports::{DbError, HttpClient};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Deserializer, Serialize};
@@ -124,7 +125,7 @@ pub fn new_manual_id() -> u64 {
     manual_id_from(ulid::Ulid::new().random() as u64)
 }
 
-/// ISBN。JSON の数値でも文字列でも受け取り、ISBN-10/13 を検証して ISBN-13 の数値にする。
+/// ISBN。JSON の数値でも文字列でも受け取り、ISBN-10/13 と ISDN ("ISDN" 接頭辞付きも可) を検証して ISBN-13 の数値にする。
 /// ISBN のない本の内部 ID (`is_manual_id`) もそのまま通す。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct IsbnArg(pub u64);
@@ -347,7 +348,10 @@ impl<'a, E: SqlExec> Service<'a, E> {
         let Some(isbn) = isbn.filter(|i| !is_manual_id(*i)) else {
             return Ok(found);
         };
-        match self.lookup_ndl(http, isbn).await {
+        if is_isdn(isbn) && found.iter().any(|b| b.isbn == isbn) {
+            return Ok(found);
+        }
+        match self.lookup_external(http, isbn).await {
             Ok(mut books) => {
                 books.truncate(SEARCH_LIMIT as usize);
                 let now = Utc::now().to_rfc3339();
@@ -365,6 +369,18 @@ impl<'a, E: SqlExec> Service<'a, E> {
             Err(_) => {}
         }
         Ok(found)
+    }
+
+    /// ISDN は isdn.jp、それ以外の ISBN は NDL で引く。isdn.jp の失敗は「見つからない」として空を返す。
+    async fn lookup_external<H: HttpClient>(
+        &self,
+        http: &H,
+        isbn: u64,
+    ) -> ServiceResult<Vec<Book>> {
+        if is_isdn(isbn) {
+            return Ok(fetch_book_by_isdn(isbn, http).await.into_iter().collect());
+        }
+        self.lookup_ndl(http, isbn).await
     }
 
     async fn lookup_ndl<H: HttpClient>(&self, http: &H, isbn: u64) -> ServiceResult<Vec<Book>> {
@@ -404,7 +420,7 @@ impl<'a, E: SqlExec> Service<'a, E> {
                 Some(book) => book,
                 None => {
                     let mut book = self
-                        .lookup_ndl(http, isbn)
+                        .lookup_external(http, isbn)
                         .await?
                         .into_iter()
                         .next()

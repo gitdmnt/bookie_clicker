@@ -120,6 +120,18 @@ describe("Bookshelf 結合テスト", () => {
     expect((screen.getByLabelText(/タイトル/) as HTMLInputElement).value).toBe("");
   });
 
+  it("ISDN 入力は検索に回る", async () => {
+    render(<Bookshelf book={null} setBook={setBook} setPage={setPage} />);
+    fireEvent.change(await screen.findByRole("searchbox"), {
+      target: { value: "ISDN278-4-702901-97-8" },
+    });
+    await waitFor(() =>
+      expect(mockSearchBooksByISBN).toHaveBeenCalledWith(
+        "ISDN278-4-702901-97-8",
+      ),
+    );
+  });
+
   it("検索語がないときは手入力の導線を出さない", async () => {
     render(<Bookshelf book={null} setBook={setBook} setPage={setPage} />);
     await screen.findByAltText("テストブック1");

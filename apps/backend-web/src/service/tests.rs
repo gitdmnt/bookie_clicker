@@ -59,6 +59,11 @@ pub const NDL_XML: &str = r#"
 </dcndl:BibResource></rdf:RDF></recordData></record></records></searchRetrieveResponse>
 "#;
 
+pub const ISDN: u64 = 2784702901978;
+/// 実際の isdn.jp のレスポンス (サンプル ISDN)
+pub const ISDN_XML: &str =
+    include_str!("../../../../packages/core/src/application/fixtures/isdn_2784702901978.xml");
+
 impl MockHttp {
     pub fn ok() -> Self {
         MockHttp {
@@ -84,6 +89,13 @@ impl HttpClient for MockHttp {
             return Ok(String::new());
         }
         self.calls.fetch_add(1, Ordering::SeqCst);
+        if url.starts_with("https://isdn.jp/xml/") {
+            return if self.fail {
+                Err("boom".to_string())
+            } else {
+                Ok(ISDN_XML.to_string())
+            };
+        }
         if self.fail {
             Err("boom".to_string())
         } else {
@@ -1353,4 +1365,44 @@ fn cover_key_validation() {
     ] {
         assert!(!is_valid_cover_key(bad), "{bad}");
     }
+}
+
+// ---------------- ISDN ----------------
+
+#[test]
+fn search_isdn_fetches_from_isdn_jp_and_caches_in_master() {
+    let repo = setup();
+    let p = token_user("alice", &["read"]);
+    let svc = Service::new(&repo, &p);
+    let http = MockHttp::ok();
+    let args = || -> SearchBooksArgs {
+        serde_json::from_value(json!({"isbn": "ISDN278-4-702901-97-8"})).unwrap()
+    };
+    let found = block_on(svc.search_books(&http, args())).unwrap();
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].isbn, ISDN);
+    assert_eq!(found[0].title, "みほん同人誌");
+    assert_eq!(
+        found[0].image_url,
+        "https://isdn.jp/images/thumbs/2784702901978.png"
+    );
+    assert_eq!(http.calls(), 1);
+    // 2 回目は自前 DB だけ
+    let found = block_on(svc.search_books(&http, args())).unwrap();
+    assert_eq!(found.len(), 1);
+    assert_eq!(http.calls(), 1);
+}
+
+#[test]
+fn search_isdn_failure_is_just_not_found() {
+    let repo = setup();
+    let p = token_user("alice", &["read"]);
+    let svc = Service::new(&repo, &p);
+    let http = MockHttp::failing();
+    let found = block_on(svc.search_books(
+        &http,
+        serde_json::from_value(json!({"isbn": ISDN})).unwrap(),
+    ))
+    .unwrap();
+    assert!(found.is_empty());
 }

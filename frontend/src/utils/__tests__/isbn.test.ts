@@ -81,3 +81,17 @@ describe("parseIsbn", () => {
   });
 });
 
+
+describe("parseIsbn (ISDN)", () => {
+  it("ISDN 13 桁を数値で返す", () => {
+    expect(parseIsbn("2784702901978")).toBe(2784702901978);
+  });
+
+  it("ISDN 接頭辞とハイフンを除く", () => {
+    expect(parseIsbn("ISDN278-4-702901-97-8")).toBe(2784702901978);
+  });
+
+  it("チェックディジットが不正な ISDN はエラーを投げる", () => {
+    expect(() => parseIsbn("ISDN278-4-702901-97-9")).toThrow();
+  });
+});

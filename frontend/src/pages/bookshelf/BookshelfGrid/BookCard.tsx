@@ -83,7 +83,7 @@ export const BookCard = ({
               {(book.authors ?? []).join(" / ")}
             </div>
             <div className="text-xs font-semibold text-gray-600 line-clamp-1">
-              {book.publisher} ・ {book.year ?? "年不明"} ・ {book.pageCount}
+              {book.publisher} ・ {book.year ?? "出版年不明"} ・ {book.pageCount}
               ページ
             </div>
           </div>

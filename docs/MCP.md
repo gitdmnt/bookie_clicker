@@ -84,7 +84,7 @@ claude mcp list
 
 | ツール                | スコープ | 概要                                                                            |
 | --------------------- | -------- | ------------------------------------------------------------------------------- |
-| `search_books`        | read     | ISBN で NDL を検索する（本棚には追加しない）                                    |
+| `search_books`        | read     | ISBN で NDL を、ISDN で isdn.jp を検索する（本棚には追加しない）                                    |
 | `add_book`            | write    | 本棚に本を追加する。`title` を省くと ISBN から書誌情報を補う                    |
 | `list_books`          | read     | 本棚の一覧。`q` でタイトル、著者、出版社を検索。`limit`、`offset`               |
 | `log_reading_session` | write    | 読書セッションを記録する。`isbn`、`sessionDurationSec`、`page`、任意で `createdAt`、`rating`、`laps` |

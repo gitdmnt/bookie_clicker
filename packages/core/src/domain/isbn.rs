@@ -15,6 +15,23 @@ pub fn manual_id_from(random: u64) -> u64 {
     MANUAL_ID_MIN + random % (MANUAL_ID_MAX - MANUAL_ID_MIN)
 }
 
+/// ISDN (国際標準同人誌番号) の 13 桁か。先頭 278/279 で、チェックデジットは ISBN-13 と同じ。
+/// 内部 ID の範囲 (10^15 以上) とは重ならない。
+pub fn is_isdn(value: u64) -> bool {
+    (2_780_000_000_000..2_800_000_000_000).contains(&value)
+        && validate_isbn13(&value.to_string()).is_ok()
+}
+
+/// ISDN の文字列 ("ISDN278-4-702901-97-8" など) を 13 桁の数値にする。
+pub fn parse_isdn(input: &str) -> Result<u64, String> {
+    let value = parse_isbn(input)?;
+    if is_isdn(value) {
+        Ok(value)
+    } else {
+        Err("ISDN must start with 278 or 279".to_string())
+    }
+}
+
 /// ISBN value object - ensures ISBN validity
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Isbn(u64);
@@ -113,9 +130,14 @@ fn validate_isbn13(isbn13: &str) -> Result<(), String> {
 }
 
 /// Parse ISBN string and return canonical ISBN-13 as u64
-/// Accepts both ISBN-10 and ISBN-13 formats
+/// Accepts both ISBN-10 and ISBN-13 formats, and ISDN (13 digits starting 278/279, optional "ISDN" prefix)
 pub fn parse_isbn(input: &str) -> Result<u64, String> {
-    let isbn = input.replace(['-', ' '], "");
+    let trimmed = input.trim();
+    let body = match trimmed.get(..4) {
+        Some(p) if p.eq_ignore_ascii_case("ISDN") => &trimmed[4..],
+        _ => trimmed,
+    };
+    let isbn = body.replace(['-', ' ', ':'], "");
     if isbn.len() == 10 {
         validate_isbn10(&isbn)?;
         convert_isbn10_to_isbn13(isbn)
@@ -131,6 +153,24 @@ pub fn parse_isbn(input: &str) -> Result<u64, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn isdn_is_parsed_and_distinguished() {
+        for s in [
+            "2784702901978",
+            "ISDN278-4-702901-97-8",
+            "isdn 278-4-702901-97-8",
+        ] {
+            assert_eq!(parse_isdn(s), Ok(2784702901978));
+            assert_eq!(parse_isbn(s), Ok(2784702901978));
+        }
+        assert!(parse_isdn("2784702901979").is_err());
+        assert!(parse_isdn("9784873119038").is_err());
+        assert!(is_isdn(2784702901978));
+        assert!(!is_isdn(9784873119038));
+        assert!(!is_isdn(manual_id_from(0)));
+        assert_eq!(Isbn::new(2784702901978).unwrap().value(), 2784702901978);
+    }
 
     #[test]
     fn manual_ids_never_look_like_isbn() {
