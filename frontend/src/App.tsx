@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import MenuBar from "@/components/MenuBar";
+import "@flaticon/flaticon-uicons/css/regular/rounded.css";
 import "./App.css";
 import { Bookshelf } from "./pages/bookshelf";
 import { Lapnote } from "./pages/lapnote";
@@ -21,12 +22,12 @@ const MainApp = () => {
     <Stats />,
     <Settings />,
   ];
-  const icons = ["📝", "📚", "📒", "📊", "⚙️"];
+  const icons = ["fi-rr-edit", "fi-rr-books", "fi-rr-journal-alt", "fi-rr-chart-histogram", "fi-rr-settings"];
   return (
-    <div className="min-h-screen bg-gradient-to-br from-nb-pink-50 via-white to-nb-yellow/20 flex flex-col">
+    <div className="min-h-screen bg-gradient-to-br from-nb-pink-50 via-white to-nb-yellow/20 flex flex-col md:pl-20">
       {pages[page]}
-      <div className="h-20"></div>
-      <MenuBar setPage={setPage} icons={icons} />
+      <div className="h-20 md:hidden"></div>
+      <MenuBar page={page} setPage={setPage} icons={icons} />
     </div>
   );
 };
