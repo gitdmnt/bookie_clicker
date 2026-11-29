@@ -51,6 +51,9 @@ export const Bookshelf = ({
   const [isbnResult, setIsbnResult] = useState<BookListResult>({
     status: "idle",
   });
+  const [addError, setAddError] = useState(false);
+
+  useEffect(() => setAddError(false), [searchTerm]);
 
   const [isManualOpen, setIsManualOpen] = useState(false);
 
@@ -100,6 +103,7 @@ export const Bookshelf = ({
   }, [searchTerm, filteredBooks.length]);
 
   const handleAddBook = async (newBook: Book) => {
+    setAddError(false);
     // 重複チェック
     const existingBook = books.find((b) => b.isbn === newBook.isbn);
     if (existingBook) {
@@ -117,6 +121,7 @@ export const Bookshelf = ({
       setIsbnResult({ status: "idle" });
     } catch (error) {
       console.error("Failed to add book:", error);
+      setAddError(true);
     }
   };
 
@@ -201,6 +206,11 @@ export const Bookshelf = ({
                   setPage={setPage}
                   isAddMode={true}
                 />
+                {addError && (
+                  <p role="alert" className="text-lg font-black text-black">
+                    本の追加中にエラーが発生しました
+                  </p>
+                )}
               </div>
             ) : searchTerm.trim() ? (
               <p className="text-lg font-black text-black">

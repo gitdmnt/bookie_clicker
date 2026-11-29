@@ -112,6 +112,57 @@ describe("Bookshelf 結合テスト", () => {
     await registerManually("React");
   });
 
+  it("検索結果のカードから本を追加して選択する", async () => {
+    const result = createBook(9784001234569, { title: "検索対象の本" });
+    mockSearchBooksByISBN.mockResolvedValueOnce([result]);
+    mockAddBook.mockResolvedValueOnce(result);
+    mockSelectBooks
+      .mockResolvedValueOnce([book1, book2])
+      .mockResolvedValueOnce([book1, book2, result]);
+    const Selection = () => {
+      const [selected, setSelected] = React.useState<Book | null>(null);
+      return (
+        <Bookshelf book={selected} setBook={setSelected} setPage={setPage} />
+      );
+    };
+    render(<Selection />);
+    await screen.findByAltText(book1.title);
+    fireEvent.change(screen.getByRole("searchbox"), {
+      target: { value: result.title },
+    });
+    fireEvent.click(await screen.findByAltText(result.title));
+    await waitFor(() => expect(mockAddBook).toHaveBeenCalledWith(result));
+    await screen.findByText(result.title);
+    expect(screen.getByRole("button", { name: "読む" })).toBeTruthy();
+    expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("");
+  });
+
+  it("検索結果の追加に失敗するとエラーを表示し再試行できる", async () => {
+    const result = createBook(9784001234569, { title: "検索対象の本" });
+    mockSearchBooksByISBN.mockResolvedValueOnce([result]);
+    mockAddBook.mockRejectedValueOnce(new Error("failed"));
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      render(<Bookshelf book={null} setBook={setBook} setPage={setPage} />);
+      await screen.findByAltText(book1.title);
+      fireEvent.change(screen.getByRole("searchbox"), {
+        target: { value: result.title },
+      });
+      fireEvent.click(await screen.findByAltText(result.title));
+      expect((await screen.findByRole("alert")).textContent).toBe(
+        "本の追加中にエラーが発生しました",
+      );
+      expect(screen.getByAltText(result.title)).toBeTruthy();
+      mockAddBook.mockResolvedValueOnce(result);
+      mockSelectBooks.mockResolvedValueOnce([book1, book2, result]);
+      fireEvent.click(screen.getByAltText(result.title));
+      await waitFor(() => expect(mockAddBook).toHaveBeenCalledTimes(2));
+      await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    } finally {
+      log.mockRestore();
+    }
+  });
+
   it("検索語が ISBN 形式ならタイトルに入れない", async () => {
     render(<Bookshelf book={null} setBook={setBook} setPage={setPage} />);
     fireEvent.change(await screen.findByRole("searchbox"), {

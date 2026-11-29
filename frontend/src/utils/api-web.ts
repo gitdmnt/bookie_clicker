@@ -103,7 +103,7 @@ export const addBook = async (
   const response = await fetchWithCredentials(`${API_BASE}/api/books`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(book),
+    body: JSON.stringify({ ...book, year: book.year ?? 0 }),
   });
   return handleResponse<Book>(response);
 };
