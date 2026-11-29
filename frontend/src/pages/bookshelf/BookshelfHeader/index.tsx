@@ -18,6 +18,7 @@ export const BookshelfHeader = ({
   const [isScannerOpen, setIsScannerOpen] = useState(false);
 
   const handleScanSuccess = (isbn: string) => {
+    setIsScannerOpen(false);
     onBarcodeScanned(isbn);
   };
 
@@ -39,7 +40,7 @@ export const BookshelfHeader = ({
             aria-label="Scan barcode"
             title="バーコードスキャン"
           >
-            <Icon name="camera" />
+            <Icon name="barcode-read" />
           </button>
         </div>
         <div className="text-xs font-semibold text-gray-500 px-1">
@@ -47,11 +48,12 @@ export const BookshelfHeader = ({
         </div>
       </div>
 
-      <BarcodeScanner
-        isOpen={isScannerOpen}
-        onClose={() => setIsScannerOpen(false)}
-        onScanSuccess={handleScanSuccess}
-      />
+      {isScannerOpen && (
+        <BarcodeScanner
+          onClose={() => setIsScannerOpen(false)}
+          onScanSuccess={handleScanSuccess}
+        />
+      )}
     </>
   );
 };

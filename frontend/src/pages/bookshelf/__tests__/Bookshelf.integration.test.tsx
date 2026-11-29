@@ -133,6 +133,26 @@ describe("Bookshelf 結合テスト", () => {
     );
   });
 
+  it("バーコードを読み取ると検索語に入り検索される", async () => {
+    const stop = vi.fn();
+    vi.stubGlobal("BarcodeDetector", class {
+      detect = vi.fn().mockResolvedValue([{ rawValue: "9784003101018" }]);
+    });
+    const stream = new MediaStream();
+    stream.getTracks = () => [{ stop } as unknown as MediaStreamTrack];
+    vi.stubGlobal("navigator", { ...navigator, mediaDevices: { getUserMedia: vi.fn().mockResolvedValue(stream) } });
+    try {
+      render(<Bookshelf book={null} setBook={setBook} setPage={setPage} />);
+      fireEvent.click(screen.getByRole("button", { name: "Scan barcode" }));
+      await waitFor(() => expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("9784003101018"));
+      await waitFor(() => expect(mockSearchBooksByISBN).toHaveBeenCalledWith("9784003101018"));
+      expect(screen.getByText("この本がない場合は手入力で登録")).toBeTruthy();
+      expect(stop).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("検索語がないときは手入力の導線を出さない", async () => {
     render(<Bookshelf book={null} setBook={setBook} setPage={setPage} />);
     await screen.findByAltText("テストブック1");
