@@ -194,16 +194,10 @@ impl<E: SqlExec> Repo<E> {
         Ok(changes.first().copied().unwrap_or(0))
     }
 
-    pub async fn replace_external_cover(
-        &self,
-        user_id: &str,
-        isbn: u64,
-        expected: &str,
-        url: &str,
-    ) -> Result<u64, DbError> {
+    pub async fn replace_external_cover(&self, isbn: u64, url: &str) -> Result<u64, DbError> {
         let changes = self.exec.batch(vec![Stmt::new(
-            "UPDATE books_master SET image_url = ? WHERE isbn = ? AND COALESCE(image_url, '') = ? AND COALESCE(image_url, '') NOT LIKE '/covers/%' AND EXISTS (SELECT 1 FROM user_books WHERE user_id = ? AND isbn = ?)",
-            p![url, isbn, expected, user_id, isbn],
+            "UPDATE books_master SET image_url = ? WHERE isbn = ? AND COALESCE(image_url, '') NOT LIKE '/covers/%'",
+            p![url, isbn],
         )]).await?;
         Ok(changes.first().copied().unwrap_or(0))
     }

@@ -50,16 +50,6 @@ impl<E: SqlExec> Service<'_, E> {
         if self.require(Scope::Read).is_err() {
             return;
         }
-        if self
-            .repo
-            .get_library_book(self.uid(), book.isbn)
-            .await
-            .ok()
-            .flatten()
-            .is_none()
-        {
-            return;
-        }
         for url in candidates(book) {
             let bytes = match http.get_bytes(&url).await {
                 Ok(bytes) if bytes.len() >= 1024 && bytes.len() <= MAX_COVER_BYTES => bytes,
@@ -75,7 +65,7 @@ impl<E: SqlExec> Service<'_, E> {
             }
             let _ = self
                 .repo
-                .replace_external_cover(self.uid(), book.isbn, &book.image_url, &cover_url(&key))
+                .replace_external_cover(book.isbn, &cover_url(&key))
                 .await;
             break;
         }
