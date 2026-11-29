@@ -58,7 +58,7 @@ impl<E: SqlExec> Service<'_, E> {
         store: &S,
         book: &Book,
     ) {
-        if self.require(Scope::Read).is_err() {
+        if self.require(Scope::Read).is_err() && self.require(Scope::Write).is_err() {
             return;
         }
         for url in candidates(book) {

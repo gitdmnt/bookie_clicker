@@ -39,11 +39,14 @@ pub async fn list_books(req: Request, ctx: RouteContext<()>) -> Result<Response>
 }
 
 /// POST /api/v1/books
-pub async fn add_book(mut req: Request, ctx: RouteContext<()>) -> Result<Response> {
+pub async fn add_book(mut req: Request, ctx: RouteContext<()>, event: &worker::Context) -> Result<Response> {
     let (repo, principal) = tri!(authed(&req, &ctx, Accept::Any).await);
     let body: NewBook = tri!(read_json(&mut req).await);
-    let svc = Service::new(&repo, &principal);
-    reply(svc.add_book(&WorkerHttpClient, body).await, 201)
+    let result = Service::new(&repo, &principal).add_book(&WorkerHttpClient, body).await;
+    if let (Ok(book), Ok(bucket)) = (&result, ctx.env.bucket("COVERS")) {
+        super::covers::schedule(event, bucket, repo, principal, vec![super::covers::library_book(book)]);
+    }
+    reply(result, 201)
 }
 
 /// GET /api/v1/books/search?isbn=&q=
@@ -58,14 +61,7 @@ pub async fn search_books(
         .search_books(&WorkerHttpClient, args)
         .await;
     if let (Ok(books), Ok(bucket)) = (&result, ctx.env.bucket("COVERS")) {
-        let books = books.clone();
-        event.wait_until(async move {
-            let svc = Service::new(&repo, &principal);
-            let store = super::covers::R2Store(bucket);
-            for book in books {
-                svc.cache_cover(&WorkerHttpClient, &store, &book).await;
-            }
-        });
+        super::covers::schedule(event, bucket, repo, principal, books.clone());
     }
     reply(result, 200)
 }

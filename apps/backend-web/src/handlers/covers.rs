@@ -12,6 +12,18 @@ use crate::tri;
 
 pub(super) struct R2Store(pub Bucket);
 
+pub(super) fn schedule(event: &worker::Context, bucket: Bucket, repo: crate::db::repo::Repo<crate::db::exec::D1Exec>, principal: crate::principal::Principal, books: Vec<bookie_core::domain::Book>) {
+    event.wait_until(async move {
+        let svc = Service::new(&repo, &principal);
+        let store = R2Store(bucket);
+        for book in books { svc.cache_cover(&super::books::WorkerHttpClient, &store, &book).await; }
+    });
+}
+
+pub(super) fn library_book(book: &crate::db::repo_v1::LibraryBook) -> bookie_core::domain::Book {
+    bookie_core::domain::Book { isbn: book.isbn, title: book.title.clone(), series_title: book.series_title.clone(), authors: book.authors.clone(), publisher: book.publisher.clone(), year: book.year, page_count: book.page_count, image_url: book.image_url.clone(), created_at: None }
+}
+
 #[async_trait(?Send)]
 impl CoverStore for R2Store {
     async fn put(

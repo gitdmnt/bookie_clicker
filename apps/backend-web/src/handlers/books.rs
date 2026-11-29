@@ -52,7 +52,7 @@ fn build_delete_filter(
 }
 
 /// POST /api/books - 書籍を追加
-pub async fn add_book(mut req: Request, ctx: RouteContext<()>) -> Result<Response> {
+pub async fn add_book(mut req: Request, ctx: RouteContext<()>, event: &Context) -> Result<Response> {
     let user = require_auth(&req, &ctx).await?;
 
     let mut book: Book = req.json().await?;
@@ -70,6 +70,9 @@ pub async fn add_book(mut req: Request, ctx: RouteContext<()>) -> Result<Respons
     db.add_book_with_user(book.clone(), &user.id)
         .await
         .map_err(handle_db_error)?;
+    if let (Ok((repo, principal)), Ok(bucket)) = (authed(&req, &ctx, Accept::Any).await, ctx.env.bucket("COVERS")) {
+        super::covers::schedule(event, bucket, repo, principal, vec![book.clone()]);
+    }
 
     Response::from_json(&book)
 }
@@ -122,14 +125,7 @@ pub async fn search_books(
         .search_books(&WorkerHttpClient, args)
         .await;
     if let (Ok(books), Ok(bucket)) = (&result, ctx.env.bucket("COVERS")) {
-        let books = books.clone();
-        event.wait_until(async move {
-            let svc = Service::new(&repo, &principal);
-            let store = super::covers::R2Store(bucket);
-            for book in books {
-                svc.cache_cover(&WorkerHttpClient, &store, &book).await;
-            }
-        });
+        super::covers::schedule(event, bucket, repo, principal, books.clone());
     }
     reply(result, 200)
 }
