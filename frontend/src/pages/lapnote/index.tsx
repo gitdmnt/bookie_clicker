@@ -4,7 +4,7 @@ import { LapnoteForm } from "./LapnoteForm";
 import { LapHistory } from "./LapHistory";
 import { useLapnoteTimer } from "@/hooks/useLapnoteTimer";
 import { SaveForm } from "./SaveForm";
-import { motion, AnimatePresence } from "framer-motion";
+import { AnimatePresence } from "framer-motion";
 import { useState } from "react";
 import { useHistoryOverlay } from "@/hooks/useHistoryState";
 
@@ -21,12 +21,7 @@ export const Lapnote = ({ book }: { book: Book | null }) => {
   return (
     <main className=" p-6">
       {book ? (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.5 }}
-          className="max-w-3xl mx-auto flex flex-col gap-6"
-        >
+        <div className="max-w-3xl mx-auto flex flex-col gap-6">
           <Timer
             states={lapnoteTimer.timerStates}
             laps={lapnoteTimer.lapStates.laps}
@@ -58,13 +53,9 @@ export const Lapnote = ({ book }: { book: Book | null }) => {
             }}
             book={book}
           />
-        </motion.div>
+        </div>
       ) : (
-        <motion.div
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="mt-20 text-center"
-        >
+        <div className="mt-20 text-center">
           <div className="inline-block p-8 bg-white rounded-lg border-3 border-black shadow-brutal-lg">
             <p className="text-xl font-black text-black">
               <Icon name="books" /> 本棚から本を選んで
@@ -72,7 +63,7 @@ export const Lapnote = ({ book }: { book: Book | null }) => {
               ラップノートを始めましょう！
             </p>
           </div>
-        </motion.div>
+        </div>
       )}
     </main>
   );

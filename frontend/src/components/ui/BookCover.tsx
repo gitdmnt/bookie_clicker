@@ -5,10 +5,12 @@ export const BookCover = ({
   src,
   title,
   className,
+  loading,
 }: {
   src?: string;
   title?: string;
   className: string;
+  loading?: "lazy" | "eager";
 }) => {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
@@ -28,6 +30,8 @@ export const BookCover = ({
       src={src}
       alt={title}
       className={className}
+      loading={loading}
+      decoding="async"
       onError={() => setFailedSrc(src)}
     />
   );

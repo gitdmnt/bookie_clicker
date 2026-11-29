@@ -9,7 +9,7 @@ interface ButtonProps extends Omit<HTMLMotionProps<"button">, "variant"> {
 }
 
 const base =
-  "inline-flex items-center justify-center rounded-lg font-bold border-3 border-black transition-all disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none overflow-visible";
+  "inline-flex items-center justify-center rounded-lg font-bold border-3 border-black transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none overflow-visible";
 
 const variants: Record<Variant, string> = {
   primary:

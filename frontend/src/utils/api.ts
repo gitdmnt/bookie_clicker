@@ -65,17 +65,3 @@ export const timerLap = api.timerLap;
 export const onTimerTick = api.onTimerTick;
 export const saveTimerSession = invalidating(api.saveTimerSession);
 
-// ============================================================
-// Other External APIs (環境非依存)
-// ============================================================
-
-export const fetchWikipediaData = async (title: string) => {
-  const url = `https://ja.wikipedia.org/w/api.php?action=query&format=json&list=search&srsearch=${encodeURIComponent(
-    title,
-  )}`;
-  const response = await fetch(url);
-  const data = await response.json();
-  const pages = data.query.search;
-  return pages;
-};
-

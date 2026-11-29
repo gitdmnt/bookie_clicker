@@ -1,6 +1,5 @@
 import { Icon } from "@/components/ui/Icon";
 import { BookCover } from "@/components/ui/BookCover";
-import { motion } from "framer-motion";
 
 import { CoverUploadButton } from "@/components/ui/CoverUploadButton";
 
@@ -24,33 +23,14 @@ export const BookCard = ({
     type="button"
     onClick={onSelect}
   >
-    <motion.div
-      layout="position"
-      initial={false}
-      animate={{
+    <div
+      className="flex flex-row gap-4 rounded-lg border-3 border-black box-content bg-nb-pink-50 shadow-brutal-pink hover:shadow-brutal-pink-lg hover:!z-20"
+      style={{
         width: isActive ? "calc(100% - 2.5rem)" : "6rem",
         marginRight: isActive ? "0rem" : "-3rem",
         padding: isActive ? "1rem" : "0.25rem",
+        position: "relative",
         zIndex: isActive ? 10 : 1,
-      }}
-      whileHover={{ zIndex: 20 }}
-      transition={
-        isActive
-          ? {
-              width: { duration: 0.3, delay: 0.2 },
-              marginRight: { duration: 0.2, delay: 0 },
-              padding: { duration: 0.3, delay: 0.2 },
-              zIndex: { duration: 0 },
-            }
-          : {
-              width: { duration: 0, delay: 0 },
-              marginRight: { duration: 0, delay: 0 },
-              padding: { duration: 0, delay: 0 },
-              zIndex: { duration: 0 },
-            }
-      }
-      className="flex flex-row gap-4 rounded-lg border-3 border-black box-content bg-nb-pink-50 shadow-brutal-pink hover:shadow-brutal-pink-lg"
-      style={{
         backgroundColor: isActive ? undefined : "white",
         boxShadow: isActive ? undefined : "2px 2px 0 black",
       }}
@@ -59,20 +39,12 @@ export const BookCard = ({
         <BookCover
           src={book.imageUrl}
           title={book.title}
+          loading="lazy"
           className="w-24 h-36 object-cover rounded border-2 border-black text-3xl"
         />
       </div>
       {isActive && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{
-            opacity: 1,
-            transition: { duration: 0.15, delay: 0.5 },
-          }}
-          exit={{
-            opacity: 0,
-            transition: { duration: 0, delay: 0 },
-          }}
+        <div
           className="flex-1 flex flex-col items-start justify-between text-left overflow-hidden min-h-0"
         >
           <div className="space-y-1.5 overflow-hidden w-full">
@@ -131,8 +103,8 @@ export const BookCard = ({
               </div>
             </div>
           ) : null}
-        </motion.div>
+        </div>
       )}
-    </motion.div>
+    </div>
   </button>
 );

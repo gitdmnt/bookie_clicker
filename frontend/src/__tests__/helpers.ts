@@ -91,6 +91,5 @@ export const createApiMock = () => ({
     readingLogId: "mock-log-id",
     sessionDurationSec: 0,
   }),
-  fetchWikipediaData: vi.fn().mockResolvedValue([]),
 });
 

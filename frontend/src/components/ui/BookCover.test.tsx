@@ -21,4 +21,11 @@ describe("BookCover", () => {
     render(<BookCover src="" title="絶望" className="w-4" />);
     expect(screen.getByRole("img", { name: "絶望" }).textContent).toBe("絶");
   });
+
+  it("一覧の表紙は遅延読み込みと非同期デコードを指定できる", () => {
+    render(<BookCover src="/cover.jpg" title="本" className="w-4" loading="lazy" />);
+    const image = screen.getByRole("img", { name: "本" });
+    expect(image.getAttribute("loading")).toBe("lazy");
+    expect(image.getAttribute("decoding")).toBe("async");
+  });
 });
