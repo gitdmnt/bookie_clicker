@@ -37,7 +37,7 @@ export const BookCard = ({
         className="absolute inset-0 w-full h-full rounded-lg"
         onClick={() => {
           onSelect();
-          if (!isAddMode) setPage?.(0);
+          if (!isAddMode) setPage?.(2);
         }}
       />
       <div className="shrink-0 pointer-events-none">

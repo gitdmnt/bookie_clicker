@@ -73,12 +73,12 @@ describe("Bookshelf 結合テスト", () => {
     });
   });
 
-  it("カードと読むボタンは対象の本を選んでラップノートを開く", async () => {
+  it("カードは読書履歴を、読むボタンはラップノートを開く", async () => {
     const { container } = render(<Bookshelf book={book1} setBook={setBook} setPage={setPage} />);
     await screen.findByAltText(book2.title);
     fireEvent.click(screen.getByRole("button", { name: `${book2.title}の記録` }));
     expect(setBook).toHaveBeenCalledWith(book2);
-    expect(setPage).toHaveBeenCalledWith(0);
+    expect(setPage).toHaveBeenCalledWith(2);
     setBook.mockClear();
     setPage.mockClear();
     fireEvent.click(screen.getByRole("button", { name: `${book2.title}を読む` }));
