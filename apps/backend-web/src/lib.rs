@@ -28,7 +28,9 @@ async fn main(req: Request, env: Env, ctx: Context) -> Result<Response> {
         .post_async("/api/auth/logout", handlers::auth::logout)
         //
         // Book operations
-        .post_async("/api/books", |req, route| handlers::books::add_book(req, route, &ctx))
+        .post_async("/api/books", |req, route| {
+            handlers::books::add_book(req, route, &ctx)
+        })
         .get_async("/api/books", handlers::books::select_books)
         .delete_async("/api/books", handlers::books::delete_books)
         //
@@ -88,7 +90,9 @@ async fn main(req: Request, env: Env, ctx: Context) -> Result<Response> {
         // REST v1 (API token or session)
         .get_async("/api/v1/me", handlers::v1::me)
         .get_async("/api/v1/books", handlers::v1::list_books)
-        .post_async("/api/v1/books", |req, route| handlers::v1::add_book(req, route, &ctx))
+        .post_async("/api/v1/books", |req, route| {
+            handlers::v1::add_book(req, route, &ctx)
+        })
         .get_async("/api/v1/books/search", |req, route| {
             handlers::v1::search_books(req, route, &ctx)
         })
@@ -108,7 +112,9 @@ async fn main(req: Request, env: Env, ctx: Context) -> Result<Response> {
         .post_async("/mcp", |req, route| handlers::mcp::post(req, route, &ctx))
         .get_async("/mcp", handlers::mcp::method_not_allowed)
         .delete_async("/mcp", handlers::mcp::method_not_allowed)
-        .post_async("/api/v1/mcp", |req, route| handlers::mcp::post(req, route, &ctx))
+        .post_async("/api/v1/mcp", |req, route| {
+            handlers::mcp::post(req, route, &ctx)
+        })
         .get_async("/api/v1/mcp", handlers::mcp::method_not_allowed)
         .delete_async("/api/v1/mcp", handlers::mcp::method_not_allowed)
         .run(req, env)

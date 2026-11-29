@@ -39,12 +39,24 @@ pub async fn list_books(req: Request, ctx: RouteContext<()>) -> Result<Response>
 }
 
 /// POST /api/v1/books
-pub async fn add_book(mut req: Request, ctx: RouteContext<()>, event: &worker::Context) -> Result<Response> {
+pub async fn add_book(
+    mut req: Request,
+    ctx: RouteContext<()>,
+    event: &worker::Context,
+) -> Result<Response> {
     let (repo, principal) = tri!(authed(&req, &ctx, Accept::Any).await);
     let body: NewBook = tri!(read_json(&mut req).await);
-    let result = Service::new(&repo, &principal).add_book(&WorkerHttpClient, body).await;
+    let result = Service::new(&repo, &principal)
+        .add_book(&WorkerHttpClient, body)
+        .await;
     if let (Ok(book), Ok(bucket)) = (&result, ctx.env.bucket("COVERS")) {
-        super::covers::schedule(event, bucket, repo, principal, vec![super::covers::library_book(book)]);
+        super::covers::schedule(
+            event,
+            bucket,
+            repo,
+            principal,
+            vec![super::covers::library_book(book)],
+        );
     }
     reply(result, 201)
 }

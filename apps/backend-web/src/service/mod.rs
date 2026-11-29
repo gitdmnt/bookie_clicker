@@ -8,6 +8,7 @@ mod cover;
 mod cover_upload;
 mod export;
 mod openbd;
+pub(crate) use cover::allowed_url;
 mod stats;
 #[cfg(test)]
 pub(crate) mod tests;
@@ -441,6 +442,8 @@ impl<'a, E: SqlExec> Service<'a, E> {
                 {
                     if let Some(current) = result.as_mut() {
                         merge_book(current, b);
+                    } else if !b.title.is_empty() {
+                        result = Some(b);
                     }
                 }
             }

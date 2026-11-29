@@ -11,7 +11,11 @@ use crate::service::Service;
 use crate::tri;
 
 /// POST /mcp
-pub async fn post(mut req: Request, ctx: RouteContext<()>, event: &worker::Context) -> Result<Response> {
+pub async fn post(
+    mut req: Request,
+    ctx: RouteContext<()>,
+    event: &worker::Context,
+) -> Result<Response> {
     let origin = req.headers().get("Origin").ok().flatten();
     let host = req
         .url()
@@ -47,19 +51,33 @@ pub async fn post(mut req: Request, ctx: RouteContext<()>, event: &worker::Conte
         return Ok(Response::from_json(&mcp::parse_error())?.with_status(400));
     };
 
-    let tool = msg.pointer("/params/name").and_then(|v| v.as_str()).unwrap_or("").to_owned();
+    let tool = msg
+        .pointer("/params/name")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_owned();
     let svc = Service::new(&repo, &principal);
     let result = mcp::handle_message(&svc, &WorkerHttpClient, msg).await;
     if let Some(body) = &result {
         if body.pointer("/result/isError").and_then(|v| v.as_bool()) == Some(false) {
-            let text = body.pointer("/result/content/0/text").and_then(|v| v.as_str()).unwrap_or("");
+            let text = body
+                .pointer("/result/content/0/text")
+                .and_then(|v| v.as_str())
+                .unwrap_or("");
             let books = match tool.as_str() {
-                "search_books" => serde_json::from_str::<Vec<bookie_core::domain::Book>>(text).unwrap_or_default(),
-                "add_book" => serde_json::from_str::<crate::db::repo_v1::LibraryBook>(text).ok().map(|b| vec![super::covers::library_book(&b)]).unwrap_or_default(),
+                "search_books" => {
+                    serde_json::from_str::<Vec<bookie_core::domain::Book>>(text).unwrap_or_default()
+                }
+                "add_book" => serde_json::from_str::<crate::db::repo_v1::LibraryBook>(text)
+                    .ok()
+                    .map(|b| vec![super::covers::library_book(&b)])
+                    .unwrap_or_default(),
                 _ => vec![],
             };
             if !books.is_empty() {
-                if let Ok(bucket) = ctx.env.bucket("COVERS") { super::covers::schedule(event, bucket, repo, principal, books); }
+                if let Ok(bucket) = ctx.env.bucket("COVERS") {
+                    super::covers::schedule(event, bucket, repo, principal, books);
+                }
             }
         }
     }

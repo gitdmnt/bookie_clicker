@@ -52,7 +52,11 @@ fn build_delete_filter(
 }
 
 /// POST /api/books - 書籍を追加
-pub async fn add_book(mut req: Request, ctx: RouteContext<()>, event: &Context) -> Result<Response> {
+pub async fn add_book(
+    mut req: Request,
+    ctx: RouteContext<()>,
+    event: &Context,
+) -> Result<Response> {
     let user = require_auth(&req, &ctx).await?;
 
     let mut book: Book = req.json().await?;
@@ -70,7 +74,10 @@ pub async fn add_book(mut req: Request, ctx: RouteContext<()>, event: &Context) 
     db.add_book_with_user(book.clone(), &user.id)
         .await
         .map_err(handle_db_error)?;
-    if let (Ok((repo, principal)), Ok(bucket)) = (authed(&req, &ctx, Accept::Any).await, ctx.env.bucket("COVERS")) {
+    if let (Ok((repo, principal)), Ok(bucket)) = (
+        authed(&req, &ctx, Accept::Any).await,
+        ctx.env.bucket("COVERS"),
+    ) {
         super::covers::schedule(event, bucket, repo, principal, vec![book.clone()]);
     }
 
@@ -157,36 +164,60 @@ impl HttpClient for WorkerHttpClient {
         }
 
         let req = Request::new_with_init(url, &init).map_err(|e| e.to_string())?;
-        let mut resp = if url.contains("ndlsearch.ndl.go.jp/api/") {
-            use futures::future::{select, Either};
-            let request = Fetch::Request(req);
-            let fetch = Box::pin(request.send());
-            let timeout = Box::pin(Delay::from(std::time::Duration::from_secs(3)));
-            let response = match select(fetch, timeout).await {
-                Either::Left((response, _)) => response.map_err(|e| e.to_string())?,
-                Either::Right(_) => return Err("NDL request timed out".to_string()),
-            };
-            response
-        } else {
-            Fetch::Request(req)
+        let request = async move {
+            let mut resp = Fetch::Request(req)
                 .send()
                 .await
-                .map_err(|e| e.to_string())?
+                .map_err(|e| e.to_string())?;
+            if !(200..300).contains(&resp.status_code()) {
+                return Err(format!("HTTP request failed: {}", resp.status_code()));
+            }
+            resp.text().await.map_err(|e| e.to_string())
         };
-
-        if !(200..300).contains(&resp.status_code()) {
-            return Err(format!("HTTP request failed: {}", resp.status_code()));
+        if url.contains("ndlsearch.ndl.go.jp/api/") {
+            use futures::future::{select, Either};
+            match select(
+                Box::pin(request),
+                Box::pin(Delay::from(std::time::Duration::from_secs(3))),
+            )
+            .await
+            {
+                Either::Left((response, _)) => response,
+                Either::Right(_) => Err("NDL request timed out".to_string()),
+            }
+        } else {
+            request.await
         }
-
-        resp.text().await.map_err(|e| e.to_string())
     }
     async fn get_bytes(&self, url: &str) -> std::result::Result<Vec<u8>, String> {
-        let mut init = RequestInit::new();
-        init.redirect = RequestRedirect::Error;
-        let mut resp = Fetch::Request(Request::new_with_init(url, &init).map_err(|e| e.to_string())?)
+        let mut current = Url::parse(url).map_err(|e| e.to_string())?;
+        let mut redirects = 0;
+        let mut resp = loop {
+            if !crate::service::allowed_url(current.as_str()) {
+                return Err("untrusted image host".into());
+            }
+            let mut init = RequestInit::new();
+            init.redirect = RequestRedirect::Manual;
+            let response = Fetch::Request(
+                Request::new_with_init(current.as_str(), &init).map_err(|e| e.to_string())?,
+            )
             .send()
             .await
             .map_err(|e| e.to_string())?;
+            if !(300..400).contains(&response.status_code()) {
+                break response;
+            }
+            redirects += 1;
+            if redirects > 5 {
+                return Err("too many redirects".into());
+            }
+            let location = response
+                .headers()
+                .get("location")
+                .map_err(|e| e.to_string())?
+                .ok_or("missing redirect location")?;
+            current = current.join(&location).map_err(|e| e.to_string())?;
+        };
         if !(200..300).contains(&resp.status_code()) {
             return Err(format!("HTTP {}", resp.status_code()));
         }

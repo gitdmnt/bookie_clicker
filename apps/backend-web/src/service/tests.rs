@@ -46,6 +46,14 @@ pub fn token_user(user: &str, names: &[&str]) -> Principal {
 pub struct MockHttp {
     pub calls: AtomicUsize,
     pub fail: bool,
+    script: Option<std::sync::Mutex<Script>>,
+}
+
+#[derive(Default)]
+struct Script {
+    text: std::collections::HashMap<String, Result<String, String>>,
+    bytes: std::collections::HashMap<String, Result<Vec<u8>, String>>,
+    seen: Vec<String>,
 }
 
 pub const NDL_XML: &str = r#"
@@ -69,22 +77,41 @@ impl MockHttp {
         MockHttp {
             calls: AtomicUsize::new(0),
             fail: false,
+            script: None,
         }
     }
     pub fn failing() -> Self {
         MockHttp {
             calls: AtomicUsize::new(0),
             fail: true,
+            script: None,
         }
     }
     pub fn calls(&self) -> usize {
         self.calls.load(Ordering::SeqCst)
+    }
+    fn scripted(script: Script) -> Self {
+        Self {
+            calls: AtomicUsize::new(0),
+            fail: false,
+            script: Some(std::sync::Mutex::new(script)),
+        }
     }
 }
 
 #[async_trait]
 impl HttpClient for MockHttp {
     async fn get_text(&self, url: &str) -> Result<String, String> {
+        if let Some(script) = &self.script {
+            let mut script = script.lock().unwrap();
+            script.seen.push(url.to_string());
+            return script
+                .text
+                .iter()
+                .find(|(key, _)| url.contains(key.as_str()))
+                .map(|(_, value)| value.clone())
+                .unwrap_or_else(|| Err("not found".into()));
+        }
         if url.contains("/thumbnail/") {
             return Ok(String::new());
         }
@@ -101,6 +128,19 @@ impl HttpClient for MockHttp {
         } else {
             Ok(NDL_XML.to_string())
         }
+    }
+    async fn get_bytes(&self, url: &str) -> Result<Vec<u8>, String> {
+        let Some(script) = &self.script else {
+            return Err("not found".into());
+        };
+        let mut script = script.lock().unwrap();
+        script.seen.push(url.to_string());
+        script
+            .bytes
+            .iter()
+            .find(|(key, _)| url.contains(key.as_str()))
+            .map(|(_, value)| value.clone())
+            .unwrap_or_else(|| Err("not found".into()))
     }
 }
 
@@ -1405,4 +1445,250 @@ fn search_isdn_failure_is_just_not_found() {
     ))
     .unwrap();
     assert!(found.is_empty());
+}
+
+fn openbd_fixture(cover: &str, pages: u32) -> String {
+    json!([{ "summary": { "title": "openBD title", "series": "series", "author": "author", "publisher": "publisher", "pubdate": "202401", "cover": cover }, "onix": {"DescriptiveDetail": {"Extent": [{"ExtentType": "11", "ExtentUnit": "03", "ExtentValue": pages.to_string()}]}} }]).to_string()
+}
+
+fn scripted_book(http: &MockHttp) -> Vec<Book> {
+    let repo = setup();
+    let principal = token_user("alice", &["read"]);
+    block_on(Service::new(&repo, &principal).search_books(
+        http,
+        serde_json::from_value(json!({"isbn": ISBN_A})).unwrap(),
+    ))
+    .unwrap()
+}
+
+#[test]
+fn openbd_complete_skips_other_sources() {
+    let mut script = Script::default();
+    script.text.insert(
+        "api.openbd.jp".into(),
+        Ok(openbd_fixture("https://cover.openbd.jp/a.jpg", 200)),
+    );
+    let http = MockHttp::scripted(script);
+    let books = scripted_book(&http);
+    assert_eq!(books[0].title, "openBD title");
+    assert_eq!(books[0].page_count, 200);
+    assert_eq!(http.script.as_ref().unwrap().lock().unwrap().seen.len(), 1);
+}
+
+#[test]
+fn openbd_survives_ndl_timeout_and_amazon_captcha() {
+    let mut script = Script::default();
+    script
+        .text
+        .insert("api.openbd.jp".into(), Ok(openbd_fixture("", 0)));
+    script.text.insert(
+        "ndlsearch.ndl.go.jp/api/".into(),
+        Err("NDL request timed out".into()),
+    );
+    script.text.insert(
+        "amazon.co.jp".into(),
+        Ok("<html>amazon CAPTCHA</html>".into()),
+    );
+    let http = MockHttp::scripted(script);
+    let books = scripted_book(&http);
+    assert_eq!(books[0].title, "openBD title");
+    assert_eq!(books[0].page_count, 0);
+    let seen = &http.script.as_ref().unwrap().lock().unwrap().seen;
+    assert_eq!(seen.len(), 3);
+    assert!(
+        seen[0].contains("openbd.jp")
+            && seen[1].contains("ndlsearch")
+            && seen[2].contains("amazon.co.jp")
+    );
+}
+
+#[test]
+fn amazon_pages_and_direct_image_fill_missing_fields() {
+    let mut script = Script::default();
+    script
+        .text
+        .insert("api.openbd.jp".into(), Ok(openbd_fixture("", 0)));
+    script
+        .text
+        .insert("ndlsearch.ndl.go.jp/api/".into(), Err("429".into()));
+    script.text.insert(
+        "amazon.co.jp".into(),
+        Ok(include_str!("fixtures/amazon.html").into()),
+    );
+    script.bytes.insert(
+        "m.media-amazon.com/images/P/4003101014".into(),
+        Ok(valid_png(30, 40)),
+    );
+    let http = MockHttp::scripted(script);
+    let repo = setup();
+    let principal = token_user("alice", &["read"]);
+    let svc = Service::new(&repo, &principal);
+    let book = block_on(svc.search_books(
+        &http,
+        serde_json::from_value(json!({"isbn": ISBN_A})).unwrap(),
+    ))
+    .unwrap()
+    .remove(0);
+    assert_eq!(book.page_count, 564);
+    let store = MemStore::default();
+    block_on(svc.cache_cover(&http, &store, &book));
+    assert!(block_on(repo.find_master_book(ISBN_A))
+        .unwrap()
+        .unwrap()
+        .image_url
+        .starts_with("/covers/"));
+    let seen = &http.script.as_ref().unwrap().lock().unwrap().seen;
+    assert!(seen
+        .iter()
+        .any(|u| u.contains("m.media-amazon.com/images/P/4003101014")));
+}
+
+fn valid_png(width: u32, height: u32) -> Vec<u8> {
+    let mut bytes = vec![137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82];
+    bytes.extend(width.to_be_bytes());
+    bytes.extend(height.to_be_bytes());
+    bytes.resize(1200, 0);
+    bytes
+}
+
+fn cover_case(image: Result<Vec<u8>, String>, original: &str) -> (String, usize, Vec<String>) {
+    let repo = setup();
+    let principal = token_user("alice", &["read"]);
+    let svc = Service::new(&repo, &principal);
+    let book = Book {
+        isbn: ISBN_A,
+        title: "title".into(),
+        series_title: None,
+        authors: vec![],
+        publisher: "".into(),
+        year: 0,
+        page_count: 0,
+        image_url: original.into(),
+        created_at: None,
+    };
+    block_on(repo.upsert_books_master(&[book.clone()])).unwrap();
+    let mut script = Script::default();
+    script.bytes.insert("hanmoto.com".into(), image);
+    let http = MockHttp::scripted(script);
+    let store = MemStore::default();
+    block_on(svc.cache_cover(&http, &store, &book));
+    let saved = block_on(repo.find_master_book(ISBN_A))
+        .unwrap()
+        .unwrap()
+        .image_url;
+    let len = store.0.borrow().len();
+    let seen = http.script.unwrap().into_inner().unwrap().seen;
+    (saved, len, seen)
+}
+
+#[test]
+fn cover_cache_success_and_failure_modes() {
+    let external = "https://cover.openbd.jp/example.jpg";
+    let (saved, count, _) = cover_case(Ok(valid_png(30, 40)), external);
+    assert!(saved.starts_with("/covers/"));
+    assert_eq!(count, 1);
+    for invalid in [
+        Ok(vec![0; MAX_COVER_BYTES + 1]),
+        Ok(vec![1; 1200]),
+        Ok(valid_png(1, 1)),
+        Err("403".into()),
+    ] {
+        let (saved, count, _) = cover_case(invalid, external);
+        assert_eq!(saved, external);
+        assert_eq!(count, 0);
+    }
+    let (saved, count, seen) = cover_case(Ok(valid_png(30, 40)), "/covers/manual.png");
+    assert_eq!(saved, "/covers/manual.png");
+    assert_eq!(count, 0);
+    assert!(seen.is_empty());
+}
+
+#[test]
+fn cover_cache_rejects_untrusted_hosts() {
+    let (_, _, seen) = cover_case(
+        Err("403".into()),
+        "https://cover.openbd.jp.attacker.example/image.jpg",
+    );
+    assert!(seen.iter().all(|url| !url.contains("attacker")));
+}
+
+#[test]
+fn cache_does_not_overwrite_a_concurrent_manual_cover() {
+    let repo = setup();
+    let principal = token_user("alice", &["read"]);
+    let svc = Service::new(&repo, &principal);
+    let mut book = Book {
+        isbn: ISBN_A,
+        title: "title".into(),
+        series_title: None,
+        authors: vec![],
+        publisher: "".into(),
+        year: 0,
+        page_count: 0,
+        image_url: "/covers/manual.png".into(),
+        created_at: None,
+    };
+    block_on(repo.upsert_books_master(&[book.clone()])).unwrap();
+    book.image_url = "https://cover.openbd.jp/old.jpg".into();
+    let mut script = Script::default();
+    script
+        .bytes
+        .insert("hanmoto.com".into(), Ok(valid_png(30, 40)));
+    block_on(svc.cache_cover(&MockHttp::scripted(script), &MemStore::default(), &book));
+    assert_eq!(
+        block_on(repo.find_master_book(ISBN_A))
+            .unwrap()
+            .unwrap()
+            .image_url,
+        "/covers/manual.png"
+    );
+}
+
+#[test]
+fn amazon_can_provide_a_book_when_other_sources_fail() {
+    let mut script = Script::default();
+    script.text.insert(
+        "amazon.co.jp".into(),
+        Ok(include_str!("fixtures/amazon.html").into()),
+    );
+    let books = scripted_book(&MockHttp::scripted(script));
+    assert_eq!(books[0].title, "書名");
+    assert_eq!(books[0].page_count, 564);
+}
+
+#[test]
+fn ndl_fills_missing_fields_without_overwriting_openbd() {
+    let mut script = Script::default();
+    script
+        .text
+        .insert("api.openbd.jp".into(), Ok(openbd_fixture("", 0)));
+    script
+        .text
+        .insert("ndlsearch.ndl.go.jp/api/".into(), Ok(NDL_XML.into()));
+    script.text.insert("amazon.co.jp".into(), Err("503".into()));
+    let http = MockHttp::scripted(script);
+    let books = scripted_book(&http);
+    assert_eq!(books[0].title, "openBD title");
+    assert_eq!(books[0].year, 2024);
+    assert_eq!(books[0].page_count, 203);
+    let seen = &http.script.as_ref().unwrap().lock().unwrap().seen;
+    assert!(
+        seen[0].contains("openbd.jp")
+            && seen[1].contains("ndlsearch")
+            && seen[2].contains("amazon.co.jp")
+    );
+}
+
+#[test]
+fn cover_host_allowlist_accepts_hanmoto_cdn_only() {
+    assert!(super::allowed_url(
+        "https://img.hanmoto.com/bd/img/test.jpg"
+    ));
+    assert!(!super::allowed_url(
+        "http://img.hanmoto.com/bd/img/test.jpg"
+    ));
+    assert!(!super::allowed_url(
+        "https://img.hanmoto.com.attacker.example/a.jpg"
+    ));
+    assert!(!super::allowed_url("https://archive.org/a.jpg"));
 }

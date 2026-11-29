@@ -61,12 +61,26 @@ pub fn parse(isbn: u64, html: &str) -> Option<Book> {
             break;
         }
     }
-    if pages == 0 {
+    let title = ["id=\"productTitle\"", "id='productTitle'"]
+        .iter()
+        .find_map(|marker| {
+            let tail = html.split_once(marker)?.1;
+            Some(
+                tail.split_once('>')?
+                    .1
+                    .split('<')
+                    .next()?
+                    .trim()
+                    .to_string(),
+            )
+        })
+        .unwrap_or_default();
+    if pages == 0 && title.is_empty() {
         return None;
     }
     Some(Book {
         isbn,
-        title: String::new(),
+        title,
         series_title: None,
         authors: vec![],
         publisher: String::new(),
