@@ -6,6 +6,8 @@
 mod cover;
 mod cover_upload;
 mod export;
+#[cfg(test)]
+mod openbd;
 mod stats;
 #[cfg(test)]
 pub(crate) mod tests;
