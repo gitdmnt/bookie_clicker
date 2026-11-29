@@ -21,6 +21,7 @@ getrandom = { version = "0.3.4", features = ["wasm_js"] }
 async-trait = "0.1"
 sha2 = "0.10"
 futures = "0.3"
+imagesize = { version = "0.15", default-features = false, features = ["jpeg", "png", "webp"] }
 
 [profile.release]
 opt-level = "z"   # Optimize for size

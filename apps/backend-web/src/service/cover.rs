@@ -9,6 +9,17 @@ use bookie_core::domain::{is_isdn, is_manual_id, Book};
 use bookie_core::ports::HttpClient;
 use sha2::{Digest, Sha256};
 
+fn allowed_url(url: &str) -> bool {
+    let Ok(url) = worker::Url::parse(url) else { return false };
+    url.scheme() == "https" && url.username().is_empty() && url.password().is_none()
+        && url.port().is_none()
+        && matches!(url.host_str(), Some("www.hanmoto.com" | "m.media-amazon.com" | "covers.openlibrary.org" | "cover.openbd.jp" | "books.google.com"))
+}
+
+fn valid_dimensions(bytes: &[u8]) -> bool {
+    imagesize::blob_size(bytes).is_ok_and(|size| size.width >= 16 && size.height >= 16)
+}
+
 fn candidates(book: &Book) -> Vec<String> {
     if is_manual_id(book.isbn) || book.image_url.starts_with("/covers/") {
         return vec![];
@@ -51,11 +62,12 @@ impl<E: SqlExec> Service<'_, E> {
             return;
         }
         for url in candidates(book) {
+            if !allowed_url(&url) { continue; }
             let bytes = match http.get_bytes(&url).await {
                 Ok(bytes) if bytes.len() >= 1024 && bytes.len() <= MAX_COVER_BYTES => bytes,
                 _ => continue,
             };
-            let Some((mime, ext)) = sniff_image(&bytes) else {
+            let Some((mime, ext)) = sniff_image(&bytes).filter(|_| valid_dimensions(&bytes)) else {
                 continue;
             };
             let hash = format!("{:x}", Sha256::digest(&bytes));

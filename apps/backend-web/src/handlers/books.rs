@@ -185,7 +185,9 @@ impl HttpClient for WorkerHttpClient {
         resp.text().await.map_err(|e| e.to_string())
     }
     async fn get_bytes(&self, url: &str) -> std::result::Result<Vec<u8>, String> {
-        let mut resp = Fetch::Request(Request::new(url, Method::Get).map_err(|e| e.to_string())?)
+        let mut init = RequestInit::new();
+        init.redirect = RequestRedirect::Error;
+        let mut resp = Fetch::Request(Request::new_with_init(url, &init).map_err(|e| e.to_string())?)
             .send()
             .await
             .map_err(|e| e.to_string())?;
