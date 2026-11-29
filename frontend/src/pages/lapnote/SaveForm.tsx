@@ -3,6 +3,7 @@ import Button from "@/components/ui/Button";
 import { RangeSlider, SingleSlider } from "@/components/ui/RangeSlider";
 import { Modal } from "@/components/ui/Modal";
 import { useState } from "react";
+import { useHistoryOverlay } from "@/hooks/useHistoryState";
 
 const IconReset = () => (
   <svg
@@ -94,6 +95,7 @@ export const SaveForm = ({
     setIsModalOpen(false);
     handleReset();
   };
+  useHistoryOverlay("saveComplete", isModalOpen, () => setIsModalOpen(true), onCloseModal);
 
   return (
     <div className="flex flex-col gap-4">

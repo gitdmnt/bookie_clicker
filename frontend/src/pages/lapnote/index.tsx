@@ -6,10 +6,12 @@ import { useLapnoteTimer } from "@/hooks/useLapnoteTimer";
 import { SaveForm } from "./SaveForm";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState } from "react";
+import { useHistoryOverlay } from "@/hooks/useHistoryState";
 
 export const Lapnote = ({ book }: { book: Book | null }) => {
   const lapnoteTimer = useLapnoteTimer();
   const [isFormOpen, setIsFormOpen] = useState(false);
+  useHistoryOverlay("lapForm", isFormOpen, () => setIsFormOpen(true), () => setIsFormOpen(false));
 
   const handleLapWithClose = () => {
     lapnoteTimer.timerHandlers.handleLap();

@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import MenuBar from "@/components/MenuBar";
 import "./App.css";
@@ -12,9 +11,10 @@ import { AuthCallback } from "./pages/AuthCallback";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { usePersistedBook } from "@/hooks/usePersistedBook";
 import { ProtectedRoute } from "./components/ProtectedRoute";
+import { useHistoryPage } from "@/hooks/useHistoryState";
 
 const MainApp = () => {
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useHistoryPage();
   const [book, setBook] = usePersistedBook();
   const pages = [
     <Lapnote book={book} />,

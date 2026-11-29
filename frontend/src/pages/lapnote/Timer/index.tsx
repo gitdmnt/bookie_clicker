@@ -6,6 +6,7 @@ import { BookInfoModal } from "./BookInfoModal";
 import { formatTime } from "../utils";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState } from "react";
+import { useHistoryOverlay } from "@/hooks/useHistoryState";
 
 export const Timer = ({
   states,
@@ -26,6 +27,7 @@ export const Timer = ({
   isFormOpen: boolean;
 }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  useHistoryOverlay("bookInfo", isModalOpen, () => setIsModalOpen(true), () => setIsModalOpen(false));
   const lastLap = laps.length ? laps[laps.length - 1] : undefined;
 
   const msToTime = (elapsedMs: number): StopwatchTime => {

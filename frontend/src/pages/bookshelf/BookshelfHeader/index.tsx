@@ -1,6 +1,7 @@
 import { Icon } from "@/components/ui/Icon";
 import { useState } from "react";
 import BarcodeScanner from "./BarcodeScanner";
+import { useHistoryOverlay } from "@/hooks/useHistoryState";
 
 export const BookshelfHeader = ({
   totalBooks,
@@ -16,6 +17,7 @@ export const BookshelfHeader = ({
   onBarcodeScanned: (isbn: string) => void;
 }) => {
   const [isScannerOpen, setIsScannerOpen] = useState(false);
+  useHistoryOverlay("barcodeScanner", isScannerOpen, () => setIsScannerOpen(true), () => setIsScannerOpen(false));
 
   const handleScanSuccess = (isbn: string) => {
     setIsScannerOpen(false);

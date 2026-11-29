@@ -186,6 +186,10 @@ AuthContext.tsx から PKCE 関連関数を `utils/pkce.ts` へ抽出：
 - `base64UrlEncode`, `generateCodeVerifier`, `generateCodeChallenge`
 
 
+## ブラウザ履歴
+
+画面切替と本の情報、保存完了、バーコードスキャン、ラップノート入力の表示は、URL を変えずにブラウザ履歴へ記録する。戻ると重ね表示を先に閉じ、次に前の画面へ戻る。進むと画面や表示を復元する。閉じる操作でも該当する履歴を戻す。
+
 ## アイコンのライセンス
 
 UI のアイコンは Flaticon UIcons (`@flaticon/flaticon-uicons`、regular-rounded) を使用している。無料版は帰属表示が必要なため、公開時は Flaticon / UIcons の出典を明記すること。
