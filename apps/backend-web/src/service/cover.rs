@@ -26,6 +26,7 @@ pub(crate) fn allowed_url(url: &str) -> bool {
                     | "covers.openlibrary.org"
                     | "cover.openbd.jp"
                     | "books.google.com"
+                    | "isdn.jp"
             )
         )
 }

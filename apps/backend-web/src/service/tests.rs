@@ -1604,6 +1604,55 @@ fn cover_cache_success_and_failure_modes() {
 }
 
 #[test]
+fn cover_cache_isdn_allows_only_trusted_url() {
+    for (url, allowed) in [
+        ("https://isdn.jp/images/thumbs/2784702901978.png", true),
+        ("https://isdn.jp.attacker.example/image.png", false),
+        ("http://isdn.jp/image.png", false),
+    ] {
+        let repo = setup();
+        let principal = token_user("alice", &["read"]);
+        let svc = Service::new(&repo, &principal);
+        let book = Book {
+            isbn: ISDN,
+            title: "title".into(),
+            series_title: None,
+            authors: vec![],
+            publisher: "".into(),
+            year: 0,
+            page_count: 0,
+            image_url: url.into(),
+            created_at: None,
+        };
+        block_on(repo.upsert_books_master(&[book.clone()])).unwrap();
+        let image = valid_png(30, 40);
+        let mut script = Script::default();
+        script.bytes.insert(url.into(), Ok(image.clone()));
+        let http = MockHttp::scripted(script);
+        let store = MemStore::default();
+        block_on(svc.cache_cover(&http, &store, &book));
+        let saved = block_on(repo.find_master_book(ISDN))
+            .unwrap()
+            .unwrap()
+            .image_url;
+        let seen = &http.script.as_ref().unwrap().lock().unwrap().seen;
+        if allowed {
+            assert_eq!(seen, &[url]);
+            assert!(saved.starts_with(&format!("/covers/{ISDN}-")));
+            let objects = store.0.borrow();
+            let (mime, bytes) = objects.get(saved.trim_start_matches("/covers/")).unwrap();
+            assert_eq!(mime, "image/png");
+            assert_eq!(bytes, &image);
+            assert_eq!(objects.len(), 1);
+        } else {
+            assert!(seen.is_empty());
+            assert_eq!(saved, url);
+            assert!(store.0.borrow().is_empty());
+        }
+    }
+}
+
+#[test]
 fn cover_cache_rejects_untrusted_hosts() {
     let (_, _, seen) = cover_case(
         Err("403".into()),
