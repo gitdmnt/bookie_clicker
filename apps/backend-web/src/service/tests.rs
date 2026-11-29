@@ -1462,6 +1462,108 @@ fn scripted_book(http: &MockHttp) -> Vec<Book> {
 }
 
 #[test]
+fn master_bibliography_skips_external_search_only_when_complete() {
+    for missing in [None, Some("pages"), Some("year"), Some("cover")] {
+        let repo = setup();
+        let principal = token_user("alice", &["read"]);
+        let svc = Service::new(&repo, &principal);
+        let book = Book {
+            isbn: ISBN_A,
+            title: "master title".into(),
+            series_title: None,
+            authors: vec![],
+            publisher: String::new(),
+            year: if missing == Some("year") { 0 } else { 2000 },
+            page_count: if missing == Some("pages") { 0 } else { 100 },
+            image_url: if missing == Some("cover") {
+                ""
+            } else {
+                "/covers/existing.png"
+            }
+            .into(),
+            created_at: None,
+        };
+        block_on(repo.upsert_books_master(&[book])).unwrap();
+        let mut script = Script::default();
+        script.text.insert(
+            "api.openbd.jp".into(),
+            Ok(openbd_fixture("https://cover.openbd.jp/a.jpg", 200)),
+        );
+        let http = MockHttp::scripted(script);
+        let found = search(&svc, &http, Some(ISBN_A), None).unwrap();
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].title, "master title");
+        assert_eq!(
+            found[0].page_count,
+            if missing == Some("pages") { 200 } else { 100 }
+        );
+        assert_eq!(
+            found[0].year,
+            if missing == Some("year") { 2024 } else { 2000 }
+        );
+        assert_eq!(
+            found[0].image_url,
+            if missing == Some("cover") {
+                "https://cover.openbd.jp/a.jpg"
+            } else {
+                "/covers/existing.png"
+            }
+        );
+        let seen = &http.script.as_ref().unwrap().lock().unwrap().seen;
+        assert_eq!(seen.len(), usize::from(missing.is_some()), "{missing:?}");
+    }
+}
+
+#[test]
+fn complete_master_book_still_caches_external_cover() {
+    let repo = setup();
+    let principal = token_user("alice", &["read"]);
+    let svc = Service::new(&repo, &principal);
+    let book = Book {
+        isbn: ISBN_A,
+        title: "master title".into(),
+        series_title: None,
+        authors: vec![],
+        publisher: String::new(),
+        year: 2000,
+        page_count: 100,
+        image_url: "https://cover.openbd.jp/a.jpg".into(),
+        created_at: None,
+    };
+    block_on(repo.upsert_books_master(&[book])).unwrap();
+    let mut script = Script::default();
+    script
+        .bytes
+        .insert("hanmoto.com".into(), Ok(valid_png(30, 40)));
+    let http = MockHttp::scripted(script);
+    let found = search(&svc, &http, Some(ISBN_A), None).unwrap();
+    assert!(http
+        .script
+        .as_ref()
+        .unwrap()
+        .lock()
+        .unwrap()
+        .seen
+        .is_empty());
+    let store = MemStore::default();
+    block_on(svc.cache_cover(&http, &store, &found[0]));
+    assert!(block_on(repo.find_master_book(ISBN_A))
+        .unwrap()
+        .unwrap()
+        .image_url
+        .starts_with("/covers/"));
+    assert_eq!(store.0.borrow().len(), 1);
+    assert!(!http
+        .script
+        .as_ref()
+        .unwrap()
+        .lock()
+        .unwrap()
+        .seen
+        .is_empty());
+}
+
+#[test]
 fn openbd_complete_skips_other_sources() {
     let mut script = Script::default();
     script.text.insert(

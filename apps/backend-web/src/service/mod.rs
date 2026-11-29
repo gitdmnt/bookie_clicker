@@ -325,6 +325,9 @@ fn check_log(log: &ReadingLog) -> ServiceResult<()> {
     }
     Ok(())
 }
+fn has_complete_bibliography(book: &Book) -> bool {
+    !book.image_url.is_empty() && book.page_count > 0 && book.year > 0
+}
 
 impl<'a, E: SqlExec> Service<'a, E> {
     pub fn new(repo: &'a Repo<E>, principal: &'a Principal) -> Self {
@@ -374,6 +377,12 @@ impl<'a, E: SqlExec> Service<'a, E> {
             return Ok(found);
         };
         if is_isdn(isbn) && found.iter().any(|b| b.isbn == isbn) {
+            return Ok(found);
+        }
+        if found
+            .iter()
+            .any(|b| b.isbn == isbn && has_complete_bibliography(b))
+        {
             return Ok(found);
         }
         match self.lookup_external(http, isbn).await {
