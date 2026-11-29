@@ -5,7 +5,7 @@ use crate::models::{GoogleIdToken, User};
 use crate::session::{SessionManager, UserManager};
 use crate::utils::errors::unauthorized;
 
-fn is_admin(email: &str, admin_emails: Option<&str>) -> bool {
+pub(super) fn is_admin(email: &str, admin_emails: Option<&str>) -> bool {
     !email.is_empty()
         && admin_emails.is_some_and(|emails| {
             emails

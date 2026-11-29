@@ -1190,7 +1190,7 @@ fn search_merges_master_and_ndl_without_duplicates_and_survives_ndl_failure() {
     let stored = block_on(repo.find_master_book(ISBN_A)).unwrap().unwrap();
     assert_eq!(stored.title, "手で直したタイトル");
     assert_eq!(stored.publisher, "出版社名");
-    assert_eq!(stored.authors, vec!["太郎 山田".to_string()]);
+    assert_eq!(stored.authors, vec!["山田太郎".to_string()]);
     assert_eq!(stored.page_count, 203);
 
     // NDL の障害時も検索結果を返す。

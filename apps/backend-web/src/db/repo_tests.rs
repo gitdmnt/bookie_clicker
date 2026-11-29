@@ -79,6 +79,71 @@ fn count(repo: &Repo<SqliteExec>, table: &str) -> i64 {
 // ---------------- tests ----------------
 
 #[test]
+fn admin_list_patch_and_external_upsert() {
+    let repo = setup();
+    block_on(async {
+        repo.upsert_books_master(&[book(1), book(2)]).await.unwrap();
+        assert_eq!(
+            repo.admin_list_books("author", 1, 0).await.unwrap().len(),
+            1
+        );
+        assert_eq!(repo.admin_list_books("2", 10, 0).await.unwrap()[0].isbn, 2);
+        repo.admin_update_book(
+            1,
+            vec![
+                ("authors", "[\"fixed author\"]".into()),
+                ("series_title", "fixed series".into()),
+                ("year", 1999u32.into()),
+            ],
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            repo.admin_update_book(
+                1,
+                vec![
+                    ("title", "corrected".into()),
+                    ("page_count", 504u32.into()),
+                    ("image_url", "/covers/1-manual.png".into())
+                ]
+            )
+            .await
+            .unwrap(),
+            1
+        );
+        let mut incoming = book(1);
+        incoming.title = "external".into();
+        incoming.page_count = 5042;
+        incoming.image_url = "https://example.com/cover".into();
+        repo.upsert_books_master(&[incoming]).await.unwrap();
+        let result = repo.find_master_book(1).await.unwrap().unwrap();
+        assert_eq!(result.title, "corrected");
+        assert_eq!(result.page_count, 504);
+        assert_eq!(result.image_url, "/covers/1-manual.png");
+        assert_eq!(result.authors, vec!["fixed author"]);
+        assert_eq!(result.series_title.as_deref(), Some("fixed series"));
+        assert_eq!(result.year, 1999);
+        assert_eq!(
+            repo.replace_external_cover(1, "https://old.example/cover", "/covers/stale.png")
+                .await
+                .unwrap(),
+            0
+        );
+        assert_eq!(result.publisher, "pub");
+        assert_eq!(
+            repo.admin_update_book(1, vec![("image_url", "/covers/1-replaced.png".into())])
+                .await
+                .unwrap(),
+            1
+        );
+        assert_eq!(
+            repo.find_master_book(1).await.unwrap().unwrap().image_url,
+            "/covers/1-replaced.png"
+        );
+    });
+}
+
+#[test]
 fn every_executed_stmt_binds_all_placeholders() {
     // run_one が個数不一致をエラーにするので、全シナリオが通ること自体が検証になる
     let repo = setup();
@@ -432,7 +497,10 @@ fn book_with_null_year_is_listed_and_searched() {
         assert_eq!(books[0].year, 0);
         let lib = repo.list_library_books("alice", None, None).await.unwrap();
         assert_eq!(lib.len(), 1);
-        let found = repo.search_master_books(None, Some("title"), 10).await.unwrap();
+        let found = repo
+            .search_master_books(None, Some("title"), 10)
+            .await
+            .unwrap();
         assert_eq!(found.len(), 1);
         assert!(repo.find_master_book(1).await.unwrap().is_some());
     });

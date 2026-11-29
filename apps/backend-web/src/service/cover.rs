@@ -94,7 +94,7 @@ impl<E: SqlExec> Service<'_, E> {
             }
             let _ = self
                 .repo
-                .replace_external_cover(book.isbn, &cover_url(&key))
+                .replace_external_cover(book.isbn, &book.image_url, &cover_url(&key))
                 .await;
             break;
         }

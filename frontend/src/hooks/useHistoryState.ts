@@ -5,7 +5,7 @@ type AppHistory = { page: number; overlays: string[] };
 
 function readHistory(): AppHistory | undefined {
   const value = window.history.state?.bookie;
-  return value && Number.isInteger(value.page) && value.page >= 0 && value.page <= 4 && Array.isArray(value.overlays)
+  return value && Number.isInteger(value.page) && value.page >= 0 && value.page <= 5 && Array.isArray(value.overlays)
     ? value : undefined;
 }
 

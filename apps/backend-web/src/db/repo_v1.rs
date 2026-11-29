@@ -94,6 +94,64 @@ fn page_params(page: Option<(u32, u32)>) -> Vec<super::exec::Param> {
 }
 
 impl<E: SqlExec> Repo<E> {
+    pub async fn admin_list_books(
+        &self,
+        q: &str,
+        limit: u32,
+        offset: u32,
+    ) -> Result<Vec<Book>, DbError> {
+        let pat = like_pattern(q);
+        let rows = self.exec.query(Stmt::new(
+            "SELECT * FROM books_master WHERE title LIKE ? ESCAPE '\\' OR authors LIKE ? ESCAPE '\\' OR CAST(isbn AS TEXT) LIKE ? ESCAPE '\\' ORDER BY title, isbn LIMIT ? OFFSET ?",
+            p![&pat, &pat, &pat, limit, offset],
+        )).await?;
+        Ok(rows.iter().filter_map(super::repo::parse_book).collect())
+    }
+
+    pub async fn admin_update_book(
+        &self,
+        isbn: u64,
+        fields: Vec<(&'static str, super::exec::Param)>,
+    ) -> Result<u64, DbError> {
+        if fields.iter().any(|(name, _)| {
+            !matches!(
+                *name,
+                "title"
+                    | "series_title"
+                    | "authors"
+                    | "publisher"
+                    | "year"
+                    | "page_count"
+                    | "image_url"
+            )
+        }) {
+            return Err(DbError::Query("Invalid book field".into()));
+        }
+        if fields.is_empty() {
+            return Ok(u64::from(self.find_master_book(isbn).await?.is_some()));
+        }
+        let sql = format!(
+            "UPDATE books_master SET {} WHERE isbn = ?",
+            fields
+                .iter()
+                .map(|(name, _)| format!("{} = ?", name))
+                .collect::<Vec<_>>()
+                .join(", ")
+        );
+        let mut params = fields
+            .into_iter()
+            .map(|(_, value)| value)
+            .collect::<Vec<_>>();
+        params.extend(p![isbn]);
+        Ok(self
+            .exec
+            .batch(vec![Stmt::new(sql, params)])
+            .await?
+            .first()
+            .copied()
+            .unwrap_or(0))
+    }
+
     /// 共有の書誌マスタから 1 冊引く (ユーザーデータではない)。
     pub async fn find_master_book(&self, isbn: u64) -> Result<Option<Book>, DbError> {
         let rows = self
@@ -194,10 +252,15 @@ impl<E: SqlExec> Repo<E> {
         Ok(changes.first().copied().unwrap_or(0))
     }
 
-    pub async fn replace_external_cover(&self, isbn: u64, url: &str) -> Result<u64, DbError> {
+    pub async fn replace_external_cover(
+        &self,
+        isbn: u64,
+        previous_url: &str,
+        url: &str,
+    ) -> Result<u64, DbError> {
         let changes = self.exec.batch(vec![Stmt::new(
-            "UPDATE books_master SET image_url = ? WHERE isbn = ? AND COALESCE(image_url, '') NOT LIKE '/covers/%'",
-            p![url, isbn],
+            "UPDATE books_master SET image_url = ? WHERE isbn = ? AND COALESCE(image_url, '') = ? AND COALESCE(image_url, '') NOT LIKE '/covers/%'",
+            p![url, isbn, previous_url],
         )]).await?;
         Ok(changes.first().copied().unwrap_or(0))
     }

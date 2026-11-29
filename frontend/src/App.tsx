@@ -12,10 +12,13 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import { usePersistedBook } from "@/hooks/usePersistedBook";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { useHistoryPage } from "@/hooks/useHistoryState";
+import { useAuth } from "@/contexts/AuthContext";
+import { AdminBooks } from "@/pages/admin";
 
-const MainApp = () => {
+export const MainApp = () => {
   const [page, setPage] = useHistoryPage();
   const [book, setBook] = usePersistedBook();
+  const { user } = useAuth();
   const pages = [
     <Lapnote book={book} />,
     <Bookshelf book={book} setBook={setBook} setPage={setPage} />,
@@ -26,9 +29,13 @@ const MainApp = () => {
     <Settings />,
   ];
   const icons = ["fi-rr-edit", "fi-rr-books", "fi-rr-journal-alt", "fi-rr-chart-histogram", "fi-rr-settings"];
+  if (user?.isAdmin) {
+    pages.push(<AdminBooks onSaved={(updated) => setBook((current) => current?.isbn === updated.isbn ? { ...current, ...updated, createdAt: current.createdAt } : current)} />);
+    icons.push("fi-rr-settings-sliders");
+  }
   return (
     <div className="min-h-screen bg-gradient-to-br from-nb-pink-50 via-white to-nb-yellow/20 flex flex-col md:pl-20">
-      {pages[page]}
+      {pages[page] ?? pages[1]}
       <div className="h-20 md:hidden"></div>
       <MenuBar page={page} setPage={setPage} icons={icons} />
     </div>

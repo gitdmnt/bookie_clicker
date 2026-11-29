@@ -50,7 +50,7 @@ fn merge_book(target: &mut Book, source: Book) {
 }
 use crate::principal::Principal;
 
-pub use cover_upload::{is_valid_cover_key, CoverStore, MAX_COVER_BYTES};
+pub use cover_upload::{cover_url, is_valid_cover_key, sniff_image, CoverStore, MAX_COVER_BYTES};
 pub use export::{Export, ExportFormat};
 pub use stats::Stats;
 

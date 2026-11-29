@@ -179,3 +179,9 @@ cp frontend/.env.example frontend/.env.local                        # VITE_GOOGL
 cd apps/backend-web && wrangler dev --local --port 8787
 cd frontend && bun run dev     # http://localhost:1430。/api は vite が 8787 へ中継する
 ```
+
+### 書誌情報の管理
+
+管理者のメールアドレスをカンマ区切りにして、`apps/backend-web` で `wrangler secret put ADMIN_EMAILS` を実行して登録する。未設定の場合は管理者はいない。
+管理者としてログインするとナビゲーションに書誌情報管理が表示される。本を検索して選び、書誌情報や表紙を修正して保存する。
+空にした項目は、後の外部取得で補完される場合がある。

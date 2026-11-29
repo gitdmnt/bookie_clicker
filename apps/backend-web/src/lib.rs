@@ -26,6 +26,9 @@ async fn main(req: Request, env: Env, ctx: Context) -> Result<Response> {
         .post_async("/api/auth/google/callback", handlers::auth::google_callback)
         .get_async("/api/auth/me", handlers::auth::get_current_user)
         .post_async("/api/auth/logout", handlers::auth::logout)
+        .get_async("/api/admin/books", handlers::admin::list)
+        .patch_async("/api/admin/books/:isbn", handlers::admin::patch)
+        .put_async("/api/admin/books/:isbn/cover", handlers::admin::cover)
         //
         // Book operations
         .post_async("/api/books", |req, route| {
