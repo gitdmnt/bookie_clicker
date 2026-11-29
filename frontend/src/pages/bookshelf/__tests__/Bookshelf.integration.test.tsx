@@ -73,6 +73,21 @@ describe("Bookshelf 結合テスト", () => {
     });
   });
 
+  it("カードと読むボタンは対象の本を選んでラップノートを開く", async () => {
+    const { container } = render(<Bookshelf book={book1} setBook={setBook} setPage={setPage} />);
+    await screen.findByAltText(book2.title);
+    fireEvent.click(screen.getByRole("button", { name: `${book2.title}の記録` }));
+    expect(setBook).toHaveBeenCalledWith(book2);
+    expect(setPage).toHaveBeenCalledWith(0);
+    setBook.mockClear();
+    setPage.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: `${book2.title}を読む` }));
+    expect(setBook).toHaveBeenCalledWith(book2);
+    expect(setPage).toHaveBeenCalledTimes(1);
+    expect(setPage).toHaveBeenCalledWith(0);
+    expect(container.querySelector("button button")).toBeNull();
+  });
+
   const registerManually = async (term: string) => {
     const manualId = 1_234_567_890_123_456;
     mockAddBook.mockResolvedValue(
@@ -130,7 +145,7 @@ describe("Bookshelf 結合テスト", () => {
     fireEvent.change(screen.getByRole("searchbox"), {
       target: { value: result.title },
     });
-    fireEvent.click(await screen.findByAltText(result.title));
+    fireEvent.click(await screen.findByRole("button", { name: `${result.title}を追加` }));
     await waitFor(() => expect(mockAddBook).toHaveBeenCalledWith(result));
     await screen.findByText(result.title);
     expect(screen.getByRole("button", { name: "読む" })).toBeTruthy();
@@ -152,7 +167,7 @@ describe("Bookshelf 結合テスト", () => {
     render(<Selection />);
     await screen.findByAltText(book1.title);
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: result.title } });
-    fireEvent.click(await screen.findByAltText(result.title));
+    fireEvent.click(await screen.findByRole("button", { name: `${result.title}を追加` }));
     await waitFor(() => expect(mockSelectBooks).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(screen.getByRole("button", { name: "読む" })).toBeTruthy());
     expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("");
@@ -170,14 +185,14 @@ describe("Bookshelf 結合テスト", () => {
       fireEvent.change(screen.getByRole("searchbox"), {
         target: { value: result.title },
       });
-      fireEvent.click(await screen.findByAltText(result.title));
+      fireEvent.click(await screen.findByRole("button", { name: `${result.title}を追加` }));
       expect((await screen.findByRole("alert")).textContent).toBe(
         "本の追加中にエラーが発生しました",
       );
       expect(screen.getByAltText(result.title)).toBeTruthy();
       mockAddBook.mockResolvedValueOnce(result);
       mockSelectBooks.mockResolvedValueOnce([book1, book2, result]);
-      fireEvent.click(screen.getByAltText(result.title));
+      fireEvent.click(screen.getByRole("button", { name: `${result.title}を追加` }));
       await waitFor(() => expect(mockAddBook).toHaveBeenCalledTimes(2));
       await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
     } finally {
