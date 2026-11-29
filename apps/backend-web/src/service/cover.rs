@@ -1,33 +1,83 @@
-//! 書誌登録時に表紙 URL を確定する。
-//!
-//! NDL のサムネイルは、サムネイル未登録の本だと 404 になる。404 のときだけ openBD の表紙を探し、
-//! どちらも無ければ `image_url` を空にする (画面側はタイトルの頭文字を出す)。
-//! 404 以外の失敗 (403 や通信エラー) は表紙の有無を判定できないので NDL の URL のまま残す。
-
-use bookie_core::domain::Book;
+use super::{
+    amazon,
+    cover_upload::{cover_url, sniff_image, CoverStore, MAX_COVER_BYTES},
+    Service,
+};
+use crate::api_token::Scope;
+use crate::db::exec::SqlExec;
+use bookie_core::domain::{is_isdn, is_manual_id, Book};
 use bookie_core::ports::HttpClient;
+use sha2::{Digest, Sha256};
 
-pub async fn resolve_covers<H: HttpClient>(http: &H, books: &mut [Book]) {
-    for b in books.iter_mut() {
-        if b.isbn == 0 || !b.image_url.contains("ndlsearch.ndl.go.jp/thumbnail/") {
-            continue;
-        }
-        let missing = match http.get_text(&b.image_url).await {
-            Ok(_) => false,
-            Err(e) => e.ends_with(": 404"),
-        };
-        if missing {
-            b.image_url = openbd_cover(http, b.isbn).await.unwrap_or_default();
-        }
+fn candidates(book: &Book) -> Vec<String> {
+    if is_manual_id(book.isbn) || book.image_url.starts_with("/covers/") {
+        return vec![];
     }
+    if is_isdn(book.isbn) {
+        return if book.image_url.is_empty() {
+            vec![]
+        } else {
+            vec![book.image_url.clone()]
+        };
+    }
+    let mut urls = vec![format!("https://www.hanmoto.com/bd/img/{}.jpg", book.isbn)];
+    if let Some(isbn10) = amazon::isbn10(book.isbn) {
+        urls.push(format!(
+            "https://m.media-amazon.com/images/P/{isbn10}.09.LZZZZZZZ.jpg"
+        ));
+    }
+    urls.push(format!(
+        "https://covers.openlibrary.org/b/isbn/{}-L.jpg?default=false",
+        book.isbn
+    ));
+    if !book.image_url.is_empty() && !book.image_url.contains("ndlsearch.ndl.go.jp/thumbnail/") {
+        urls.push(book.image_url.clone());
+    }
+    urls.push(format!(
+        "https://books.google.com/books/content?vid=ISBN{}&printsec=frontcover&img=1&zoom=1",
+        book.isbn
+    ));
+    urls
 }
 
-async fn openbd_cover<H: HttpClient>(http: &H, isbn: u64) -> Option<String> {
-    let text = http
-        .get_text(&format!("https://api.openbd.jp/v1/get?isbn={isbn}"))
-        .await
-        .ok()?;
-    let v: serde_json::Value = serde_json::from_str(&text).ok()?;
-    let cover = v.get(0)?.get("summary")?.get("cover")?.as_str()?;
-    (!cover.is_empty()).then(|| cover.to_string())
+impl<E: SqlExec> Service<'_, E> {
+    pub async fn cache_cover<H: HttpClient, S: CoverStore>(
+        &self,
+        http: &H,
+        store: &S,
+        book: &Book,
+    ) {
+        if self.require(Scope::Read).is_err() {
+            return;
+        }
+        if self
+            .repo
+            .get_library_book(self.uid(), book.isbn)
+            .await
+            .ok()
+            .flatten()
+            .is_none()
+        {
+            return;
+        }
+        for url in candidates(book) {
+            let bytes = match http.get_bytes(&url).await {
+                Ok(bytes) if bytes.len() >= 1024 && bytes.len() <= MAX_COVER_BYTES => bytes,
+                _ => continue,
+            };
+            let Some((mime, ext)) = sniff_image(&bytes) else {
+                continue;
+            };
+            let hash = format!("{:x}", Sha256::digest(&bytes));
+            let key = format!("{}-{}.{}", book.isbn, hash, ext);
+            if store.put(&key, mime, bytes).await.is_err() {
+                continue;
+            }
+            let _ = self
+                .repo
+                .replace_external_cover(self.uid(), book.isbn, &book.image_url, &cover_url(&key))
+                .await;
+            break;
+        }
+    }
 }

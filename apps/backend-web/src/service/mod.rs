@@ -3,10 +3,10 @@
 //! `Service` は認証済みの `Principal` と `Repo` を束ねる。メソッドは冒頭でスコープを確認し、
 //! SQL には必ず `principal.user_id()` を渡す。ハンドラ側で user_id を扱う必要は無い。
 
+mod amazon;
 mod cover;
 mod cover_upload;
 mod export;
-#[cfg(test)]
 mod openbd;
 mod stats;
 #[cfg(test)]
@@ -23,6 +23,30 @@ use crate::api_token::{generate_token, ApiToken, Scope, Scopes};
 use crate::db::exec::SqlExec;
 use crate::db::repo::Repo;
 use crate::db::repo_v1::LibraryBook;
+
+fn merge_book(target: &mut Book, source: Book) {
+    if target.title.is_empty() {
+        target.title = source.title;
+    }
+    if target.series_title.as_deref().unwrap_or("").is_empty() {
+        target.series_title = source.series_title;
+    }
+    if target.authors.is_empty() {
+        target.authors = source.authors;
+    }
+    if target.publisher.is_empty() {
+        target.publisher = source.publisher;
+    }
+    if target.year == 0 {
+        target.year = source.year;
+    }
+    if target.page_count == 0 {
+        target.page_count = source.page_count;
+    }
+    if target.image_url.is_empty() {
+        target.image_url = source.image_url;
+    }
+}
 use crate::principal::Principal;
 
 pub use cover_upload::{is_valid_cover_key, CoverStore, MAX_COVER_BYTES};
@@ -332,9 +356,7 @@ impl<'a, E: SqlExec> Service<'a, E> {
 
     // ---------------- books ----------------
 
-    /// 書誌を検索する。先に自前の書誌マスタ (ISBN 一致、`q` の部分一致) を引き、
-    /// ISBN があれば NDL の結果を ISBN で重複排除して後ろに足す。NDL の結果は共有の
-    /// 書誌マスタにも保存する (所持にはならない)。NDL が失敗しても自前の結果は返す。
+    /// 検索条件から書誌を返す。
     pub async fn search_books<H: HttpClient>(
         &self,
         http: &H,
@@ -361,11 +383,10 @@ impl<'a, E: SqlExec> Service<'a, E> {
                     b.created_at.get_or_insert_with(|| now.clone());
                 }
                 self.repo.upsert_books_master(&books).await?;
-                for b in books {
-                    if !found.iter().any(|f| f.isbn == b.isbn) {
-                        found.push(b);
-                    }
-                }
+                found = self
+                    .repo
+                    .search_master_books(isbn.into(), q, SEARCH_LIMIT)
+                    .await?;
             }
             Err(e) if found.is_empty() => return Err(e),
             Err(_) => {}
@@ -373,7 +394,7 @@ impl<'a, E: SqlExec> Service<'a, E> {
         Ok(found)
     }
 
-    /// ISDN は isdn.jp、それ以外の ISBN は NDL で引く。isdn.jp の失敗は「見つからない」として空を返す。
+    /// 本の識別子から外部書誌を返す。
     async fn lookup_external<H: HttpClient>(
         &self,
         http: &H,
@@ -382,15 +403,49 @@ impl<'a, E: SqlExec> Service<'a, E> {
         if is_isdn(isbn) {
             return Ok(fetch_book_by_isdn(isbn, http).await.into_iter().collect());
         }
-        self.lookup_ndl(http, isbn).await
-    }
-
-    async fn lookup_ndl<H: HttpClient>(&self, http: &H, isbn: u64) -> ServiceResult<Vec<Book>> {
-        let mut books = search_book_by_isbn(&isbn.to_string(), http)
+        let mut result = http
+            .get_text(&format!("https://api.openbd.jp/v1/get?isbn={isbn}"))
             .await
-            .map_err(|e| ServiceError::Upstream(format!("NDL search failed: {}", e)))?;
-        cover::resolve_covers(http, &mut books).await;
-        Ok(books)
+            .ok()
+            .and_then(|text| openbd::parse(isbn, &text));
+        let needs_more = result.as_ref().map_or(true, |b| {
+            b.series_title.is_none()
+                || b.authors.is_empty()
+                || b.publisher.is_empty()
+                || b.year == 0
+                || b.page_count == 0
+                || b.image_url.is_empty()
+        });
+        if needs_more {
+            if let Ok(books) = search_book_by_isbn(&isbn.to_string(), http).await {
+                for mut b in books.into_iter().filter(|b| b.isbn == isbn) {
+                    b.image_url.clear();
+                    if let Some(current) = result.as_mut() {
+                        merge_book(current, b);
+                    } else {
+                        result = Some(b);
+                    }
+                }
+            }
+        }
+        if result
+            .as_ref()
+            .map_or(true, |b| b.page_count == 0 || b.image_url.is_empty())
+        {
+            if let Some(asin) = amazon::isbn10(isbn) {
+                if let Some(b) = http
+                    .get_text(&format!("https://www.amazon.co.jp/dp/{asin}"))
+                    .await
+                    .ok()
+                    .and_then(|html| amazon::parse(isbn, &html))
+                {
+                    if let Some(current) = result.as_mut() {
+                        merge_book(current, b);
+                    }
+                }
+            }
+        }
+        Ok(result.into_iter().collect())
     }
 
     /// 本棚に本を追加する。

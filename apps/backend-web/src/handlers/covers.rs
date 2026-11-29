@@ -10,7 +10,7 @@ use crate::principal::Accept;
 use crate::service::{is_valid_cover_key, CoverStore, Service, ServiceError};
 use crate::tri;
 
-struct R2Store(Bucket);
+pub(super) struct R2Store(pub Bucket);
 
 #[async_trait(?Send)]
 impl CoverStore for R2Store {

@@ -501,7 +501,7 @@ fn add_book_resolves_metadata_master_first_then_ndl() {
     .unwrap();
     assert_eq!(added.isbn, ISBN_A);
     assert_eq!(added.title, "NDL タイトル");
-    assert_eq!(http.calls(), 1);
+    assert_eq!(http.calls(), 3);
 
     // 2 人目は書誌マスタから補うので NDL を呼ばない
     let added = block_on(Service::new(&repo, &bob).add_book(
@@ -510,7 +510,7 @@ fn add_book_resolves_metadata_master_first_then_ndl() {
     ))
     .unwrap();
     assert_eq!(added.title, "NDL タイトル");
-    assert_eq!(http.calls(), 1);
+    assert_eq!(http.calls(), 3);
 
     // 同じ本の再追加は 409
     let again = block_on(Service::new(&repo, &alice).add_book(&http, new_book(ISBN_A, "x")));
@@ -578,8 +578,8 @@ fn add_book_errors() {
         serde_json::from_value(json!({"isbn": ISBN_B})).unwrap(),
     ))
     .unwrap_err();
-    assert!(matches!(err, ServiceError::Upstream(_)));
-    assert_eq!(err.status(), 502);
+    assert!(matches!(err, ServiceError::NotFound(_)));
+    assert_eq!(err.status(), 404);
     // ISBN の検証は JSON を読む段階で行う
     assert!(serde_json::from_value::<NewBook>(json!({"isbn": "123"})).is_err());
     assert!(serde_json::from_value::<NewBook>(json!({"isbn": 9784003101019u64})).is_err());
@@ -1146,17 +1146,17 @@ fn search_merges_master_and_ndl_without_duplicates_and_survives_ndl_failure() {
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].title, "手で直したタイトル");
     // 空の項目だけ NDL の値で補われる
-    assert_eq!(found[0].publisher, "");
+    assert_eq!(found[0].publisher, "出版社名");
     let stored = block_on(repo.find_master_book(ISBN_A)).unwrap().unwrap();
     assert_eq!(stored.title, "手で直したタイトル");
     assert_eq!(stored.publisher, "出版社名");
     assert_eq!(stored.authors, vec!["太郎 山田".to_string()]);
     assert_eq!(stored.page_count, 203);
 
-    // NDL が落ちていても自前の結果は返る。何も無ければエラー
+    // NDL の障害時も検索結果を返す。
     let down = MockHttp::failing();
     assert_eq!(search(&svc, &down, Some(ISBN_A), None).unwrap().len(), 1);
-    assert!(search(&svc, &down, Some(ISBN_B), None).is_err());
+    assert!(search(&svc, &down, Some(ISBN_B), None).unwrap().is_empty());
 }
 
 // ---------------- cover upload ----------------

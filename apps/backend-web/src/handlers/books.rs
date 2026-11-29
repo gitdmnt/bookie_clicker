@@ -111,11 +111,27 @@ pub async fn delete_books(req: Request, ctx: RouteContext<()>) -> Result<Respons
 }
 
 /// POST /api/books/search - 自前の書誌マスタと NDL で書籍検索 (`{isbn}` と `{q}` のどちらでも可)
-pub async fn search_books(mut req: Request, ctx: RouteContext<()>) -> Result<Response> {
+pub async fn search_books(
+    mut req: Request,
+    ctx: RouteContext<()>,
+    event: &Context,
+) -> Result<Response> {
     let (repo, principal) = tri!(authed(&req, &ctx, Accept::Any).await);
     let args: SearchBooksArgs = tri!(read_json(&mut req).await);
-    let svc = Service::new(&repo, &principal);
-    reply(svc.search_books(&WorkerHttpClient, args).await, 200)
+    let result = Service::new(&repo, &principal)
+        .search_books(&WorkerHttpClient, args)
+        .await;
+    if let (Ok(books), Ok(bucket)) = (&result, ctx.env.bucket("COVERS")) {
+        let books = books.clone();
+        event.wait_until(async move {
+            let svc = Service::new(&repo, &principal);
+            let store = super::covers::R2Store(bucket);
+            for book in books {
+                svc.cache_cover(&WorkerHttpClient, &store, &book).await;
+            }
+        });
+    }
+    reply(result, 200)
 }
 
 // ============================================================
@@ -137,18 +153,56 @@ impl HttpClient for WorkerHttpClient {
     async fn get_text(&self, url: &str) -> Result<String, String> {
         let mut init = RequestInit::new();
         init.method = Method::Get;
+        if url.starts_with("https://www.amazon.co.jp/") {
+            init.headers.set("User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36").map_err(|e| e.to_string())?;
+            init.headers
+                .set("Accept-Language", "ja")
+                .map_err(|e| e.to_string())?;
+        }
 
         let req = Request::new_with_init(url, &init).map_err(|e| e.to_string())?;
-        let mut resp = Fetch::Request(req)
-            .send()
-            .await
-            .map_err(|e| e.to_string())?;
+        let mut resp = if url.contains("ndlsearch.ndl.go.jp/api/") {
+            use futures::future::{select, Either};
+            let request = Fetch::Request(req);
+            let fetch = Box::pin(request.send());
+            let timeout = Box::pin(Delay::from(std::time::Duration::from_secs(3)));
+            let response = match select(fetch, timeout).await {
+                Either::Left((response, _)) => response.map_err(|e| e.to_string())?,
+                Either::Right(_) => return Err("NDL request timed out".to_string()),
+            };
+            response
+        } else {
+            Fetch::Request(req)
+                .send()
+                .await
+                .map_err(|e| e.to_string())?
+        };
 
         if !(200..300).contains(&resp.status_code()) {
             return Err(format!("HTTP request failed: {}", resp.status_code()));
         }
 
         resp.text().await.map_err(|e| e.to_string())
+    }
+    async fn get_bytes(&self, url: &str) -> std::result::Result<Vec<u8>, String> {
+        let mut resp = Fetch::Request(Request::new(url, Method::Get).map_err(|e| e.to_string())?)
+            .send()
+            .await
+            .map_err(|e| e.to_string())?;
+        if !(200..300).contains(&resp.status_code()) {
+            return Err(format!("HTTP {}", resp.status_code()));
+        }
+        if resp
+            .headers()
+            .get("content-length")
+            .ok()
+            .flatten()
+            .and_then(|s| s.parse::<usize>().ok())
+            .is_some_and(|n| n > crate::service::MAX_COVER_BYTES)
+        {
+            return Err("image too large".into());
+        }
+        resp.bytes().await.map_err(|e| e.to_string())
     }
 }
 

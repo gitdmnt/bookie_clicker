@@ -9,12 +9,18 @@ mod tests;
 #[async_trait(?Send)]
 pub trait HttpClient {
     async fn get_text(&self, url: &str) -> Result<String, String>;
+    async fn get_bytes(&self, _url: &str) -> Result<Vec<u8>, String> {
+        Err("unsupported".to_string())
+    }
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 #[async_trait]
 pub trait HttpClient: Send + Sync {
     async fn get_text(&self, url: &str) -> Result<String, String>;
+    async fn get_bytes(&self, _url: &str) -> Result<Vec<u8>, String> {
+        Err("unsupported".to_string())
+    }
 }
 
 // Clock trait - Wasm compatible (no Send requirement)

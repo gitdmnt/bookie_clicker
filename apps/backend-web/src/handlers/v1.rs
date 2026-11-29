@@ -47,11 +47,27 @@ pub async fn add_book(mut req: Request, ctx: RouteContext<()>) -> Result<Respons
 }
 
 /// GET /api/v1/books/search?isbn=&q=
-pub async fn search_books(req: Request, ctx: RouteContext<()>) -> Result<Response> {
+pub async fn search_books(
+    req: Request,
+    ctx: RouteContext<()>,
+    event: &worker::Context,
+) -> Result<Response> {
     let (repo, principal) = tri!(authed(&req, &ctx, Accept::Any).await);
     let args: SearchBooksArgs = tri!(read_query(&req));
-    let svc = Service::new(&repo, &principal);
-    reply(svc.search_books(&WorkerHttpClient, args).await, 200)
+    let result = Service::new(&repo, &principal)
+        .search_books(&WorkerHttpClient, args)
+        .await;
+    if let (Ok(books), Ok(bucket)) = (&result, ctx.env.bucket("COVERS")) {
+        let books = books.clone();
+        event.wait_until(async move {
+            let svc = Service::new(&repo, &principal);
+            let store = super::covers::R2Store(bucket);
+            for book in books {
+                svc.cache_cover(&WorkerHttpClient, &store, &book).await;
+            }
+        });
+    }
+    reply(result, 200)
 }
 
 /// GET /api/v1/reading-logs?isbn=&limit=&offset=

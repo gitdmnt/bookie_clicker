@@ -12,7 +12,7 @@ mod utils;
 use worker::*;
 
 #[event(fetch)]
-async fn main(req: Request, env: Env, _ctx: Context) -> Result<Response> {
+async fn main(req: Request, env: Env, ctx: Context) -> Result<Response> {
     console_error_panic_hook::set_once();
 
     let router = Router::new();
@@ -37,7 +37,9 @@ async fn main(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         .get_async("/covers/:key", handlers::covers::get_cover)
         //
         // Book search
-        .post_async("/api/books/search", handlers::books::search_books)
+        .post_async("/api/books/search", |req, route| {
+            handlers::books::search_books(req, route, &ctx)
+        })
         //
         // ReadingLog operations
         .post_async("/api/reading-logs", handlers::reading_logs::add_reading_log)
@@ -87,7 +89,9 @@ async fn main(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         .get_async("/api/v1/me", handlers::v1::me)
         .get_async("/api/v1/books", handlers::v1::list_books)
         .post_async("/api/v1/books", handlers::v1::add_book)
-        .get_async("/api/v1/books/search", handlers::v1::search_books)
+        .get_async("/api/v1/books/search", |req, route| {
+            handlers::v1::search_books(req, route, &ctx)
+        })
         .get_async("/api/v1/reading-logs", handlers::v1::list_reading_logs)
         .post_async("/api/v1/reading-logs", handlers::v1::create_reading_log)
         .get_async("/api/v1/reading-logs/:id", handlers::v1::get_reading_log)

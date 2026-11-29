@@ -20,6 +20,7 @@ base64 = "0.21"
 getrandom = { version = "0.3.4", features = ["wasm_js"] }
 async-trait = "0.1"
 sha2 = "0.10"
+futures = "0.3"
 
 [profile.release]
 opt-level = "z"   # Optimize for size
@@ -28,4 +29,3 @@ codegen-units = 1 # Reduce number of codegen units to increase optimizations
 
 [dev-dependencies]
 rusqlite = { version = "0.37", features = ["bundled"] }
-futures = "0.3"
