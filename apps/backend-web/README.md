@@ -40,7 +40,7 @@ wrangler d1 execute bookie --file=./src/db/schema.sql
 
 ```bash
 # frontend/dist を先にビルドしてから起動 (http://localhost:1430 でフロントと API が同時に動く)
-(cd ../../frontend && npm install && npm run build)
+(cd ../../frontend && bun install --frozen-lockfile && bun run build)
 cp .dev.vars.example .dev.vars   # 初回のみ。GOOGLE_CLIENT_SECRET を記入
 wrangler dev --local
 ```

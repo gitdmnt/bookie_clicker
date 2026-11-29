@@ -1,7 +1,7 @@
 .PHONY: frontend dev deploy test
 
 frontend:
-	cd frontend && npm install && npm run build
+	cd frontend && bun install --frozen-lockfile && bun run build
 
 # 1 プロセスでフロントと API を http://localhost:1430 に起動
 dev: frontend
@@ -12,4 +12,4 @@ deploy: frontend
 
 test:
 	cargo test --manifest-path apps/backend-web/Cargo.toml
-	cd frontend && npx vitest run
+	cd frontend && bun run test --run

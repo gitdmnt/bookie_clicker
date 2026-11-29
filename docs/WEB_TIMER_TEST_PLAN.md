@@ -122,7 +122,7 @@ apps/backend-web/src/
 ### フロントエンド
 
 ```bash
-cd frontend && npx vitest run
+cd frontend && bun run test --run
 ```
 
 ### バックエンド

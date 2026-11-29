@@ -85,7 +85,7 @@ Worker ランタイムに依存するハンドラ関数や DB アダプターの
 
 ```bash
 cd apps/backend-web
-npx wrangler dev --local
+bunx wrangler dev --local
 ```
 
 その後、`curl` やフロントエンドの開発サーバーからHTTPリクエストを送信して検証：

@@ -5,7 +5,7 @@ compatibility_date = "2025-01-01"
 [build]
 command = "cargo install worker-build@^0.7 && worker-build --release"
 
-# frontend/dist を配信する (事前に `npm run build` が必要)。
+# frontend/dist を配信する (事前に `bun run build` が必要)。
 # /api と /health は常に Worker が処理し、それ以外は静的ファイル、
 # 該当なしは index.html (SPA フォールバック) を返す。
 [assets]

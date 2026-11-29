@@ -177,5 +177,5 @@ cp frontend/.env.example frontend/.env.local                        # VITE_GOOGL
 
 ```bash
 cd apps/backend-web && wrangler dev --local --port 8787
-cd frontend && npm run dev     # http://localhost:1430。/api は vite が 8787 へ中継する
+cd frontend && bun run dev     # http://localhost:1430。/api は vite が 8787 へ中継する
 ```
