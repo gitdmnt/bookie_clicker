@@ -49,6 +49,7 @@ interface User {
   pictureUrl?: string;
   createdAt: string;
   lastLoginAt: string;
+  isAdmin: boolean;
 }
 
 interface AuthContextType {

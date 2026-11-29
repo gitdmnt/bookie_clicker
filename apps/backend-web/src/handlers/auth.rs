@@ -5,6 +5,29 @@ use crate::models::{GoogleIdToken, User};
 use crate::session::{SessionManager, UserManager};
 use crate::utils::errors::unauthorized;
 
+fn is_admin(email: &str, admin_emails: Option<&str>) -> bool {
+    !email.is_empty()
+        && admin_emails.is_some_and(|emails| {
+            emails
+                .split(',')
+                .any(|entry| !entry.trim().is_empty() && entry.trim().eq_ignore_ascii_case(email))
+        })
+}
+
+#[derive(Serialize)]
+struct CurrentUser {
+    #[serde(flatten)]
+    user: User,
+    #[serde(rename = "isAdmin")]
+    is_admin: bool,
+}
+
+fn current_user(user: User, ctx: &RouteContext<()>) -> CurrentUser {
+    let emails = ctx.env.secret("ADMIN_EMAILS").ok().map(|v| v.to_string());
+    let is_admin = is_admin(&user.email, emails.as_deref());
+    CurrentUser { user, is_admin }
+}
+
 /// Google OAuth コールバック処理
 pub async fn google_callback(mut req: Request, ctx: RouteContext<()>) -> Result<Response> {
     #[derive(Deserialize)]
@@ -42,12 +65,12 @@ pub async fn google_callback(mut req: Request, ctx: RouteContext<()>) -> Result<
     // SameSite/Partitioned制限により動作しないため、Bearer Token方式を採用
     #[derive(Serialize)]
     struct LoginResponse {
-        user: User,
+        user: CurrentUser,
         session_token: String,
     }
 
     let response = Response::from_json(&LoginResponse {
-        user,
+        user: current_user(user, &ctx),
         session_token,
     })?;
 
@@ -57,7 +80,7 @@ pub async fn google_callback(mut req: Request, ctx: RouteContext<()>) -> Result<
 /// 現在のユーザーを取得
 pub async fn get_current_user(req: Request, ctx: RouteContext<()>) -> Result<Response> {
     let user = extract_user_from_request(&req, &ctx).await?;
-    Response::from_json(&user)
+    Response::from_json(&current_user(user, &ctx))
 }
 
 /// ログアウト
@@ -235,6 +258,17 @@ pub async fn extract_user_from_request(req: &Request, ctx: &RouteContext<()>) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn admin_email_requires_a_matching_configured_address() {
+        assert!(is_admin(
+            "admin@example.com",
+            Some("other@example.com, ADMIN@example.com ")
+        ));
+        assert!(!is_admin("admin@example.com", Some("other@example.com")));
+        assert!(!is_admin("admin@example.com", None));
+        assert!(!is_admin("", Some(" , ")));
+    }
 
     // ========================================
     // base64_decode のユニットテスト
