@@ -26,5 +26,5 @@ export const useCachedResource = <T>(name: string, fetcher: () => Promise<T>) =>
     reload().catch((e) => console.error(`Failed to load ${name}`, e));
   }, [reload, name]);
 
-  return { data, loaded, settled, reload };
+  return { data, setData, loaded, settled, reload };
 };

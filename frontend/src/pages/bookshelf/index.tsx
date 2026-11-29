@@ -39,7 +39,7 @@ export const Bookshelf = ({
   setBook: React.Dispatch<React.SetStateAction<Book | null>>;
   setPage: React.Dispatch<React.SetStateAction<number>>;
 }) => {
-  const { books, booksLoaded, loadBooks } = useLoadBooks();
+  const { books, setBooks, booksLoaded, loadBooks } = useLoadBooks();
 
   // サーバーの一覧に無い本の選択は解除する
   useEffect(() => {
@@ -114,11 +114,12 @@ export const Bookshelf = ({
     }
 
     try {
-      await addBook(newBook);
-      await loadBooks();
-      setBook(newBook);
+      const added = await addBook(newBook);
+      setBooks((current) => [...(current ?? []), added]);
+      setBook(added);
       setSearchTerm("");
       setIsbnResult({ status: "idle" });
+      void loadBooks().catch((error) => console.error("Failed to load books:", error));
     } catch (error) {
       console.error("Failed to add book:", error);
       setAddError(true);

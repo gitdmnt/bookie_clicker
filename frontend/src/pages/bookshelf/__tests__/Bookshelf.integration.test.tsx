@@ -137,6 +137,28 @@ describe("Bookshelf 結合テスト", () => {
     expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("");
   });
 
+  it("追加成功後は本棚の再取得を待たずに選択する", async () => {
+    const result = createBook(9784001234569, { title: "検索対象の本" });
+    mockSearchBooksByISBN.mockResolvedValueOnce([result]);
+    mockAddBook.mockResolvedValueOnce(result);
+    let finishReload!: (books: Book[]) => void;
+    mockSelectBooks.mockResolvedValueOnce([book1, book2]).mockReturnValueOnce(
+      new Promise<Book[]>((resolve) => { finishReload = resolve; }),
+    );
+    const Selection = () => {
+      const [selected, setSelected] = React.useState<Book | null>(null);
+      return <Bookshelf book={selected} setBook={setSelected} setPage={setPage} />;
+    };
+    render(<Selection />);
+    await screen.findByAltText(book1.title);
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: result.title } });
+    fireEvent.click(await screen.findByAltText(result.title));
+    await waitFor(() => expect(mockSelectBooks).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.getByRole("button", { name: "読む" })).toBeTruthy());
+    expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("");
+    finishReload([book1, book2, result]);
+  });
+
   it("検索結果の追加に失敗するとエラーを表示し再試行できる", async () => {
     const result = createBook(9784001234569, { title: "検索対象の本" });
     mockSearchBooksByISBN.mockResolvedValueOnce([result]);
