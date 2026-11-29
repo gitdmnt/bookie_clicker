@@ -202,7 +202,16 @@ impl HttpClient for WorkerHttpClient {
         {
             return Err("image too large".into());
         }
-        resp.bytes().await.map_err(|e| e.to_string())
+        use futures::TryStreamExt;
+        let mut stream = resp.stream().map_err(|e| e.to_string())?;
+        let mut bytes = Vec::new();
+        while let Some(chunk) = stream.try_next().await.map_err(|e| e.to_string())? {
+            if chunk.len() > crate::service::MAX_COVER_BYTES.saturating_sub(bytes.len()) {
+                return Err("image too large".into());
+            }
+            bytes.extend_from_slice(&chunk);
+        }
+        Ok(bytes)
     }
 }
 
