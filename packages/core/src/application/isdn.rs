@@ -55,6 +55,7 @@ pub fn parse_isdn_xml(xml: &str, isdn: u64) -> Option<Book> {
     };
     let title = get("product-name")?;
     let publisher = get("publisher-name").unwrap_or_default();
+    let author = super::book_search::normalize_author(&publisher);
     let year = get("issue-date")
         .and_then(|d| d.get(..4).and_then(|y| y.parse().ok()))
         .unwrap_or(0);
@@ -67,10 +68,10 @@ pub fn parse_isdn_xml(xml: &str, isdn: u64) -> Option<Book> {
     Some(Book::new(
         isdn,
         title,
-        if publisher.is_empty() {
+        if author.is_empty() {
             vec![]
         } else {
-            vec![publisher.clone()]
+            vec![author]
         },
         publisher,
         year,
@@ -83,6 +84,14 @@ pub fn parse_isdn_xml(xml: &str, isdn: u64) -> Option<Book> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn normalizes_publisher_as_author() {
+        let xml = "<isdn><item><product-name>題名</product-name><publisher-name>柚木,麻子</publisher-name></item></isdn>";
+        let book = parse_isdn_xml(xml, 1).unwrap();
+        assert_eq!(book.authors, ["柚木麻子"]);
+        assert_eq!(book.publisher, "柚木,麻子");
+    }
 
     const XML: &str = include_str!("fixtures/isdn_2784702901978.xml");
 

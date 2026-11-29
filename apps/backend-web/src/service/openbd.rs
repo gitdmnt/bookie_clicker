@@ -18,7 +18,7 @@ pub fn parse(isbn: u64, text: &str) -> Option<Book> {
         return None;
     }
     let series = field("series");
-    let author = field("author");
+    let author = bookie_core::application::book_search::normalize_author(&field("author"));
     let page_count = record
         .get("onix")
         .and_then(|onix| onix.pointer("/DescriptiveDetail/Extent"))
@@ -68,6 +68,16 @@ mod tests {
         assert_eq!(book.year, 2024);
         assert_eq!(book.page_count, 240);
         assert_eq!(book.image_url, "https://example.com/cover.jpg");
+    }
+
+    #[test]
+    fn normalizes_author() {
+        let book = parse(
+            1,
+            r#"[{"summary":{"title":"題名","author":"Žižek, Slavoj, 1949-"}}]"#,
+        )
+        .unwrap();
+        assert_eq!(book.authors, ["Slavoj Žižek"]);
     }
 
     #[test]

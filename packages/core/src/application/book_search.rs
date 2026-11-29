@@ -152,25 +152,48 @@ fn matches_tag(name: &[u8], tags: &[&[u8]]) -> bool {
     tags.contains(&name)
 }
 
-fn normalize_author(raw: &str) -> String {
-    let s = raw.trim();
-    // remove isolated 4-digit year tokens
-    let tokens: Vec<&str> = s
-        .split_whitespace()
-        .filter(|t| !(t.len() == 4 && t.chars().all(|c| c.is_ascii_digit())))
-        .collect();
-    let joined = tokens.join(" ");
-    if joined.contains(',') {
-        let parts: Vec<&str> = joined
-            .split(',')
-            .map(|p| p.trim())
-            .filter(|p| !p.is_empty())
-            .collect();
-        if parts.len() == 2 {
-            return format!("{} {}", parts[1], parts[0]);
+pub fn normalize_author(raw: &str) -> String {
+    let mut s = raw.trim();
+    if let Some((name, last)) = s.rsplit_once(|c: char| c == ',' || c.is_whitespace()) {
+        let mut years = last.trim().split('-');
+        let first = years.next().unwrap_or("");
+        let second = years.next();
+        let is_year = |part: &str| part.len() == 4 && part.bytes().all(|c| c.is_ascii_digit());
+        if is_year(first)
+            && second.map_or(true, |end| end.is_empty() || is_year(end))
+            && years.next().is_none()
+        {
+            s = name.trim_end_matches(|c: char| c == ',' || c.is_whitespace());
         }
     }
-    joined
+    if let Some((family, given)) = s.split_once(',') {
+        if !given.contains(',') && !family.trim().is_empty() && !given.trim().is_empty() {
+            let family = family.trim();
+            let given = given.trim();
+            if family
+                .chars()
+                .chain(given.chars())
+                .any(|c| matches!(c as u32, 0x3040..=0x30ff | 0x3400..=0x9fff | 0xf900..=0xfaff))
+            {
+                return format!("{}{}", family, given);
+            }
+            return format!("{} {}", given, family);
+        }
+    }
+    s.to_owned()
+}
+
+fn parse_page_count(raw: &str) -> u32 {
+    let extent = raw.split(';').next().unwrap_or("");
+    if !extent.contains(['p', 'P']) && !extent.contains("ページ") && !extent.contains('頁') {
+        return 0;
+    }
+    let digits: String = extent
+        .chars()
+        .skip_while(|c| !c.is_ascii_digit())
+        .take_while(|c| c.is_ascii_digit())
+        .collect();
+    digits.parse().unwrap_or(0)
 }
 
 fn parse_record(reader: &mut Reader<&[u8]>) -> Result<Book, String> {
@@ -219,9 +242,7 @@ fn parse_record(reader: &mut Reader<&[u8]>) -> Result<Book, String> {
                     }
                 } else if name.as_slice() == b"dcterms:extent" {
                     let raw = text_of_element(reader, name.as_slice())?;
-                    let first_part = raw.split(';').next().unwrap_or("");
-                    let digits_str = extract_digits(first_part);
-                    page_count = digits_str.parse::<u32>().unwrap_or(0);
+                    page_count = parse_page_count(&raw);
                 } else if name.as_slice() == b"dcterms:identifier" {
                     // Only accept identifiers explicitly typed as ISBN by rdf:datatype.
                     let attr = e
@@ -330,7 +351,7 @@ mod tests {
         assert_eq!(b.title, "サンプルタイトル");
         assert_eq!(b.series_title.as_deref(), Some("シリーズ"));
         assert_eq!(b.authors.len(), 1);
-        assert_eq!(b.authors[0], "太郎 山田");
+        assert_eq!(b.authors[0], "山田太郎");
         assert_eq!(b.publisher, "出版社名");
         assert_eq!(b.year, 2001);
         assert_eq!(b.page_count, 203);
@@ -385,8 +406,34 @@ mod tests {
 
     #[test]
     fn normalize_author_various() {
-        assert_eq!(normalize_author("山田, 太郎"), "太郎 山田");
+        assert_eq!(normalize_author("山田, 太郎"), "山田太郎");
         assert_eq!(normalize_author("山田 太郎 2001"), "山田 太郎");
         assert_eq!(normalize_author("Some Org"), "Some Org");
+        assert_eq!(normalize_author("Žižek, Slavoj, 1949-"), "Slavoj Žižek");
+        assert_eq!(
+            normalize_author("Russell, Bertrand, 1872-1970"),
+            "Bertrand Russell"
+        );
+        assert_eq!(normalize_author("高村, 夏輝, 1972-"), "高村夏輝");
+        assert_eq!(normalize_author("柚木,麻子"), "柚木麻子");
+        assert_eq!(normalize_author("Gradierwerk"), "Gradierwerk");
+        assert_eq!(normalize_author("Žižek, Slavoj, 1949-2020"), "Slavoj Žižek");
+    }
+
+    #[test]
+    fn page_counts() {
+        for (raw, expected) in [
+            ("504, 2p ; 20cm", 504),
+            ("884, 7p ; 26cm", 884),
+            ("203p ; 26cm", 203),
+            ("xii, 345p", 345),
+            ("345p", 345),
+            ("345ページ", 345),
+            ("1冊", 0),
+            ("ページ数なし", 0),
+            ("", 0),
+        ] {
+            assert_eq!(parse_page_count(raw), expected, "{raw}");
+        }
     }
 }
