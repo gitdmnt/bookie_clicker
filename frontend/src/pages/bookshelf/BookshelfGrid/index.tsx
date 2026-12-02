@@ -42,59 +42,120 @@ export const BookshelfGrid = ({
     return () => observer.disconnect();
   }, [books]);
 
-  // 選択が変わる描画の直前に、各カードの表紙の位置を読む。動いている途中のカードも見えている位置から続ける。
+  // 選択中の行の本をもう一度押すと、広げたカードを閉じる。選択が変わったら開いた状態に戻す。
   const selectedIsbn = selectedBook?.isbn;
-  const committedIsbnRef = useRef(selectedIsbn);
-  const beforeRef = useRef<Map<string, DOMRect> | null>(null);
-  if (selectedIsbn !== committedIsbnRef.current && gridRef.current) {
-    beforeRef.current = new Map(
-      Array.from(gridRef.current.querySelectorAll<HTMLElement>("[data-book-card]"), (card) => [
-        card.dataset.bookCard!,
-        card.firstElementChild!.getBoundingClientRect(),
-      ]),
-    );
+  const [isClosed, setIsClosed] = useState(false);
+  const [closedFor, setClosedFor] = useState(selectedIsbn);
+  if (closedFor !== selectedIsbn) {
+    setClosedFor(selectedIsbn);
+    setIsClosed(false);
+  }
+  const expandedIsbn = isClosed || closedFor !== selectedIsbn ? undefined : selectedIsbn;
+
+  // 広げたカードが替わる描画の直前に、行の本の表紙の位置と、いま広げているカードの写しを取る。
+  // 動いている途中でも、見えている位置から次の動きへ続ける。
+  const committedIsbnRef = useRef(expandedIsbn);
+  const beforeRef = useRef<{
+    covers: Map<string, DOMRect>;
+    leaving: { node: HTMLElement; rect: DOMRect; cover: DOMRect; opacity: string } | null;
+  } | null>(null);
+  if (expandedIsbn !== committedIsbnRef.current && gridRef.current) {
+    const grid = gridRef.current;
+    const current = grid.querySelector<HTMLElement>("[data-book-expanded]");
+    beforeRef.current = {
+      covers: new Map(
+        Array.from(grid.querySelectorAll<HTMLElement>("[data-book-card]"), (card) => [
+          card.dataset.bookCard!,
+          card.firstElementChild!.getBoundingClientRect(),
+        ]),
+      ),
+      leaving: current && {
+        node: current.cloneNode(true) as HTMLElement,
+        rect: current.getBoundingClientRect(),
+        cover: current.firstElementChild!.getBoundingClientRect(),
+        opacity: getComputedStyle(current).opacity,
+      },
+    };
   }
 
-  // 新しい位置を測り、古い位置からの差を transform で打ち消してから戻す（FLIP）。
+  // 広げたカードは押した本の表紙の位置から上の行へ出し、閉じたカードは写しを行の本の表紙へ戻して消す。
+  // 行の本は並びを変えず、カードの差し込みで上下にずれる分だけ元の位置から戻す（FLIP）。
   useLayoutEffect(() => {
     const before = beforeRef.current;
-    const changed = selectedIsbn !== committedIsbnRef.current;
-    committedIsbnRef.current = selectedIsbn;
+    const previous = committedIsbnRef.current;
     beforeRef.current = null;
+    committedIsbnRef.current = expandedIsbn;
     const grid = gridRef.current;
-    if (!changed || !before || !grid) return;
+    if (expandedIsbn === previous || !before || !grid || typeof grid.animate !== "function") return;
+    grid.querySelectorAll("[data-book-leaving]").forEach((node) => node.remove());
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    const cards = Array.from(grid.querySelectorAll<HTMLElement>("[data-book-card]"));
-    if (typeof cards[0]?.animate !== "function") return;
     grid
-      .querySelectorAll("[data-book-card], [data-book-hit]")
+      .querySelectorAll("[data-book-card], [data-book-hit], [data-book-expanded]")
       .forEach((element) => element.getAnimations().forEach((animation) => animation.cancel()));
     const timing = { duration: 200, easing: "ease-out" };
-    cards.forEach((card) => {
-      const from = before.get(card.dataset.bookCard!);
+    const move = (dx: number, dy: number) => `translate(${dx}px, ${dy}px)`;
+    const coverOf = (isbn: number) =>
+      grid.querySelector(`[data-book-card="${isbn}"]`)?.firstElementChild?.getBoundingClientRect();
+
+    grid.querySelectorAll<HTMLElement>("[data-book-card]").forEach((card) => {
+      const from = before.covers.get(card.dataset.bookCard!);
       if (!from) return;
       const to = card.firstElementChild!.getBoundingClientRect();
-      const dx = from.left - to.left;
-      const dy = from.top - to.top;
-      if (dx === 0 && dy === 0) return;
+      if (from.left === to.left && from.top === to.top) return;
       // 当たり判定も表紙と一緒に動かし、動いている途中も見えている本を押せるようにする
       const hit = card.previousElementSibling as HTMLElement | null;
       [card, hit?.hasAttribute("data-book-hit") ? hit : null].forEach((element) =>
-        element?.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], timing),
+        element?.animate([{ transform: move(from.left - to.left, from.top - to.top) }, { transform: "none" }], timing),
       );
     });
-    grid
-      .querySelector<HTMLElement>("[data-book-details]")
-      ?.animate([{ opacity: 0 }, { opacity: 1 }], timing);
-  }, [selectedIsbn]);
 
-  const activeIndex = books.findIndex((book) => book.isbn === selectedBook?.isbn);
-  const renderBook = (book: Book) => (
+    const entering = grid.querySelector<HTMLElement>("[data-book-expanded]");
+    const from = expandedIsbn === undefined ? undefined : before.covers.get(String(expandedIsbn));
+    if (entering && from) {
+      const to = entering.firstElementChild!.getBoundingClientRect();
+      entering.animate(
+        [{ transform: move(from.left - to.left, from.top - to.top), opacity: 0 }, { transform: "none", opacity: 1 }],
+        timing,
+      );
+    }
+
+    const target = previous === undefined ? undefined : coverOf(previous);
+    if (before.leaving && target) {
+      const { node, rect, cover, opacity } = before.leaving;
+      const origin = grid.getBoundingClientRect();
+      node.removeAttribute("data-book-expanded");
+      node.setAttribute("data-book-leaving", "");
+      node.setAttribute("aria-hidden", "true");
+      node.inert = true;
+      Object.assign(node.style, {
+        position: "absolute",
+        left: `${rect.left - origin.left}px`,
+        top: `${rect.top - origin.top}px`,
+        width: `${rect.width}px`,
+        height: `${rect.height}px`,
+        boxSizing: "border-box",
+        margin: "0",
+        pointerEvents: "none",
+      });
+      grid.append(node);
+      const animation = node.animate(
+        [{ transform: "none", opacity }, { transform: move(target.left - cover.left, target.top - cover.top), opacity: 0 }],
+        timing,
+      );
+      animation.onfinish = animation.oncancel = () => node.remove();
+    }
+  }, [expandedIsbn]);
+
+  const activeIndex = books.findIndex((book) => book.isbn === expandedIsbn);
+  const renderBook = (book: Book, isActive = false) => (
     <BookCard
-      key={book.isbn}
+      key={isActive ? `expanded-${book.isbn}` : book.isbn}
       book={book}
-      isActive={book.isbn === selectedBook?.isbn}
-      onSelect={() => onSelect(book)}
+      isActive={isActive}
+      onSelect={() => {
+        if (book.isbn !== selectedIsbn) onSelect(book);
+        else setIsClosed((closed) => !closed);
+      }}
       setPage={isAddMode ? undefined : setPage}
       isAddMode={isAddMode}
       onCoverUploaded={onCoverUploaded && ((url) => onCoverUploaded(book, url))}
@@ -103,16 +164,16 @@ export const BookshelfGrid = ({
 
   return (
     <>
-      <div ref={gridRef} className="flex flex-wrap overflow-x-hidden">
-        {activeIndex < 0 || rows.length === 0 ? books.map(renderBook) : rows.map((row) => (
+      <div ref={gridRef} className="relative flex flex-wrap overflow-x-hidden">
+        {activeIndex < 0 || rows.length === 0 ? books.map((book) => renderBook(book)) : rows.map((row) => (
           <Fragment key={row[0]}>
             {row.includes(activeIndex) && (
               <>
-                {renderBook(books[activeIndex])}
+                {renderBook(books[activeIndex], true)}
                 <div className="w-full" />
               </>
             )}
-            {row.filter((index) => index !== activeIndex).map((index) => renderBook(books[index]))}
+            {row.map((index) => renderBook(books[index]))}
             <div className="w-full" />
           </Fragment>
         ))}

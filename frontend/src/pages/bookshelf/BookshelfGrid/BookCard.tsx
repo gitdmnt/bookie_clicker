@@ -36,7 +36,8 @@ export const BookCard = ({
       />
     )}
     <div
-      data-book-card={book.isbn}
+      data-book-card={isActive ? undefined : book.isbn}
+      data-book-expanded={isActive ? book.isbn : undefined}
       className={`flex flex-row gap-4 rounded-lg border-3 border-black box-content bg-nb-pink-50 shadow-brutal-pink ${isActive ? "hover:shadow-brutal-pink-lg" : "pointer-events-none peer-hover:!z-20 peer-focus-visible:!z-20"}`}
       style={{
         width: isActive ? "calc(100% - 2.5rem)" : "6rem",
@@ -72,7 +73,7 @@ export const BookCard = ({
         </div>
       )}
       {isActive && (
-        <div data-book-details className="flex-1 flex flex-col items-start justify-between text-left overflow-hidden min-h-0">
+        <div className="flex-1 flex flex-col items-start justify-between text-left overflow-hidden min-h-0">
           <button type="button" className="space-y-1.5 overflow-hidden w-full text-left">
             <h3 className="text-base font-black text-black leading-tight line-clamp-2">
               {book.title}

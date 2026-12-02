@@ -95,7 +95,7 @@ describe("Bookshelf 結合テスト", () => {
     expect(container.querySelector("button button")).toBeNull();
   });
 
-  it("選んだ本を元の行の直前に広げ、他の行と本の順序を保つ", () => {
+  it("選んだ本の行は元のまま残し、その行のすぐ上に広げたカードを差し込む", () => {
     const books = Array.from({ length: 9 }, (_, i) => createBook(100 + i, { title: `本${i + 1}` }));
     const rect = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
       const parent = this.parentElement;
@@ -107,12 +107,34 @@ describe("Bookshelf 結合テスト", () => {
       const props = { books, onSelect: vi.fn(), setPage };
       const { container, rerender } = render(<BookshelfGrid {...props} selectedBook={books[4]} />);
       const titles = () => Array.from(container.querySelectorAll("img")).map((img) => img.alt);
-      expect(titles()).toEqual(["本1", "本2", "本3", "本5", "本4", "本6", "本7", "本8", "本9"]);
+      expect(titles()).toEqual(["本1", "本2", "本3", "本5", "本4", "本5", "本6", "本7", "本8", "本9"]);
       rerender(<BookshelfGrid {...props} selectedBook={books[7]} />);
-      expect(titles()).toEqual(["本1", "本2", "本3", "本4", "本5", "本6", "本8", "本7", "本9"]);
+      expect(titles()).toEqual(["本1", "本2", "本3", "本4", "本5", "本6", "本8", "本7", "本8", "本9"]);
       rerender(<BookshelfGrid {...props} selectedBook={null} />);
       expect(titles()).toEqual(books.map((book) => book.title));
-      expect(books.map((book) => book.title)).toEqual(Array.from({ length: 9 }, (_, i) => `本${i + 1}`));
+    } finally {
+      rect.mockRestore();
+    }
+  });
+
+  it("行に残った選択中の本をもう一度押すと閉じ、また押すと開く。行のほかの本はそちらに切り替える", () => {
+    const books = Array.from({ length: 3 }, (_, i) => createBook(300 + i, { title: `本${i + 1}` }));
+    const onSelect = vi.fn();
+    const rect = vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ top: 0, width: 300 } as DOMRect);
+    try {
+      const { container } = render(<BookshelfGrid books={books} onSelect={onSelect} setPage={setPage} selectedBook={books[1]} />);
+      const expanded = () => container.querySelector("[data-book-expanded]");
+      expect(expanded()).not.toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "本2を選択" }));
+      expect(expanded()).toBeNull();
+      expect(container.querySelectorAll("img")).toHaveLength(3);
+      fireEvent.click(screen.getByRole("button", { name: "本2を選択" }));
+      expect(expanded()).not.toBeNull();
+      expect(onSelect).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: "本3を選択" }));
+      expect(onSelect).toHaveBeenCalledWith(books[2]);
+      fireEvent.click(screen.getByRole("button", { name: "本2の記録" }));
+      expect(setPage).toHaveBeenCalledWith(2);
     } finally {
       rect.mockRestore();
     }
@@ -140,7 +162,7 @@ describe("Bookshelf 結合テスト", () => {
     const books = Array.from({ length: 6 }, (_, i) => createBook(200 + i, { title: `本${i + 1}` }));
     const props = { books, onSelect: vi.fn(), setPage };
     let reduced = false;
-    const animate = vi.fn();
+    const animate = vi.fn(() => ({}));
     const getAnimations = Object.getOwnPropertyDescriptor(Element.prototype, "getAnimations");
 
     beforeEach(() => {
@@ -149,14 +171,17 @@ describe("Bookshelf 結合テスト", () => {
       Object.defineProperty(Element.prototype, "animate", { value: animate, configurable: true, writable: true });
       Object.defineProperty(Element.prototype, "getAnimations", { value: () => [], configurable: true, writable: true });
       vi.stubGlobal("matchMedia", () => ({ matches: reduced }));
-      // 測定用の行は 3 冊ずつ折り返し、表示側は表紙の並び順で横に並ぶものとする
+      // 測定用の行は 3 冊ずつ折り返す。表示側の表紙は、広げたカードも含めた並び順に 10px ずつ下へ並ぶものとする
       vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
         const parent = this.parentElement;
         if (parent?.getAttribute("aria-hidden") === "true") {
           return { top: Math.floor(Array.from(parent.children).indexOf(this) / 3) * 100, width: 300 } as DOMRect;
         }
-        const covers = Array.from(document.querySelectorAll("[data-book-card]"), (card) => card.firstElementChild);
-        return { left: covers.indexOf(this) * 50, top: 0, width: 300 } as DOMRect;
+        const covers = Array.from(
+          document.querySelectorAll("[data-book-card], [data-book-expanded]"),
+          (card) => card.firstElementChild,
+        );
+        return { left: 0, top: covers.indexOf(this) * 10, width: 300 } as DOMRect;
       });
     });
 
@@ -168,22 +193,32 @@ describe("Bookshelf 結合テスト", () => {
       else delete (Element.prototype as Partial<Element>).getAnimations;
     });
 
-    it("動いた本の表紙と当たり判定を元の位置から transform で戻し、広がった書誌情報を opacity で出す", () => {
-      const { rerender } = render(<BookshelfGrid {...props} selectedBook={books[1]} />);
-      expect(animate).not.toHaveBeenCalled();
+    const transforms = () => new Map(animate.mock.contexts.map((element, i) => [
+      element as Element,
+      (animate.mock.calls[i] as unknown as [Keyframe[]])[0],
+    ]));
+
+    it("広げたカードは押した本の表紙の位置から出て、閉じると写しが表紙へ戻って消える。行の本はずれた分だけ戻す", () => {
+      const { container, rerender } = render(<BookshelfGrid {...props} selectedBook={null} />);
       rerender(<BookshelfGrid {...props} selectedBook={books[4]} />);
-      const moved = new Map<Element, string>();
-      animate.mock.contexts.forEach((element, i) => {
-        const [first] = animate.mock.calls[i][0] as Keyframe[];
-        if (first.transform) moved.set(element as Element, String(first.transform));
-        else expect(animate.mock.calls[i][0]).toEqual([{ opacity: 0 }, { opacity: 1 }]);
-      });
-      const frame = document.querySelector('[data-book-card="201"]')!;
-      // 本2 は選択を外れて行の先頭から 2 番目へ移る。表紙の層と当たり判定が同じ距離だけ戻る
-      expect(moved.get(frame)).toBe("translate(-50px, 0px)");
-      expect(moved.get(frame.previousElementSibling!)).toBe("translate(-50px, 0px)");
-      expect(animate.mock.calls.every(([keyframes]) =>
-        (keyframes as Keyframe[]).every((frame) => Object.keys(frame).every((key) => key === "transform" || key === "opacity")),
+      let frames = transforms();
+      const expanded = container.querySelector("[data-book-expanded]")!;
+      // 本5 の表紙は 40px にあり、広げたカードは 30px に出る
+      expect(frames.get(expanded)).toEqual([{ transform: "translate(0px, 10px)", opacity: 0 }, { transform: "none", opacity: 1 }]);
+      // 差し込みで 1 段下がった本4 は、表紙の層と当たり判定が同じだけ戻る。上の行の本1 は動かない
+      const book4 = container.querySelector('[data-book-card="203"]')!;
+      expect(frames.get(book4)).toEqual([{ transform: "translate(0px, -10px)" }, { transform: "none" }]);
+      expect(frames.get(book4.previousElementSibling!)).toEqual(frames.get(book4));
+      expect(frames.has(container.querySelector('[data-book-card="200"]')!)).toBe(false);
+
+      animate.mockClear();
+      fireEvent.click(screen.getByRole("button", { name: "本5を選択" }));
+      frames = transforms();
+      const leaving = container.querySelector("[data-book-leaving]")!;
+      expect(leaving.getAttribute("aria-hidden")).toBe("true");
+      expect(frames.get(leaving)?.at(-1)).toMatchObject({ opacity: 0 });
+      expect(Array.from(frames.values()).every((keyframes) =>
+        keyframes.every((frame) => Object.keys(frame).every((key) => key === "transform" || key === "opacity")),
       )).toBe(true);
     });
 
@@ -258,7 +293,7 @@ describe("Bookshelf 結合テスト", () => {
       );
     };
     render(<Selection />);
-    await screen.findByAltText(book1.title);
+    await screen.findAllByAltText(book1.title);
     fireEvent.change(screen.getByRole("searchbox"), {
       target: { value: result.title },
     });
@@ -282,7 +317,7 @@ describe("Bookshelf 結合テスト", () => {
       return <Bookshelf book={selected} setBook={setSelected} setPage={setPage} />;
     };
     render(<Selection />);
-    await screen.findByAltText(book1.title);
+    await screen.findAllByAltText(book1.title);
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: result.title } });
     fireEvent.click(await screen.findByRole("button", { name: `${result.title}を追加` }));
     await waitFor(() => expect(mockSelectBooks).toHaveBeenCalledTimes(2));
@@ -298,7 +333,7 @@ describe("Bookshelf 結合テスト", () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
       render(<Bookshelf book={null} setBook={setBook} setPage={setPage} />);
-      await screen.findByAltText(book1.title);
+      await screen.findAllByAltText(book1.title);
       fireEvent.change(screen.getByRole("searchbox"), {
         target: { value: result.title },
       });
