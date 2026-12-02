@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { BookCard } from "./BookCard";
 
 const timing = { duration: 150, easing: "ease-out" };
+const sliding = { duration: 200, easing: "ease-out" };
 const moves = (element: HTMLElement) =>
   typeof element.animate === "function" && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
@@ -28,10 +29,13 @@ export const BookshelfGrid = ({
 
   // 広げたカードは書架の上端に貼り付け、下へスクロールするとカードの下の余白と枠だけが残るまで上へ隠す。
   // 隠れているあいだはカードのどこを押しても引き出し、本を選んだときや別の本に切り替えたときも引き出す。
-  // 引き出したあとは、そのときのスクロール位置から下へ動いた分だけ隠し直す。
+  // 引き出すときは隠れていた位置から滑り降ろし、そのときのスクロール位置から下へ動いた分だけ隠し直す。
   const hideRef = useRef(0);
   const pullRef = useRef<number | null>(null);
   const [peeking, setPeeking] = useState(false);
+  // 貼り付いたカードの上端は、書架の上端と style.top のうち下にあるほう。style.top を変えた直後の sticky の位置は
+  // スクロールイベントの中では古いままのことがあるので、カード自身でなく書架から求める。
+  const stuckTop = (top: number) => Math.max(rootRef.current!.getBoundingClientRect().top, top);
   const placeRef = useRef(() => {});
   placeRef.current = () => {
     const sticky = stickyRef.current;
@@ -43,7 +47,7 @@ export const BookshelfGrid = ({
       if (offset >= hideRef.current) pullRef.current = null;
     }
     sticky.style.top = `${-offset}px`;
-    setPeeking(sticky.getBoundingClientRect().top < -0.5);
+    setPeeking(stuckTop(-offset) < -0.5);
   };
 
   useLayoutEffect(() => {
@@ -60,8 +64,10 @@ export const BookshelfGrid = ({
     };
     const place = () => placeRef.current();
     // committedRef はこの後の effect で更新されるので、ここではまだ前に選んでいた本（なければ undefined）を指す。
-    if (committedRef.current !== expandedIsbn) pullRef.current = window.scrollY;
+    // 初めて選んだときは隠れた位置から引き出す。
+    if (committedRef.current === undefined) pullRef.current = null;
     measure();
+    if (committedRef.current !== expandedIsbn) pullOut();
     const observer = new ResizeObserver(measure);
     observer.observe(sticky);
     window.addEventListener("scroll", place, { passive: true });
@@ -71,10 +77,16 @@ export const BookshelfGrid = ({
     };
   }, [expandedIsbn]);
 
+  const slidRef = useRef(false);
   const pullOut = () => {
+    const sticky = stickyRef.current!;
+    const from = stuckTop(parseFloat(sticky.style.top) || 0);
     pullRef.current = window.scrollY;
-    stickyRef.current!.style.top = "0px";
+    sticky.style.top = "0px";
     setPeeking(false);
+    const shift = from - stuckTop(0);
+    slidRef.current = shift < -0.5 && moves(sticky);
+    if (slidRef.current) sticky.animate([{ transform: `translateY(${shift}px)` }, { transform: "none" }], sliding);
   };
 
   // 初めて選んだときと選択を外したときだけ、上端のその場で短く出し入れする。本の切り替えは中身を差し替えるだけ。
@@ -97,7 +109,8 @@ export const BookshelfGrid = ({
     root.querySelectorAll("[data-book-leaving]").forEach((node) => node.remove());
     const hidden = { opacity: 0, transform: "translateY(-0.5rem)" };
     const shown = { opacity: 1, transform: "none" };
-    if (stickyRef.current) stickyRef.current.animate([hidden, shown], timing);
+    // 隠れた位置から滑り降ろしているときは、動きはそちらに任せて薄く出すだけにする。
+    if (stickyRef.current) stickyRef.current.animate(slidRef.current ? [{ opacity: 0 }, { opacity: 1 }] : [hidden, shown], timing);
     else if (leaving) {
       const { node, rect } = leaving;
       const origin = root.getBoundingClientRect();

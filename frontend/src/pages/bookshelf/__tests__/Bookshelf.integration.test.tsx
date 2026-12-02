@@ -175,6 +175,7 @@ describe("Bookshelf 結合テスト", () => {
         const top = card ? Math.max(100 - scrollY, parseFloat(card.style.top) || 0) : 0;
         if (this === card) return { top, bottom: top + 208, width: 300 } as DOMRect;
         if (card && this.hasAttribute("data-book-expanded")) return { top: top + 8, bottom: top + 200, width: 300 } as DOMRect;
+        if (this.firstElementChild?.hasAttribute("data-book-sticky")) return { top: 100 - scrollY } as DOMRect;
         return { top: 0, width: 300 } as DOMRect;
       });
       const computed = window.getComputedStyle.bind(window);
@@ -282,6 +283,32 @@ describe("Bookshelf 結合テスト", () => {
       expect(window.scrollY).toBe(500);
       scrollTo(520);
       expect(sticky(container).style.top).toBe("-20px");
+    });
+
+    it("隠れたカードを引き出すときは、隠れていた位置から transform で滑り降ろす", () => {
+      const slide = [{ transform: "translateY(-181px)" }, { transform: "none" }];
+      const { container, rerender } = render(<BookshelfGrid {...props} selectedBook={null} />);
+      scrollTo(500);
+      rerender(<BookshelfGrid {...props} selectedBook={books[4]} />);
+      expect(animate.mock.calls.map((call) => (call as unknown as [Keyframe[]])[0])).toEqual([
+        slide,
+        [{ opacity: 0 }, { opacity: 1 }],
+      ]);
+
+      scrollTo(700);
+      animate.mockClear();
+      pullOut(container);
+      expect(keyframes().get(sticky(container))).toEqual(slide);
+
+      scrollTo(900);
+      animate.mockClear();
+      rerender(<BookshelfGrid {...props} selectedBook={books[1]} />);
+      expect(keyframes().get(sticky(container))).toEqual(slide);
+
+      animate.mockClear();
+      scrollTo(950);
+      expect(sticky(container).style.top).toBe("-50px");
+      expect(animate).not.toHaveBeenCalled();
     });
 
     it("押した本は選ぶだけで、本の並びもスクロール位置も変えない", () => {
