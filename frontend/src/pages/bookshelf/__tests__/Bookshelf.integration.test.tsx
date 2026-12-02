@@ -33,6 +33,7 @@ vi.mock("@/utils/isbn", () => ({
 
 // vi.mock の後にインポート
 import { Bookshelf } from "@/pages/bookshelf";
+import { BookCard } from "@/pages/bookshelf/BookshelfGrid/BookCard";
 import { readCache, setCacheUser, writeCache } from "@/utils/cache";
 
 describe("Bookshelf 結合テスト", () => {
@@ -73,18 +74,33 @@ describe("Bookshelf 結合テスト", () => {
     });
   });
 
-  it("カードは読書履歴を、読むボタンはラップノートを開く", async () => {
-    const { container } = render(<Bookshelf book={book1} setBook={setBook} setPage={setPage} />);
+  it("折り畳みカードは選択し、選択中のカードは読書履歴を開く", async () => {
+    const Selection = () => {
+      const [selected, setSelected] = React.useState<Book | null>(book1);
+      return <Bookshelf book={selected} setBook={setSelected} setPage={setPage} />;
+    };
+    const { container } = render(<Selection />);
     await screen.findByAltText(book2.title);
+    expect(screen.getAllByRole("button", { name: "読む" })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: `${book2.title}を選択` }));
+    expect(setPage).not.toHaveBeenCalled();
+    expect(screen.getAllByRole("button", { name: "読む" })).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: `${book2.title}の記録` }));
-    expect(setBook).toHaveBeenCalledWith(book2);
     expect(setPage).toHaveBeenCalledWith(2);
-    setBook.mockClear();
     setPage.mockClear();
-    fireEvent.click(screen.getByRole("button", { name: `${book2.title}を読む` }));
-    expect(setBook).toHaveBeenCalledWith(book2);
+    fireEvent.click(screen.getByRole("button", { name: "読む" }));
     expect(setPage).toHaveBeenCalledTimes(1);
     expect(setPage).toHaveBeenCalledWith(0);
+    expect(container.querySelector("button button")).toBeNull();
+  });
+
+  it("追加モードの選択中カードに追加ボタンを表示する", () => {
+    const onSelect = vi.fn();
+    const { container } = render(<BookCard book={book1} isActive onSelect={onSelect} isAddMode />);
+    const addButton = screen.getByRole("button", { name: "この本を追加" });
+    expect(addButton.className).toContain("bg-nb-yellow");
+    fireEvent.click(addButton);
+    expect(onSelect).toHaveBeenCalledTimes(1);
     expect(container.querySelector("button button")).toBeNull();
   });
 

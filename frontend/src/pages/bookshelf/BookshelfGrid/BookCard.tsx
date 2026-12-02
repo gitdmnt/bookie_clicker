@@ -1,4 +1,6 @@
+import { Icon } from "@/components/ui/Icon";
 import { BookCover } from "@/components/ui/BookCover";
+
 import { CoverUploadButton } from "@/components/ui/CoverUploadButton";
 
 export const BookCard = ({
@@ -17,7 +19,11 @@ export const BookCard = ({
   onCoverUploaded?: (imageUrl: string) => void;
 }) => (
   <div
-    className={`my-2 ${isActive ? "w-full" : ""}`}
+    className={`group my-2 ${isActive ? "w-full" : ""}`}
+    onClick={() => {
+      if (isActive && !isAddMode) setPage?.(2);
+      else onSelect();
+    }}
   >
     <div
       className="flex flex-row gap-4 rounded-lg border-3 border-black box-content bg-nb-pink-50 shadow-brutal-pink hover:shadow-brutal-pink-lg hover:!z-20"
@@ -33,24 +39,19 @@ export const BookCard = ({
     >
       <button
         type="button"
-        aria-label={isAddMode ? `${book.title}を追加` : `${book.title}の記録`}
-        className="absolute inset-0 w-full h-full rounded-lg"
-        onClick={() => {
-          onSelect();
-          if (!isAddMode) setPage?.(2);
-        }}
-      />
-      <div className="shrink-0 pointer-events-none">
+        className="shrink-0"
+        aria-label={isAddMode ? `${book.title}を追加` : isActive ? `${book.title}の記録` : `${book.title}を選択`}
+      >
         <BookCover
           src={book.imageUrl}
           title={book.title}
           loading="lazy"
           className="w-24 h-36 object-cover rounded border-2 border-black text-3xl"
         />
-      </div>
+      </button>
       {isActive && (
-        <div className="flex-1 flex flex-col items-start justify-between text-left overflow-hidden min-h-0 pointer-events-none">
-          <div className="space-y-1.5 overflow-hidden w-full">
+        <div className="flex-1 flex flex-col items-start justify-between text-left overflow-hidden min-h-0">
+          <button type="button" className="space-y-1.5 overflow-hidden w-full text-left">
             <h3 className="text-base font-black text-black leading-tight line-clamp-2">
               {book.title}
             </h3>
@@ -61,30 +62,40 @@ export const BookCard = ({
               {book.publisher} ・ {book.year ?? "出版年不明"} ・ {book.pageCount}
               ページ
             </div>
-          </div>
-          {!isAddMode && !book.imageUrl && onCoverUploaded && (
-            <div className="relative pointer-events-auto w-full mb-10">
-              <CoverUploadButton
-                isbn={book.isbn}
-                onUploaded={onCoverUploaded}
-                className="w-full rounded-lg border-3 border-black bg-white px-3 py-1.5 text-xs font-black text-black shadow-brutal-sm disabled:opacity-50"
-              />
+          </button>
+          {isAddMode ? (
+            <button
+              type="button"
+              className="w-full rounded-lg border-3 border-black bg-nb-yellow px-3 py-2 text-sm font-black text-black shadow-brutal hover:shadow-brutal-sm active:shadow-none active:translate-x-[2px] active:translate-y-[2px] transition-all"
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelect();
+              }}
+            >
+              <Icon name="books" /> この本を追加
+            </button>
+          ) : setPage ? (
+            <div className="flex flex-col gap-2 w-full">
+              {!book.imageUrl && onCoverUploaded && (
+                <CoverUploadButton
+                  isbn={book.isbn}
+                  onUploaded={onCoverUploaded}
+                  className="w-full rounded-lg border-3 border-black bg-white px-3 py-1.5 text-xs font-black text-black shadow-brutal-sm disabled:opacity-50"
+                />
+              )}
+              <button
+                type="button"
+                className="w-full rounded-lg border-3 border-black bg-nb-blue px-3 py-1.5 text-xs font-black text-white shadow-brutal hover:shadow-brutal-sm active:shadow-none active:translate-x-[2px] active:translate-y-[2px] transition-all"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setPage(0);
+                }}
+              >
+                <Icon name="book-open-cover" /> 読む
+              </button>
             </div>
-          )}
+          ) : null}
         </div>
-      )}
-      {!isAddMode && setPage && (
-        <button
-          type="button"
-          aria-label={isActive ? "読む" : `${book.title}を読む`}
-          className={`absolute bottom-1 rounded-lg border-2 border-black bg-blue-100 px-2 py-1 text-xs font-black text-black ${isActive ? "right-4" : "left-1"}`}
-          onClick={() => {
-            onSelect();
-            setPage(0);
-          }}
-        >
-          読む
-        </button>
       )}
     </div>
   </div>
