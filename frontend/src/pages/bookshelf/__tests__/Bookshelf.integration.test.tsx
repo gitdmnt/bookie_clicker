@@ -95,26 +95,19 @@ describe("Bookshelf 結合テスト", () => {
     expect(container.querySelector("button button")).toBeNull();
   });
 
-  it("選んだ本の行は元のまま残し、その行のすぐ上に広げたカードを差し込む", () => {
+  it("広げたカードは書架の上端に置き、本の並びは選択で変えない。切り替えはカードの中身だけ差し替える", () => {
     const books = Array.from({ length: 9 }, (_, i) => createBook(100 + i, { title: `本${i + 1}` }));
-    const rect = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
-      const parent = this.parentElement;
-      const index = parent?.getAttribute("aria-hidden") === "true"
-        ? Array.from(parent.children).indexOf(this) : 0;
-      return { top: Math.floor(index / 3) * 100, width: 300 } as DOMRect;
-    });
-    try {
-      const props = { books, onSelect: vi.fn(), setPage };
-      const { container, rerender } = render(<BookshelfGrid {...props} selectedBook={books[4]} />);
-      const titles = () => Array.from(container.querySelectorAll("img")).map((img) => img.alt);
-      expect(titles()).toEqual(["本1", "本2", "本3", "本5", "本4", "本5", "本6", "本7", "本8", "本9"]);
-      rerender(<BookshelfGrid {...props} selectedBook={books[7]} />);
-      expect(titles()).toEqual(["本1", "本2", "本3", "本4", "本5", "本6", "本8", "本7", "本8", "本9"]);
-      rerender(<BookshelfGrid {...props} selectedBook={null} />);
-      expect(titles()).toEqual(books.map((book) => book.title));
-    } finally {
-      rect.mockRestore();
-    }
+    const props = { books, onSelect: vi.fn(), setPage };
+    const { container, rerender } = render(<BookshelfGrid {...props} selectedBook={books[4]} />);
+    const titles = () => Array.from(container.querySelectorAll("img")).map((img) => img.alt);
+    const expanded = container.querySelector("[data-book-expanded]")!;
+    expect(expanded.closest("[data-book-sticky]")?.className).toContain("sticky");
+    expect(titles()).toEqual(["本5", ...books.map((book) => book.title)]);
+    rerender(<BookshelfGrid {...props} selectedBook={books[7]} />);
+    expect(container.querySelector("[data-book-expanded]")).toBe(expanded);
+    expect(titles()).toEqual(["本8", ...books.map((book) => book.title)]);
+    rerender(<BookshelfGrid {...props} selectedBook={null} />);
+    expect(titles()).toEqual(books.map((book) => book.title));
   });
 
   it("行に残った選択中の本をもう一度押しても広げたカードはそのまま。行のほかの本はそちらに切り替える", () => {
@@ -155,30 +148,33 @@ describe("Bookshelf 結合テスト", () => {
     expect(container.querySelector("button button")).toBeNull();
   });
 
-  describe("選択の切り替えの動き", () => {
+  describe("広げたカードの出入りと半分隠す動き", () => {
     const books = Array.from({ length: 6 }, (_, i) => createBook(200 + i, { title: `本${i + 1}` }));
     const props = { books, onSelect: vi.fn(), setPage };
     let reduced = false;
+    let scrollY = 0;
     const animate = vi.fn(() => ({}));
-    const getAnimations = Object.getOwnPropertyDescriptor(Element.prototype, "getAnimations");
+    const sticky = (container: HTMLElement) => container.querySelector<HTMLElement>("[data-book-sticky]")!;
+    const scrollTo = (y: number) => {
+      scrollY = y;
+      fireEvent.scroll(window);
+    };
+    const pullButton = () => screen.queryByRole("button", { name: "カードを全部見せる" });
 
     beforeEach(() => {
       reduced = false;
+      scrollY = 0;
       animate.mockClear();
       Object.defineProperty(Element.prototype, "animate", { value: animate, configurable: true, writable: true });
-      Object.defineProperty(Element.prototype, "getAnimations", { value: () => [], configurable: true, writable: true });
+      Object.defineProperty(window, "scrollY", { get: () => scrollY, configurable: true });
       vi.stubGlobal("matchMedia", () => ({ matches: reduced }));
-      // 測定用の行は 3 冊ずつ折り返す。表示側の表紙は、広げたカードも含めた並び順に 5px ずつ右、10px ずつ下へ並ぶものとする
+      // 書架は画面の 100px から始まり、広げたカードは style.top の位置で貼り付く。著者の行はカードの上端から 70px
       vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
-        const parent = this.parentElement;
-        if (parent?.getAttribute("aria-hidden") === "true") {
-          return { top: Math.floor(Array.from(parent.children).indexOf(this) / 3) * 100, width: 300 } as DOMRect;
-        }
-        const covers = Array.from(
-          document.querySelectorAll("[data-book-card], [data-book-expanded]"),
-          (card) => card.firstElementChild,
-        );
-        return { left: covers.indexOf(this) * 5, top: covers.indexOf(this) * 10, width: 300 } as DOMRect;
+        const card = this.closest<HTMLElement>("[data-book-sticky]");
+        const top = card ? Math.max(100 - scrollY, parseFloat(card.style.top) || 0) : 0;
+        if (this === card) return { top, width: 300 } as DOMRect;
+        if (card && this.previousElementSibling?.tagName === "H3") return { top: top + 70, width: 300 } as DOMRect;
+        return { top: 0, width: 300 } as DOMRect;
       });
     });
 
@@ -186,100 +182,81 @@ describe("Bookshelf 結合テスト", () => {
       vi.restoreAllMocks();
       vi.unstubAllGlobals();
       Object.defineProperty(Element.prototype, "animate", { value: undefined, configurable: true, writable: true });
-      if (getAnimations) Object.defineProperty(Element.prototype, "getAnimations", getAnimations);
-      else delete (Element.prototype as Partial<Element>).getAnimations;
+      Reflect.deleteProperty(window, "scrollY");
     });
 
-    const transforms = () => new Map(animate.mock.contexts.map((element, i) => [
+    const keyframes = () => new Map(animate.mock.contexts.map((element, i) => [
       element as Element,
       (animate.mock.calls[i] as unknown as [Keyframe[]])[0],
     ]));
 
-    it("広げたカードは押した本の表紙の高さから真上へ出て、切り替えると前のカードの写しが真下へ戻って消える。行の本はずれた分だけ戻す", () => {
+    it("初めて選ぶと上端のその場に現れ、切り替えでは動かさず、外すと写しをその場で消す", () => {
       const { container, rerender } = render(<BookshelfGrid {...props} selectedBook={null} />);
       rerender(<BookshelfGrid {...props} selectedBook={books[4]} />);
-      let frames = transforms();
-      const expanded = container.querySelector("[data-book-expanded]")!;
-      // 本5 の表紙は 40px にあり、広げたカードは 30px に出る。横には動かさない
-      expect(frames.get(expanded)).toEqual([{ transform: "translate(0px, 10px)", opacity: 0 }, { transform: "none", opacity: 1 }]);
-      // 差し込みで 1 段下がった本4 は、表紙の層と当たり判定が同じだけ戻る。上の行の本1 は動かない
-      const book4 = container.querySelector('[data-book-card="203"]')!;
-      expect(frames.get(book4)).toEqual([{ transform: "translate(-5px, -10px)" }, { transform: "none" }]);
-      expect(frames.get(book4.previousElementSibling!)).toEqual(frames.get(book4));
-      expect(frames.has(container.querySelector('[data-book-card="200"]')!)).toBe(false);
-
+      expect(keyframes().get(sticky(container))).toEqual([
+        { opacity: 0, transform: "translateY(-0.5rem)" },
+        { opacity: 1, transform: "none" },
+      ]);
       animate.mockClear();
       rerender(<BookshelfGrid {...props} selectedBook={books[1]} />);
-      frames = transforms();
-      const leaving = container.querySelector("[data-book-leaving]")!;
+      expect(animate).not.toHaveBeenCalled();
+      rerender(<BookshelfGrid {...props} selectedBook={null} />);
+      const leaving = container.querySelector<HTMLElement>("[data-book-leaving]")!;
       expect(leaving.getAttribute("aria-hidden")).toBe("true");
-      expect(frames.get(leaving)?.at(-1)).toMatchObject({ transform: expect.stringMatching(/^translate\(0px, /), opacity: 0 });
-      expect(frames.get(container.querySelector("[data-book-expanded]")!)?.[0]).toMatchObject({ transform: expect.stringMatching(/^translate\(0px, /) });
-      expect(Array.from(frames.values()).every((keyframes) =>
-        keyframes.every((frame) => Object.keys(frame).every((key) => key === "transform" || key === "opacity")),
-      )).toBe(true);
+      expect(leaving.style.position).toBe("absolute");
+      expect(keyframes().get(leaving)?.at(-1)).toEqual({ opacity: 0, transform: "translateY(-0.5rem)" });
     });
 
     it("prefers-reduced-motion のときは動かさない", () => {
       reduced = true;
-      const { rerender } = render(<BookshelfGrid {...props} selectedBook={books[1]} />);
+      const { container, rerender } = render(<BookshelfGrid {...props} selectedBook={null} />);
       rerender(<BookshelfGrid {...props} selectedBook={books[4]} />);
+      scrollTo(500);
+      fireEvent.click(pullButton()!);
+      rerender(<BookshelfGrid {...props} selectedBook={null} />);
       expect(animate).not.toHaveBeenCalled();
+      expect(container.querySelector("[data-book-leaving]")).toBeNull();
     });
 
-    describe("押した本の行を画面上の同じ位置に留める", () => {
-      let scrollBy: ReturnType<typeof vi.fn>;
-      beforeEach(() => {
-        scrollBy = vi.fn();
-        vi.stubGlobal("scrollBy", scrollBy);
-        // 一番下までスクロールしてあり、下に余りがない
-        Object.defineProperty(document.documentElement, "scrollHeight", { value: window.innerHeight + window.scrollY, configurable: true });
-      });
-      afterEach(() => {
-        Reflect.deleteProperty(document.documentElement, "scrollHeight");
-      });
+    it("下へスクロールすると著者の行まで隠れ、一番上に戻るまで隠れたまま。引き出すと全部見せ、下へスクロールした分だけ隠し直す", () => {
+      const { container } = render(<BookshelfGrid {...props} selectedBook={books[4]} />);
+      expect(sticky(container).style.top).toBe("-66px");
+      expect(pullButton()).toBeNull();
+      scrollTo(500);
+      expect(pullButton()).not.toBeNull();
+      scrollTo(480);
+      expect(pullButton()).not.toBeNull();
 
-      // 表紙は並び順に 10px ずつ下へ並ぶので、上に広げたカードが入った行の本は 10px 下がる
-      it("押した本がカードの差し込みでずれた分だけ瞬時にスクロールし、下に余りがなければ書架の下に足す", () => {
-        const { container, rerender } = render(<BookshelfGrid {...props} selectedBook={null} />);
-        fireEvent.click(screen.getByRole("button", { name: "本5を選択" }));
-        rerender(<BookshelfGrid {...props} selectedBook={books[4]} />);
-        expect(scrollBy).toHaveBeenCalledExactlyOnceWith(0, 10);
-        expect((container.firstElementChild as HTMLElement).style.paddingBottom).toBe("10px");
-      });
+      fireEvent.click(pullButton()!);
+      expect(sticky(container).style.top).toBe("0px");
+      expect(pullButton()).toBeNull();
+      expect(window.scrollY).toBe(480);
+      expect(keyframes().get(sticky(container))).toEqual([{ transform: "translateY(-66px)" }, { transform: "none" }]);
+      scrollTo(470);
+      expect(sticky(container).style.top).toBe("0px");
+      scrollTo(500);
+      expect(sticky(container).style.top).toBe("-30px");
+      scrollTo(600);
+      expect(sticky(container).style.top).toBe("-66px");
+      expect(pullButton()).not.toBeNull();
+      scrollTo(550);
+      expect(sticky(container).style.top).toBe("-66px");
 
-      it("別の本へ切り替えても押した本の位置に合わせ、動かない行は補正しない", () => {
-        const { rerender } = render(<BookshelfGrid {...props} selectedBook={books[4]} />);
-        fireEvent.click(screen.getByRole("button", { name: "本2を選択" }));
-        rerender(<BookshelfGrid {...props} selectedBook={books[1]} />);
-        // 本2 は 10px から、上に差し込まれたカードの分 20px へ下がる
-        expect(scrollBy).toHaveBeenCalledExactlyOnceWith(0, 10);
-        scrollBy.mockClear();
-        fireEvent.click(screen.getByRole("button", { name: "本3を選択" }));
-        rerender(<BookshelfGrid {...props} selectedBook={books[2]} />);
-        expect(scrollBy).toHaveBeenCalledExactlyOnceWith(0, 0);
-      });
+      scrollTo(0);
+      expect(pullButton()).toBeNull();
+    });
 
-      it("格納では前に選んでいた本の行に合わせる", () => {
-        const { rerender } = render(<BookshelfGrid {...props} selectedBook={books[4]} />);
-        rerender(<BookshelfGrid {...props} selectedBook={null} />);
-        expect(scrollBy).toHaveBeenCalledExactlyOnceWith(0, -10);
-      });
-
-      it("押さずに選ばれたときはスクロールしない", () => {
-        const { rerender } = render(<BookshelfGrid {...props} selectedBook={null} />);
-        rerender(<BookshelfGrid {...props} selectedBook={books[4]} />);
-        expect(scrollBy).not.toHaveBeenCalled();
-      });
-
-      it("prefers-reduced-motion でも補正する", () => {
-        reduced = true;
-        const { rerender } = render(<BookshelfGrid {...props} selectedBook={null} />);
-        fireEvent.click(screen.getByRole("button", { name: "本5を選択" }));
-        rerender(<BookshelfGrid {...props} selectedBook={books[4]} />);
-        expect(scrollBy).toHaveBeenCalledExactlyOnceWith(0, 10);
-        expect(animate).not.toHaveBeenCalled();
-      });
+    it("押した本は選ぶだけで、本の並びもスクロール位置も変えない", () => {
+      const onSelect = vi.fn();
+      const scrollBy = vi.fn();
+      vi.stubGlobal("scrollBy", scrollBy);
+      const { container } = render(<BookshelfGrid {...props} onSelect={onSelect} selectedBook={books[0]} />);
+      const order = () => Array.from(container.querySelectorAll("[data-book-card]"), (card) => card.getAttribute("data-book-card"));
+      const before = order();
+      fireEvent.click(screen.getByRole("button", { name: "本4を選択" }));
+      expect(onSelect).toHaveBeenCalledWith(books[3]);
+      expect(order()).toEqual(before);
+      expect(scrollBy).not.toHaveBeenCalled();
     });
   });
 
