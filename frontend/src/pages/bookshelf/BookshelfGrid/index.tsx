@@ -27,7 +27,7 @@ export const BookshelfGrid = ({
   const expandedIsbn = expanded?.isbn;
 
   // 広げたカードは書架の上端に貼り付け、下へスクロールするとカードの下の余白と枠だけが残るまで上へ隠す。
-  // 隠れているあいだはカードのどこを押しても引き出し、別の本に切り替えたときも引き出す。
+  // 隠れているあいだはカードのどこを押しても引き出し、本を選んだときや別の本に切り替えたときも引き出す。
   // 引き出したあとは、そのときのスクロール位置から下へ動いた分だけ隠し直す。
   const hideRef = useRef(0);
   const pullRef = useRef<number | null>(null);
@@ -59,8 +59,8 @@ export const BookshelfGrid = ({
       placeRef.current();
     };
     const place = () => placeRef.current();
-    // committedRef はこの後の effect で更新されるので、ここではまだ前に選んでいた本を指す。
-    if (committedRef.current !== undefined && committedRef.current !== expandedIsbn) pullRef.current = window.scrollY;
+    // committedRef はこの後の effect で更新されるので、ここではまだ前に選んでいた本（なければ undefined）を指す。
+    if (committedRef.current !== expandedIsbn) pullRef.current = window.scrollY;
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(sticky);

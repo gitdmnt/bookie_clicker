@@ -273,6 +273,17 @@ describe("Bookshelf 結合テスト", () => {
       expect(sticky(container).style.top).toBe("-181px");
     });
 
+    it("何も選んでいない状態で下へスクロールしてから本を選ぶと、スクロール位置はそのままで全部見せ、下へスクロールした分だけ隠し直す", () => {
+      const { container, rerender } = render(<BookshelfGrid {...props} selectedBook={null} />);
+      scrollTo(500);
+      rerender(<BookshelfGrid {...props} selectedBook={books[4]} />);
+      expect(sticky(container).style.top).toBe("0px");
+      expect(marker(container)).toBeNull();
+      expect(window.scrollY).toBe(500);
+      scrollTo(520);
+      expect(sticky(container).style.top).toBe("-20px");
+    });
+
     it("押した本は選ぶだけで、本の並びもスクロール位置も変えない", () => {
       const onSelect = vi.fn();
       const scrollBy = vi.fn();
