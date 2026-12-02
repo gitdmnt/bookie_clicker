@@ -4,7 +4,7 @@
  * API モックを使い、書籍の表示・検索・追加フローをテストする。
  */
 import React from "react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, waitFor, screen, fireEvent } from "@testing-library/react";
 import { createBook } from "@/__tests__/helpers";
 
@@ -116,6 +116,83 @@ describe("Bookshelf 結合テスト", () => {
     } finally {
       rect.mockRestore();
     }
+  });
+
+  it("折り畳みカードは基準の重なり順の当たり判定で受け、表紙の層はマウスを受けずにその状態で前に出る", () => {
+    const onSelect = vi.fn();
+    const { container } = render(<BookCard book={book1} isActive={false} onSelect={onSelect} />);
+    const hit = screen.getByRole("button", { name: `${book1.title}を選択` });
+    const cover = hit.nextElementSibling as HTMLElement;
+    expect(cover.hasAttribute("data-book-card")).toBe(true);
+    expect(hit.className).toContain("peer");
+    expect(cover.className).toContain("pointer-events-none");
+    expect(cover.className).toContain("peer-hover:!z-20");
+    expect(cover.className).toContain("peer-focus-visible:!z-20");
+    expect(cover.className).not.toMatch(/(^|\s)hover:!z-20/);
+    expect(Number(hit.style.zIndex)).toBeGreaterThan(20);
+    expect(cover.querySelector("button")).toBeNull();
+    fireEvent.click(hit);
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(container.querySelector("button button")).toBeNull();
+  });
+
+  describe("選択の切り替えの動き", () => {
+    const books = Array.from({ length: 6 }, (_, i) => createBook(200 + i, { title: `本${i + 1}` }));
+    const props = { books, onSelect: vi.fn(), setPage };
+    let reduced = false;
+    const animate = vi.fn();
+    const getAnimations = Object.getOwnPropertyDescriptor(Element.prototype, "getAnimations");
+
+    beforeEach(() => {
+      reduced = false;
+      animate.mockClear();
+      Object.defineProperty(Element.prototype, "animate", { value: animate, configurable: true, writable: true });
+      Object.defineProperty(Element.prototype, "getAnimations", { value: () => [], configurable: true, writable: true });
+      vi.stubGlobal("matchMedia", () => ({ matches: reduced }));
+      // 測定用の行は 3 冊ずつ折り返し、表示側は表紙の並び順で横に並ぶものとする
+      vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+        const parent = this.parentElement;
+        if (parent?.getAttribute("aria-hidden") === "true") {
+          return { top: Math.floor(Array.from(parent.children).indexOf(this) / 3) * 100, width: 300 } as DOMRect;
+        }
+        const covers = Array.from(document.querySelectorAll("[data-book-card]"), (card) => card.firstElementChild);
+        return { left: covers.indexOf(this) * 50, top: 0, width: 300 } as DOMRect;
+      });
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+      Object.defineProperty(Element.prototype, "animate", { value: undefined, configurable: true, writable: true });
+      if (getAnimations) Object.defineProperty(Element.prototype, "getAnimations", getAnimations);
+      else delete (Element.prototype as Partial<Element>).getAnimations;
+    });
+
+    it("動いた本の表紙と当たり判定を元の位置から transform で戻し、広がった書誌情報を opacity で出す", () => {
+      const { rerender } = render(<BookshelfGrid {...props} selectedBook={books[1]} />);
+      expect(animate).not.toHaveBeenCalled();
+      rerender(<BookshelfGrid {...props} selectedBook={books[4]} />);
+      const moved = new Map<Element, string>();
+      animate.mock.contexts.forEach((element, i) => {
+        const [first] = animate.mock.calls[i][0] as Keyframe[];
+        if (first.transform) moved.set(element as Element, String(first.transform));
+        else expect(animate.mock.calls[i][0]).toEqual([{ opacity: 0 }, { opacity: 1 }]);
+      });
+      const frame = document.querySelector('[data-book-card="201"]')!;
+      // 本2 は選択を外れて行の先頭から 2 番目へ移る。表紙の層と当たり判定が同じ距離だけ戻る
+      expect(moved.get(frame)).toBe("translate(-50px, 0px)");
+      expect(moved.get(frame.previousElementSibling!)).toBe("translate(-50px, 0px)");
+      expect(animate.mock.calls.every(([keyframes]) =>
+        (keyframes as Keyframe[]).every((frame) => Object.keys(frame).every((key) => key === "transform" || key === "opacity")),
+      )).toBe(true);
+    });
+
+    it("prefers-reduced-motion のときは動かさない", () => {
+      reduced = true;
+      const { rerender } = render(<BookshelfGrid {...props} selectedBook={books[1]} />);
+      rerender(<BookshelfGrid {...props} selectedBook={books[4]} />);
+      expect(animate).not.toHaveBeenCalled();
+    });
   });
 
   it("追加モードの選択中カードに追加ボタンを表示する", () => {

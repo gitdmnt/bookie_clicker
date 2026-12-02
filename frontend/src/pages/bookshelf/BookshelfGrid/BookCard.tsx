@@ -19,14 +19,25 @@ export const BookCard = ({
   onCoverUploaded?: (imageUrl: string) => void;
 }) => (
   <div
-    className={`group my-2 ${isActive ? "w-full" : ""}`}
+    className={`group my-2 ${isActive ? "w-full" : "relative"}`}
     onClick={() => {
       if (isActive && !isAddMode) setPage?.(2);
       else onSelect();
     }}
   >
+    {/* 折り畳んだカードは、透明な当たり判定を基準の重なり順（後の本が上）で表紙の層より上に置き、前に出た表紙にマウスを奪わせない */}
+    {!isActive && (
+      <button
+        type="button"
+        data-book-hit
+        className="peer absolute top-0 bottom-0 left-0 -right-12"
+        style={{ zIndex: 30 }}
+        aria-label={isAddMode ? `${book.title}を追加` : `${book.title}を選択`}
+      />
+    )}
     <div
-      className="flex flex-row gap-4 rounded-lg border-3 border-black box-content bg-nb-pink-50 shadow-brutal-pink hover:shadow-brutal-pink-lg hover:!z-20"
+      data-book-card={book.isbn}
+      className={`flex flex-row gap-4 rounded-lg border-3 border-black box-content bg-nb-pink-50 shadow-brutal-pink ${isActive ? "hover:shadow-brutal-pink-lg" : "pointer-events-none peer-hover:!z-20 peer-focus-visible:!z-20"}`}
       style={{
         width: isActive ? "calc(100% - 2.5rem)" : "6rem",
         marginRight: isActive ? "0rem" : "-3rem",
@@ -37,20 +48,31 @@ export const BookCard = ({
         boxShadow: isActive ? undefined : "2px 2px 0 black",
       }}
     >
-      <button
-        type="button"
-        className="shrink-0"
-        aria-label={isAddMode ? `${book.title}を追加` : isActive ? `${book.title}の記録` : `${book.title}を選択`}
-      >
-        <BookCover
-          src={book.imageUrl}
-          title={book.title}
-          loading="lazy"
-          className="w-24 h-36 object-cover rounded border-2 border-black text-3xl"
-        />
-      </button>
+      {isActive ? (
+        <button
+          type="button"
+          className="shrink-0"
+          aria-label={isAddMode ? `${book.title}を追加` : `${book.title}の記録`}
+        >
+          <BookCover
+            src={book.imageUrl}
+            title={book.title}
+            loading="lazy"
+            className="w-24 h-36 object-cover rounded border-2 border-black text-3xl"
+          />
+        </button>
+      ) : (
+        <div className="shrink-0">
+          <BookCover
+            src={book.imageUrl}
+            title={book.title}
+            loading="lazy"
+            className="w-24 h-36 object-cover rounded border-2 border-black text-3xl"
+          />
+        </div>
+      )}
       {isActive && (
-        <div className="flex-1 flex flex-col items-start justify-between text-left overflow-hidden min-h-0">
+        <div data-book-details className="flex-1 flex flex-col items-start justify-between text-left overflow-hidden min-h-0">
           <button type="button" className="space-y-1.5 overflow-hidden w-full text-left">
             <h3 className="text-base font-black text-black leading-tight line-clamp-2">
               {book.title}
