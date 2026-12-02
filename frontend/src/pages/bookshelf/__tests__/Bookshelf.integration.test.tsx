@@ -226,6 +226,61 @@ describe("Bookshelf 結合テスト", () => {
       rerender(<BookshelfGrid {...props} selectedBook={books[4]} />);
       expect(animate).not.toHaveBeenCalled();
     });
+
+    describe("押した本の行を画面上の同じ位置に留める", () => {
+      let scrollBy: ReturnType<typeof vi.fn>;
+      beforeEach(() => {
+        scrollBy = vi.fn();
+        vi.stubGlobal("scrollBy", scrollBy);
+        // 一番下までスクロールしてあり、下に余りがない
+        Object.defineProperty(document.documentElement, "scrollHeight", { value: window.innerHeight + window.scrollY, configurable: true });
+      });
+      afterEach(() => {
+        Reflect.deleteProperty(document.documentElement, "scrollHeight");
+      });
+
+      // 表紙は並び順に 10px ずつ下へ並ぶので、上に広げたカードが入った行の本は 10px 下がる
+      it("押した本がカードの差し込みでずれた分だけ瞬時にスクロールし、下に余りがなければ書架の下に足す", () => {
+        const { container, rerender } = render(<BookshelfGrid {...props} selectedBook={null} />);
+        fireEvent.click(screen.getByRole("button", { name: "本5を選択" }));
+        rerender(<BookshelfGrid {...props} selectedBook={books[4]} />);
+        expect(scrollBy).toHaveBeenCalledExactlyOnceWith(0, 10);
+        expect((container.firstElementChild as HTMLElement).style.paddingBottom).toBe("10px");
+      });
+
+      it("別の本へ切り替えても押した本の位置に合わせ、動かない行は補正しない", () => {
+        const { rerender } = render(<BookshelfGrid {...props} selectedBook={books[4]} />);
+        fireEvent.click(screen.getByRole("button", { name: "本2を選択" }));
+        rerender(<BookshelfGrid {...props} selectedBook={books[1]} />);
+        // 本2 は 10px から、上に差し込まれたカードの分 20px へ下がる
+        expect(scrollBy).toHaveBeenCalledExactlyOnceWith(0, 10);
+        scrollBy.mockClear();
+        fireEvent.click(screen.getByRole("button", { name: "本3を選択" }));
+        rerender(<BookshelfGrid {...props} selectedBook={books[2]} />);
+        expect(scrollBy).toHaveBeenCalledExactlyOnceWith(0, 0);
+      });
+
+      it("格納では前に選んでいた本の行に合わせる", () => {
+        const { rerender } = render(<BookshelfGrid {...props} selectedBook={books[4]} />);
+        rerender(<BookshelfGrid {...props} selectedBook={null} />);
+        expect(scrollBy).toHaveBeenCalledExactlyOnceWith(0, -10);
+      });
+
+      it("押さずに選ばれたときはスクロールしない", () => {
+        const { rerender } = render(<BookshelfGrid {...props} selectedBook={null} />);
+        rerender(<BookshelfGrid {...props} selectedBook={books[4]} />);
+        expect(scrollBy).not.toHaveBeenCalled();
+      });
+
+      it("prefers-reduced-motion でも補正する", () => {
+        reduced = true;
+        const { rerender } = render(<BookshelfGrid {...props} selectedBook={null} />);
+        fireEvent.click(screen.getByRole("button", { name: "本5を選択" }));
+        rerender(<BookshelfGrid {...props} selectedBook={books[4]} />);
+        expect(scrollBy).toHaveBeenCalledExactlyOnceWith(0, 10);
+        expect(animate).not.toHaveBeenCalled();
+      });
+    });
   });
 
   it("追加モードの選択中カードに追加ボタンを表示する", () => {

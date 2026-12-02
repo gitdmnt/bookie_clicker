@@ -71,24 +71,45 @@ export const BookshelfGrid = ({
     };
   }
 
+  // 押した本の行（格納では前に選んでいた本の行）は、差し込みと取り除きでずれた分だけ瞬時にスクロールして画面上の同じ位置に留める。
+  // 押す前の位置は動いている途中なら見えている位置なので、行の本の FLIP はその行では動きなしになり、揺れない。
+  // 最下部では補正に要る分だけ書架の下に余白を足す。押さずに選ばれたとき（読み込み直後の自動選択など）は補正しない。
+  const pressedRef = useRef<number>();
+
   // 広げたカードは押した本の表紙の高さから真上へ出し、前に広げていたカードは写しを自分の行の本の表紙の高さへ真下に戻して消す。
   // 行の本は並びを変えず、カードの差し込みで上下にずれる分だけ元の位置から戻す（FLIP）。
   useLayoutEffect(() => {
     const before = beforeRef.current;
     const previous = committedIsbnRef.current;
+    const pressed = pressedRef.current;
     beforeRef.current = null;
+    pressedRef.current = undefined;
     committedIsbnRef.current = expandedIsbn;
     const grid = gridRef.current;
-    if (expandedIsbn === previous || !before || !grid || typeof grid.animate !== "function") return;
-    grid.querySelectorAll("[data-book-leaving]").forEach((node) => node.remove());
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    grid
-      .querySelectorAll("[data-book-card], [data-book-hit], [data-book-expanded]")
-      .forEach((element) => element.getAnimations().forEach((animation) => animation.cancel()));
-    const timing = { duration: 200, easing: "ease-out" };
-    const move = (dx: number, dy: number) => `translate(${dx}px, ${dy}px)`;
+    if (expandedIsbn === previous || !before || !grid) return;
+    const animates = typeof grid.animate === "function";
+    if (animates) {
+      grid.querySelectorAll("[data-book-leaving]").forEach((node) => node.remove());
+      grid
+        .querySelectorAll("[data-book-card], [data-book-hit], [data-book-expanded]")
+        .forEach((element) => element.getAnimations().forEach((animation) => animation.cancel()));
+    }
     const coverOf = (isbn: number) =>
       grid.querySelector(`[data-book-card="${isbn}"]`)?.firstElementChild?.getBoundingClientRect();
+
+    const anchor = expandedIsbn === undefined ? previous : pressed === expandedIsbn ? pressed : undefined;
+    const anchorFrom = anchor === undefined ? undefined : before.covers.get(String(anchor));
+    if (anchor !== undefined && anchorFrom) {
+      grid.style.paddingBottom = "";
+      const dy = coverOf(anchor)!.top - anchorFrom.top;
+      const room = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
+      if (dy > room) grid.style.paddingBottom = `${dy - room}px`;
+      window.scrollBy(0, dy);
+    }
+
+    if (!animates || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const timing = { duration: 200, easing: "ease-out" };
+    const move = (dx: number, dy: number) => `translate(${dx}px, ${dy}px)`;
 
     grid.querySelectorAll<HTMLElement>("[data-book-card]").forEach((card) => {
       const from = before.covers.get(card.dataset.bookCard!);
@@ -146,7 +167,9 @@ export const BookshelfGrid = ({
       book={book}
       isActive={isActive}
       onSelect={() => {
-        if (book.isbn !== selectedIsbn) onSelect(book);
+        if (book.isbn === selectedIsbn) return;
+        pressedRef.current = book.isbn;
+        onSelect(book);
       }}
       setPage={isAddMode ? undefined : setPage}
       isAddMode={isAddMode}
