@@ -34,6 +34,7 @@ vi.mock("@/utils/isbn", () => ({
 // vi.mock の後にインポート
 import { Bookshelf } from "@/pages/bookshelf";
 import { BookCard } from "@/pages/bookshelf/BookshelfGrid/BookCard";
+import { BookshelfGrid } from "@/pages/bookshelf/BookshelfGrid";
 import { readCache, setCacheUser, writeCache } from "@/utils/cache";
 
 describe("Bookshelf 結合テスト", () => {
@@ -92,6 +93,29 @@ describe("Bookshelf 結合テスト", () => {
     expect(setPage).toHaveBeenCalledTimes(1);
     expect(setPage).toHaveBeenCalledWith(0);
     expect(container.querySelector("button button")).toBeNull();
+  });
+
+  it("選んだ本を元の行の直前に広げ、他の行と本の順序を保つ", () => {
+    const books = Array.from({ length: 9 }, (_, i) => createBook(100 + i, { title: `本${i + 1}` }));
+    const rect = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      const parent = this.parentElement;
+      const index = parent?.getAttribute("aria-hidden") === "true"
+        ? Array.from(parent.children).indexOf(this) : 0;
+      return { top: Math.floor(index / 3) * 100, width: 300 } as DOMRect;
+    });
+    try {
+      const props = { books, onSelect: vi.fn(), setPage };
+      const { container, rerender } = render(<BookshelfGrid {...props} selectedBook={books[4]} />);
+      const titles = () => Array.from(container.querySelectorAll("img")).map((img) => img.alt);
+      expect(titles()).toEqual(["本1", "本2", "本3", "本5", "本4", "本6", "本7", "本8", "本9"]);
+      rerender(<BookshelfGrid {...props} selectedBook={books[7]} />);
+      expect(titles()).toEqual(["本1", "本2", "本3", "本4", "本5", "本6", "本8", "本7", "本9"]);
+      rerender(<BookshelfGrid {...props} selectedBook={null} />);
+      expect(titles()).toEqual(books.map((book) => book.title));
+      expect(books.map((book) => book.title)).toEqual(Array.from({ length: 9 }, (_, i) => `本${i + 1}`));
+    } finally {
+      rect.mockRestore();
+    }
   });
 
   it("追加モードの選択中カードに追加ボタンを表示する", () => {
