@@ -16,7 +16,7 @@ export const Timer = ({
   onOpenForm,
   isFormOpen,
 }: {
-  states: { time: StopwatchTime; isRunning: boolean };
+  states: { time: StopwatchTime; isRunning: boolean; error?: string | null };
   laps: Lap[];
   book: Book | null;
   handlers: {
@@ -74,6 +74,11 @@ export const Timer = ({
           onOpenForm={onOpenForm}
           isFormOpen={isFormOpen}
         />
+        {states.error && (
+          <p role="alert" className="text-sm font-bold text-nb-pink-700">
+            {states.error}
+          </p>
+        )}
       </div>
       <BookInfoModal
         book={book}

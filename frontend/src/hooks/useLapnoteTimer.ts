@@ -7,6 +7,7 @@ import {
   timerLap,
   onTimerTick,
   saveTimerSession,
+  apiErrorMessage,
 } from "@/utils/api";
 import {
   computeFirstPage,
@@ -18,6 +19,7 @@ import { useEffect, useRef, useState } from "react";
 export const useLapnoteTimer = () => {
   // Timer states
   const [isRunning, setIsRunning] = useState(false);
+  const [timerError, setTimerError] = useState<string | null>(null);
   const [time, setTime] = useState<StopwatchTime>({
     h: 0,
     m: 0,
@@ -68,14 +70,25 @@ export const useLapnoteTimer = () => {
   };
 
   // Handlers to Start / Stop / Lap / Reset
+  // 表示は押した直後に切り替え、API の応答は待たない。失敗したら元に戻す。
+  // API は押した順に呼ぶ。開始の応答前に停止を押しても、開始が済んでから止める。
+  const timerOps = useRef<Promise<void>>(Promise.resolve());
+  const inOrder = (op: () => Promise<void>) => {
+    const next = timerOps.current.catch(() => {}).then(op);
+    timerOps.current = next;
+    return next;
+  };
+
   const handleStart = async () => {
+    setIsRunning(true);
+    setTimerError(null);
+    textareaRef.current?.focus();
     try {
-      await startTimer().then(() => {
-        setIsRunning(true);
-        textareaRef.current?.focus();
-      });
+      await inOrder(startTimer);
     } catch (error) {
       console.error("timer_start failed", error);
+      setIsRunning(false);
+      setTimerError(`タイマーを開始できませんでした: ${apiErrorMessage(error)}`);
     } finally {
       await refreshTime();
     }
@@ -100,25 +113,29 @@ export const useLapnoteTimer = () => {
   };
 
   const handleStop = async () => {
+    setIsRunning(false);
+    setTimerError(null);
     try {
-      await stopTimer().then(() => {
-        setIsRunning(false); // should be false
-      });
+      await inOrder(stopTimer);
     } catch (error) {
       console.error("timer_stop failed", error);
+      setIsRunning(true);
+      setTimerError(`タイマーを止められませんでした: ${apiErrorMessage(error)}`);
     } finally {
       await refreshTime();
     }
   };
 
   const handleReset = async () => {
+    setIsRunning(false);
+    setTime({ h: 0, m: 0, s: 0 });
+    setLaps([]);
     try {
-      await resetTimer().then(() => {
-        setIsRunning(false); // should be false
-      });
+      await inOrder(resetTimer);
     } catch (error) {
       console.error("timer_reset failed", error);
     } finally {
+      // 失敗していても、保存済みの時間とラップを読み直す
       await refreshTime();
       await refreshLapnoteLogs();
     }
@@ -175,6 +192,7 @@ export const useLapnoteTimer = () => {
   const timerStates = {
     isRunning,
     time,
+    error: timerError,
   };
   const timerHandlers = {
     handleStart,

@@ -1,5 +1,5 @@
 import { Icon } from "@/components/ui/Icon";
-import type { RefObject } from "react";
+import { useRef, useState, type RefObject } from "react";
 import Button from "@/components/ui/Button";
 import { motion } from "framer-motion";
 import { SingleSlider } from "@/components/ui/RangeSlider";
@@ -25,6 +25,25 @@ export const LapnoteForm = ({
   book: Book | null;
 }) => {
   const maxPage = book?.pageCount || 500;
+  const pageInputRef = useRef<HTMLInputElement>(null);
+  // 入力欄の文字列。空や打ちかけを許すため数値と別に持つ。null の間は refPage を表示する
+  const [pageText, setPageText] = useState<string | null>(null);
+  const toPage = (text: string) => {
+    const n = Number(text);
+    return text !== "" && Number.isInteger(n) && n >= 1 ? n : null;
+  };
+  const setPage = (value: number) => {
+    setPageText(null);
+    setRefPage(value);
+  };
+  // 記録するときに入力欄を検証し、ページ番号でなければブラウザの検証メッセージを出す
+  const onRecord = () => {
+    if (pageText !== null && toPage(pageText) === null) {
+      pageInputRef.current?.reportValidity();
+      return;
+    }
+    handleLap();
+  };
 
   return (
     <motion.div
@@ -46,23 +65,29 @@ export const LapnoteForm = ({
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => setRefPage(Math.max(1, refPage - 1))}
+                onClick={() => setPage(Math.max(1, refPage - 1))}
                 className="w-8 h-8 rounded-md border-2 border-black bg-white hover:bg-nb-pink-100 font-bold text-lg flex items-center justify-center shadow-brutal-sm active:shadow-none active:translate-x-[1px] active:translate-y-[1px] transition-all"
                 aria-label="Previous page"
               >
                 −
               </button>
               <input
+                ref={pageInputRef}
                 type="number"
-                value={refPage}
+                value={pageText ?? refPage}
                 min={1}
                 max={maxPage}
-                onChange={(e) => setRefPage(Number(e.target.value) || 1)}
+                required
+                onChange={(e) => {
+                  setPageText(e.target.value);
+                  const page = toPage(e.target.value);
+                  if (page !== null) setRefPage(page);
+                }}
                 className="w-20 rounded-lg border-2 border-black px-2 py-1 font-bold text-center text-lg bg-nb-yellow focus:outline-none focus:ring-2 focus:ring-nb-pink-300 transition-all"
               />
               <button
                 type="button"
-                onClick={() => setRefPage(Math.min(maxPage, refPage + 1))}
+                onClick={() => setPage(Math.min(maxPage, refPage + 1))}
                 className="w-8 h-8 rounded-md border-2 border-black bg-white hover:bg-nb-pink-100 font-bold text-lg flex items-center justify-center shadow-brutal-sm active:shadow-none active:translate-x-[1px] active:translate-y-[1px] transition-all"
                 aria-label="Next page"
               >
@@ -77,7 +102,7 @@ export const LapnoteForm = ({
             min={1}
             max={maxPage}
             value={refPage}
-            onChange={setRefPage}
+            onChange={setPage}
             color="pink"
           />
         </div>
@@ -95,7 +120,7 @@ export const LapnoteForm = ({
           <Button
             type="button"
             variant="primary"
-            onClick={handleLap}
+            onClick={onRecord}
             className="flex-1 flex items-center justify-center gap-2"
           >
             <svg

@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef } from "react";
 
 interface RangeSliderProps {
   min: number;
@@ -25,7 +25,6 @@ export const SingleSlider = ({
   color = "pink",
 }: SingleSliderProps) => {
   const trackRef = useRef<HTMLDivElement>(null);
-  const [dragging, setDragging] = useState(false);
 
   const getValueFromPosition = (clientX: number): number => {
     if (!trackRef.current) return min;
@@ -37,33 +36,18 @@ export const SingleSlider = ({
     return Math.round(min + percentage * (max - min));
   };
 
-  const handleMouseDown = (e: React.MouseEvent) => {
+  // pointer events はマウスとタッチの両方で届く。押した要素が指を離すまで受け続ける
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     e.preventDefault();
-    setDragging(true);
-    const newValue = getValueFromPosition(e.clientX);
-    onChange(newValue);
+    e.currentTarget.setPointerCapture(e.pointerId);
+    onChange(getValueFromPosition(e.clientX));
   };
 
-  useEffect(() => {
-    if (!dragging) return;
-
-    const handleMouseMove = (e: MouseEvent) => {
-      const newValue = getValueFromPosition(e.clientX);
-      onChange(newValue);
-    };
-
-    const handleMouseUp = () => {
-      setDragging(false);
-    };
-
-    document.addEventListener("mousemove", handleMouseMove);
-    document.addEventListener("mouseup", handleMouseUp);
-
-    return () => {
-      document.removeEventListener("mousemove", handleMouseMove);
-      document.removeEventListener("mouseup", handleMouseUp);
-    };
-  }, [dragging, min, max, onChange]);
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      onChange(getValueFromPosition(e.clientX));
+    }
+  };
 
   const percentage = ((value - min) / (max - min)) * 100;
   const thumbColor = color === "yellow" ? "bg-nb-yellow" : "bg-nb-pink-500";
@@ -73,9 +57,10 @@ export const SingleSlider = ({
 
   return (
     <div
-      className="relative h-3 cursor-pointer"
+      className="relative h-3 cursor-pointer touch-none"
       ref={trackRef}
-      onMouseDown={handleMouseDown}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
     >
       {/* Background track */}
       <div className="absolute inset-0 rounded-full border-3 border-black bg-white shadow-brutal-sm" />
@@ -121,46 +106,40 @@ export const RangeSlider = ({
     return Math.round(min + percentage * (max - min));
   };
 
-  const handleMouseDown = (thumb: "start" | "end") => (e: React.MouseEvent) => {
-    e.preventDefault();
-    setDragging(thumb);
-  };
+  // つまみを押したら、指を離すまでトラックが pointer events を受け続ける
+  const handlePointerDown =
+    (thumb: "start" | "end") => (e: React.PointerEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      trackRef.current?.setPointerCapture(e.pointerId);
+      setDragging(thumb);
+    };
 
-  useEffect(() => {
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!dragging) return;
+    const value = getValueFromPosition(e.clientX);
 
-    const handleMouseMove = (e: MouseEvent) => {
-      const value = getValueFromPosition(e.clientX);
-
-      if (dragging === "start") {
-        if (value <= valueEnd) {
-          onChangeStart(value);
-        }
-      } else {
-        if (value >= valueStart) {
-          onChangeEnd(value);
-        }
+    if (dragging === "start") {
+      if (value <= valueEnd) {
+        onChangeStart(value);
       }
-    };
-
-    const handleMouseUp = () => {
-      setDragging(null);
-    };
-
-    document.addEventListener("mousemove", handleMouseMove);
-    document.addEventListener("mouseup", handleMouseUp);
-
-    return () => {
-      document.removeEventListener("mousemove", handleMouseMove);
-      document.removeEventListener("mouseup", handleMouseUp);
-    };
-  }, [dragging, min, max, valueStart, valueEnd, onChangeStart, onChangeEnd]);
+    } else {
+      if (value >= valueStart) {
+        onChangeEnd(value);
+      }
+    }
+  };
 
   const startPercentage = ((valueStart - min) / (max - min)) * 100;
   const endPercentage = ((valueEnd - min) / (max - min)) * 100;
 
   return (
-    <div className="relative h-3 cursor-pointer" ref={trackRef}>
+    <div
+      className="relative h-3 cursor-pointer touch-none"
+      ref={trackRef}
+      onPointerMove={handlePointerMove}
+      onPointerUp={() => setDragging(null)}
+      onPointerCancel={() => setDragging(null)}
+    >
       {/* Background track */}
       <div className="absolute inset-0 rounded-full border-3 border-black bg-white shadow-brutal-sm" />
 
@@ -180,7 +159,7 @@ export const RangeSlider = ({
           left: `${startPercentage}%`,
           transform: `translate(-50%, -50%)`,
         }}
-        onMouseDown={handleMouseDown("start")}
+        onPointerDown={handlePointerDown("start")}
       />
 
       {/* End thumb */}
@@ -190,7 +169,7 @@ export const RangeSlider = ({
           left: `${endPercentage}%`,
           transform: `translate(-50%, -50%)`,
         }}
-        onMouseDown={handleMouseDown("end")}
+        onPointerDown={handlePointerDown("end")}
       />
     </div>
   );
