@@ -148,7 +148,7 @@ describe("Bookshelf 結合テスト", () => {
     expect(container.querySelector("button button")).toBeNull();
   });
 
-  describe("広げたカードの出入りと半分隠す動き", () => {
+  describe("広げたカードの出入りと隠す動き", () => {
     const books = Array.from({ length: 6 }, (_, i) => createBook(200 + i, { title: `本${i + 1}` }));
     const props = { books, onSelect: vi.fn(), setPage };
     let reduced = false;
@@ -159,7 +159,8 @@ describe("Bookshelf 結合テスト", () => {
       scrollY = y;
       fireEvent.scroll(window);
     };
-    const pullButton = () => screen.queryByRole("button", { name: "カードを全部見せる" });
+    const marker = (container: HTMLElement) => container.querySelector("[data-book-expanded] > span[aria-hidden]");
+    const pullOut = (container: HTMLElement) => fireEvent.click(sticky(container).querySelector("[data-book-expanded]")!);
 
     beforeEach(() => {
       reduced = false;
@@ -168,14 +169,18 @@ describe("Bookshelf 結合テスト", () => {
       Object.defineProperty(Element.prototype, "animate", { value: animate, configurable: true, writable: true });
       Object.defineProperty(window, "scrollY", { get: () => scrollY, configurable: true });
       vi.stubGlobal("matchMedia", () => ({ matches: reduced }));
-      // 書架は画面の 100px から始まり、広げたカードは style.top の位置で貼り付く。著者の行はカードの上端から 70px
+      // 書架は画面の 100px から始まり、広げたカードは style.top の位置で貼り付く。カードの下端は上端から 200px、下の余白と枠は 19px
       vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
         const card = this.closest<HTMLElement>("[data-book-sticky]");
         const top = card ? Math.max(100 - scrollY, parseFloat(card.style.top) || 0) : 0;
-        if (this === card) return { top, width: 300 } as DOMRect;
-        if (card && this.previousElementSibling?.tagName === "H3") return { top: top + 70, width: 300 } as DOMRect;
+        if (this === card) return { top, bottom: top + 208, width: 300 } as DOMRect;
+        if (card && this.hasAttribute("data-book-expanded")) return { top: top + 8, bottom: top + 200, width: 300 } as DOMRect;
         return { top: 0, width: 300 } as DOMRect;
       });
+      const computed = window.getComputedStyle.bind(window);
+      vi.spyOn(window, "getComputedStyle").mockImplementation((element) => element.hasAttribute("data-book-expanded")
+        ? { paddingBottom: "16px", borderBottomWidth: "3px" } as CSSStyleDeclaration
+        : computed(element));
     });
 
     afterEach(() => {
@@ -212,37 +217,44 @@ describe("Bookshelf 結合テスト", () => {
       const { container, rerender } = render(<BookshelfGrid {...props} selectedBook={null} />);
       rerender(<BookshelfGrid {...props} selectedBook={books[4]} />);
       scrollTo(500);
-      fireEvent.click(pullButton()!);
+      pullOut(container);
       rerender(<BookshelfGrid {...props} selectedBook={null} />);
       expect(animate).not.toHaveBeenCalled();
       expect(container.querySelector("[data-book-leaving]")).toBeNull();
     });
 
-    it("下へスクロールすると著者の行まで隠れ、一番上に戻るまで隠れたまま。引き出すと全部見せ、下へスクロールした分だけ隠し直す", () => {
+    it("下へスクロールすると下の余白と枠だけ残して隠れ、一番上に戻るまで隠れたまま。隠れたカードはどこを押しても引き出し、下へスクロールした分だけ隠し直す", () => {
       const { container } = render(<BookshelfGrid {...props} selectedBook={books[4]} />);
-      expect(sticky(container).style.top).toBe("-66px");
-      expect(pullButton()).toBeNull();
+      expect(sticky(container).style.top).toBe("-181px");
+      expect(marker(container)).toBeNull();
       scrollTo(500);
-      expect(pullButton()).not.toBeNull();
+      expect(marker(container)).not.toBeNull();
       scrollTo(480);
-      expect(pullButton()).not.toBeNull();
+      expect(marker(container)).not.toBeNull();
 
-      fireEvent.click(pullButton()!);
+      fireEvent.click(screen.getByRole("button", { name: "読む" }));
+      expect(setPage).not.toHaveBeenCalled();
       expect(sticky(container).style.top).toBe("0px");
-      expect(pullButton()).toBeNull();
+      expect(marker(container)).toBeNull();
       expect(window.scrollY).toBe(480);
       scrollTo(470);
       expect(sticky(container).style.top).toBe("0px");
       scrollTo(500);
       expect(sticky(container).style.top).toBe("-30px");
-      scrollTo(600);
-      expect(sticky(container).style.top).toBe("-66px");
-      expect(pullButton()).not.toBeNull();
-      scrollTo(550);
-      expect(sticky(container).style.top).toBe("-66px");
+      scrollTo(700);
+      expect(sticky(container).style.top).toBe("-181px");
+      expect(marker(container)).not.toBeNull();
+      scrollTo(650);
+      expect(sticky(container).style.top).toBe("-181px");
+
+      fireEvent.click(screen.getByRole("button", { name: "本5の記録" }));
+      expect(setPage).not.toHaveBeenCalled();
+      expect(sticky(container).style.top).toBe("0px");
+      fireEvent.click(screen.getByRole("button", { name: "本5の記録" }));
+      expect(setPage).toHaveBeenCalledWith(2);
 
       scrollTo(0);
-      expect(pullButton()).toBeNull();
+      expect(marker(container)).toBeNull();
     });
 
     it("押した本は選ぶだけで、本の並びもスクロール位置も変えない", () => {

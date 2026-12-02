@@ -9,10 +9,12 @@ export const BookCard = ({
   onSelect,
   setPage,
   isAddMode = false,
+  peeking = false,
   onCoverUploaded,
 }: {
   book: Book;
   isActive: boolean;
+  peeking?: boolean;
   onSelect: () => void;
   setPage?: React.Dispatch<React.SetStateAction<number>>;
   isAddMode?: boolean;
@@ -119,6 +121,14 @@ export const BookCard = ({
             </div>
           ) : null}
         </div>
+      )}
+      {peeking && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 flex h-4 items-center justify-center text-xs text-nb-pink-600"
+        >
+          <Icon name="angle-small-down" />
+        </span>
       )}
     </div>
   </div>

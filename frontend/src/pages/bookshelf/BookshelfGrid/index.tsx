@@ -1,5 +1,4 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { Icon } from "@/components/ui/Icon";
 import { BookCard } from "./BookCard";
 
 const timing = { duration: 150, easing: "ease-out" };
@@ -27,8 +26,8 @@ export const BookshelfGrid = ({
   const expanded = books.find((book) => book.isbn === selectedIsbn);
   const expandedIsbn = expanded?.isbn;
 
-  // 広げたカードは書架の上端に貼り付け、下へスクロールすると著者の行が画面の上端に来るまで上へ隠す。
-  // 引き出すと、そのときのスクロール位置から下へ動いた分だけ隠し直す。
+  // 広げたカードは書架の上端に貼り付け、下へスクロールするとカードの下の余白と枠だけが残るまで上へ隠す。
+  // 隠れているあいだはカードのどこを押しても引き出し、そのときのスクロール位置から下へ動いた分だけ隠し直す。
   const hideRef = useRef(0);
   const pullRef = useRef<number | null>(null);
   const [peeking, setPeeking] = useState(false);
@@ -50,9 +49,11 @@ export const BookshelfGrid = ({
     const sticky = stickyRef.current;
     if (!sticky) return;
     const measure = () => {
-      const author = sticky.querySelector("h3")?.nextElementSibling;
-      hideRef.current = author
-        ? Math.max(0, author.getBoundingClientRect().top - sticky.getBoundingClientRect().top - 4)
+      const card = sticky.querySelector<HTMLElement>("[data-book-expanded]");
+      const style = card && getComputedStyle(card);
+      hideRef.current = card && style
+        ? Math.max(0, card.getBoundingClientRect().bottom - sticky.getBoundingClientRect().top
+            - (parseFloat(style.paddingBottom) || 0) - (parseFloat(style.borderBottomWidth) || 0))
         : 0;
       placeRef.current();
     };
@@ -118,6 +119,7 @@ export const BookshelfGrid = ({
       key={isActive ? "expanded" : book.isbn}
       book={book}
       isActive={isActive}
+      peeking={isActive && peeking}
       onSelect={() => {
         if (book.isbn !== selectedIsbn) onSelect(book);
       }}
@@ -130,18 +132,16 @@ export const BookshelfGrid = ({
   return (
     <div ref={rootRef} className="relative">
       {expanded && (
-        <div ref={stickyRef} data-book-sticky className="sticky z-40 flow-root">
+        <div
+          ref={stickyRef}
+          data-book-sticky
+          className="sticky z-40 flow-root"
+          onClickCapture={peeking ? (event) => {
+            event.stopPropagation();
+            pullOut();
+          } : undefined}
+        >
           {renderBook(expanded, true)}
-          {peeking && (
-            <button
-              type="button"
-              aria-label="カードを全部見せる"
-              className="absolute z-20 bottom-2 left-[calc(50%-1.25rem)] -translate-x-1/2 translate-y-1/2 rounded-lg border-3 border-black bg-white px-4 py-0.5 text-sm font-black text-black shadow-brutal-sm hover:shadow-brutal active:shadow-none transition-shadow"
-              onClick={pullOut}
-            >
-              <Icon name="angle-small-down" />
-            </button>
-          )}
         </div>
       )}
       <div className="relative flex flex-wrap overflow-x-hidden">
