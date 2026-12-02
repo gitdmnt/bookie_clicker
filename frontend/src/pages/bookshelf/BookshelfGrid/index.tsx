@@ -42,15 +42,8 @@ export const BookshelfGrid = ({
     return () => observer.disconnect();
   }, [books]);
 
-  // 選択中の行の本をもう一度押すと、広げたカードを閉じる。選択が変わったら開いた状態に戻す。
   const selectedIsbn = selectedBook?.isbn;
-  const [isClosed, setIsClosed] = useState(false);
-  const [closedFor, setClosedFor] = useState(selectedIsbn);
-  if (closedFor !== selectedIsbn) {
-    setClosedFor(selectedIsbn);
-    setIsClosed(false);
-  }
-  const expandedIsbn = isClosed || closedFor !== selectedIsbn ? undefined : selectedIsbn;
+  const expandedIsbn = selectedIsbn;
 
   // 広げたカードが替わる描画の直前に、行の本の表紙の位置と、いま広げているカードの写しを取る。
   // 動いている途中でも、見えている位置から次の動きへ続ける。
@@ -78,7 +71,7 @@ export const BookshelfGrid = ({
     };
   }
 
-  // 広げたカードは押した本の表紙の位置から上の行へ出し、閉じたカードは写しを行の本の表紙へ戻して消す。
+  // 広げたカードは押した本の表紙の高さから真上へ出し、前に広げていたカードは写しを自分の行の本の表紙の高さへ真下に戻して消す。
   // 行の本は並びを変えず、カードの差し込みで上下にずれる分だけ元の位置から戻す（FLIP）。
   useLayoutEffect(() => {
     const before = beforeRef.current;
@@ -114,7 +107,7 @@ export const BookshelfGrid = ({
     if (entering && from) {
       const to = entering.firstElementChild!.getBoundingClientRect();
       entering.animate(
-        [{ transform: move(from.left - to.left, from.top - to.top), opacity: 0 }, { transform: "none", opacity: 1 }],
+        [{ transform: move(0, from.top - to.top), opacity: 0 }, { transform: "none", opacity: 1 }],
         timing,
       );
     }
@@ -139,7 +132,7 @@ export const BookshelfGrid = ({
       });
       grid.append(node);
       const animation = node.animate(
-        [{ transform: "none", opacity }, { transform: move(target.left - cover.left, target.top - cover.top), opacity: 0 }],
+        [{ transform: "none", opacity }, { transform: move(0, target.top - cover.top), opacity: 0 }],
         timing,
       );
       animation.onfinish = animation.oncancel = () => node.remove();
@@ -154,7 +147,6 @@ export const BookshelfGrid = ({
       isActive={isActive}
       onSelect={() => {
         if (book.isbn !== selectedIsbn) onSelect(book);
-        else setIsClosed((closed) => !closed);
       }}
       setPage={isAddMode ? undefined : setPage}
       isAddMode={isAddMode}

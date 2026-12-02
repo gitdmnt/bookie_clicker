@@ -117,7 +117,7 @@ describe("Bookshelf 結合テスト", () => {
     }
   });
 
-  it("行に残った選択中の本をもう一度押すと閉じ、また押すと開く。行のほかの本はそちらに切り替える", () => {
+  it("行に残った選択中の本をもう一度押しても広げたカードはそのまま。行のほかの本はそちらに切り替える", () => {
     const books = Array.from({ length: 3 }, (_, i) => createBook(300 + i, { title: `本${i + 1}` }));
     const onSelect = vi.fn();
     const rect = vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ top: 0, width: 300 } as DOMRect);
@@ -125,9 +125,6 @@ describe("Bookshelf 結合テスト", () => {
       const { container } = render(<BookshelfGrid books={books} onSelect={onSelect} setPage={setPage} selectedBook={books[1]} />);
       const expanded = () => container.querySelector("[data-book-expanded]");
       expect(expanded()).not.toBeNull();
-      fireEvent.click(screen.getByRole("button", { name: "本2を選択" }));
-      expect(expanded()).toBeNull();
-      expect(container.querySelectorAll("img")).toHaveLength(3);
       fireEvent.click(screen.getByRole("button", { name: "本2を選択" }));
       expect(expanded()).not.toBeNull();
       expect(onSelect).not.toHaveBeenCalled();
@@ -171,7 +168,7 @@ describe("Bookshelf 結合テスト", () => {
       Object.defineProperty(Element.prototype, "animate", { value: animate, configurable: true, writable: true });
       Object.defineProperty(Element.prototype, "getAnimations", { value: () => [], configurable: true, writable: true });
       vi.stubGlobal("matchMedia", () => ({ matches: reduced }));
-      // 測定用の行は 3 冊ずつ折り返す。表示側の表紙は、広げたカードも含めた並び順に 10px ずつ下へ並ぶものとする
+      // 測定用の行は 3 冊ずつ折り返す。表示側の表紙は、広げたカードも含めた並び順に 5px ずつ右、10px ずつ下へ並ぶものとする
       vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
         const parent = this.parentElement;
         if (parent?.getAttribute("aria-hidden") === "true") {
@@ -181,7 +178,7 @@ describe("Bookshelf 結合テスト", () => {
           document.querySelectorAll("[data-book-card], [data-book-expanded]"),
           (card) => card.firstElementChild,
         );
-        return { left: 0, top: covers.indexOf(this) * 10, width: 300 } as DOMRect;
+        return { left: covers.indexOf(this) * 5, top: covers.indexOf(this) * 10, width: 300 } as DOMRect;
       });
     });
 
@@ -198,25 +195,26 @@ describe("Bookshelf 結合テスト", () => {
       (animate.mock.calls[i] as unknown as [Keyframe[]])[0],
     ]));
 
-    it("広げたカードは押した本の表紙の位置から出て、閉じると写しが表紙へ戻って消える。行の本はずれた分だけ戻す", () => {
+    it("広げたカードは押した本の表紙の高さから真上へ出て、切り替えると前のカードの写しが真下へ戻って消える。行の本はずれた分だけ戻す", () => {
       const { container, rerender } = render(<BookshelfGrid {...props} selectedBook={null} />);
       rerender(<BookshelfGrid {...props} selectedBook={books[4]} />);
       let frames = transforms();
       const expanded = container.querySelector("[data-book-expanded]")!;
-      // 本5 の表紙は 40px にあり、広げたカードは 30px に出る
+      // 本5 の表紙は 40px にあり、広げたカードは 30px に出る。横には動かさない
       expect(frames.get(expanded)).toEqual([{ transform: "translate(0px, 10px)", opacity: 0 }, { transform: "none", opacity: 1 }]);
       // 差し込みで 1 段下がった本4 は、表紙の層と当たり判定が同じだけ戻る。上の行の本1 は動かない
       const book4 = container.querySelector('[data-book-card="203"]')!;
-      expect(frames.get(book4)).toEqual([{ transform: "translate(0px, -10px)" }, { transform: "none" }]);
+      expect(frames.get(book4)).toEqual([{ transform: "translate(-5px, -10px)" }, { transform: "none" }]);
       expect(frames.get(book4.previousElementSibling!)).toEqual(frames.get(book4));
       expect(frames.has(container.querySelector('[data-book-card="200"]')!)).toBe(false);
 
       animate.mockClear();
-      fireEvent.click(screen.getByRole("button", { name: "本5を選択" }));
+      rerender(<BookshelfGrid {...props} selectedBook={books[1]} />);
       frames = transforms();
       const leaving = container.querySelector("[data-book-leaving]")!;
       expect(leaving.getAttribute("aria-hidden")).toBe("true");
-      expect(frames.get(leaving)?.at(-1)).toMatchObject({ opacity: 0 });
+      expect(frames.get(leaving)?.at(-1)).toMatchObject({ transform: expect.stringMatching(/^translate\(0px, /), opacity: 0 });
+      expect(frames.get(container.querySelector("[data-book-expanded]")!)?.[0]).toMatchObject({ transform: expect.stringMatching(/^translate\(0px, /) });
       expect(Array.from(frames.values()).every((keyframes) =>
         keyframes.every((frame) => Object.keys(frame).every((key) => key === "transform" || key === "opacity")),
       )).toBe(true);
