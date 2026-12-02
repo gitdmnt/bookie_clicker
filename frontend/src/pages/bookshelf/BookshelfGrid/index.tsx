@@ -68,17 +68,9 @@ export const BookshelfGrid = ({
   }, [expandedIsbn]);
 
   const pullOut = () => {
-    const sticky = stickyRef.current!;
-    const from = sticky.getBoundingClientRect().top;
     pullRef.current = window.scrollY;
-    sticky.style.top = "0px";
+    stickyRef.current!.style.top = "0px";
     setPeeking(false);
-    if (moves(sticky)) {
-      sticky.animate(
-        [{ transform: `translateY(${from - sticky.getBoundingClientRect().top}px)` }, { transform: "none" }],
-        timing,
-      );
-    }
   };
 
   // 初めて選んだときと選択を外したときだけ、上端のその場で短く出し入れする。本の切り替えは中身を差し替えるだけ。

@@ -231,7 +231,6 @@ describe("Bookshelf 結合テスト", () => {
       expect(sticky(container).style.top).toBe("0px");
       expect(pullButton()).toBeNull();
       expect(window.scrollY).toBe(480);
-      expect(keyframes().get(sticky(container))).toEqual([{ transform: "translateY(-66px)" }, { transform: "none" }]);
       scrollTo(470);
       expect(sticky(container).style.top).toBe("0px");
       scrollTo(500);
