@@ -24,6 +24,8 @@ pub struct LibraryBook {
     pub year: u32,
     pub page_count: u32,
     pub image_url: String,
+    /// 日本十進分類法 (NDC) の分類記号。不明は null
+    pub ndc: Option<String>,
     pub added_at: String,
     pub status: Option<String>,
     pub rating: Option<u8>,
@@ -63,6 +65,7 @@ fn parse_library_book(row: &Value) -> Option<LibraryBook> {
         year: num(row, "year") as u32,
         page_count: num(row, "page_count") as u32,
         image_url: text(row, "image_url"),
+        ndc: row.get("ndc").and_then(|v| v.as_str()).map(String::from),
         added_at: row.get("added_at")?.as_str()?.to_string(),
         status: row.get("status").and_then(|v| v.as_str()).map(String::from),
         rating: row
@@ -81,7 +84,7 @@ fn like_pattern(q: &str) -> String {
     format!("%{}%", escaped)
 }
 
-const LIBRARY_SELECT: &str = "SELECT bm.isbn, bm.title, bm.series_title, bm.authors, bm.publisher, bm.year, bm.page_count, bm.image_url, \
+const LIBRARY_SELECT: &str = "SELECT bm.isbn, bm.title, bm.series_title, bm.authors, bm.publisher, bm.year, bm.page_count, bm.image_url, bm.ndc, \
      ub.added_at, ub.status, ub.rating AS user_rating \
      FROM books_master bm JOIN user_books ub ON ub.isbn = bm.isbn WHERE ub.user_id = ?";
 

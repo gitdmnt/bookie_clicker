@@ -63,6 +63,7 @@ https://<worker-domain>
   "year": 2018,
   "pageCount": 600,
   "imageUrl": "https://example.com/image.jpg",
+  "ndc": "913.6",
   "createdAt": "2024-01-01T00:00:00Z"
 }
 ```
@@ -77,6 +78,7 @@ https://<worker-domain>
 | `year`        | `u32`            |  ✅  | 出版年               |
 | `pageCount`   | `u32`            |  ✅  | ページ数             |
 | `imageUrl`    | `string`         |  ✅  | 表紙画像 URL         |
+| `ndc`         | `string \| null` |  -   | 日本十進分類法（NDC）の分類記号。国立国会図書館の 10 版、無ければ 9 版 |
 | `createdAt`   | `string \| null` |  -   | 登録日時（RFC 3339） |
 
 ---

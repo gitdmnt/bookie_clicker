@@ -205,6 +205,8 @@ fn parse_record(reader: &mut Reader<&[u8]>) -> Result<Book, String> {
     let mut year: u32 = 0;
     let mut page_count: u32 = 0;
     let mut isbn_str = String::new();
+    let mut ndc10: Option<String> = None;
+    let mut ndc9: Option<String> = None;
 
     loop {
         match reader.read_event_into(&mut buf) {
@@ -214,6 +216,23 @@ fn parse_record(reader: &mut Reader<&[u8]>) -> Result<Book, String> {
                     reader.error_position(),
                     e
                 ))
+            }
+            // <dcterms:subject rdf:resource="http://id.ndl.go.jp/class/ndc10/913.6"/>
+            Ok(Event::Empty(e)) | Ok(Event::Start(e))
+                if e.name().as_ref() == b"dcterms:subject" =>
+            {
+                if let Some(attr) = e
+                    .attributes()
+                    .flatten()
+                    .find(|a| a.key.as_ref() == b"rdf:resource")
+                {
+                    let uri = String::from_utf8_lossy(&attr.value).into_owned();
+                    if let Some(n) = uri.strip_prefix("http://id.ndl.go.jp/class/ndc10/") {
+                        ndc10.get_or_insert_with(|| n.to_string());
+                    } else if let Some(n) = uri.strip_prefix("http://id.ndl.go.jp/class/ndc9/") {
+                        ndc9.get_or_insert_with(|| n.to_string());
+                    }
+                }
             }
             Ok(Event::Start(e)) => {
                 let name = e.name().as_ref().to_vec();
@@ -298,6 +317,7 @@ fn parse_record(reader: &mut Reader<&[u8]>) -> Result<Book, String> {
         year,
         page_count,
         image_url,
+        ndc: ndc10.or(ndc9),
         created_at: None,
     })
 }
@@ -380,6 +400,48 @@ mod tests {
 "#;
         let res = parse_response(xml);
         assert!(res.is_err());
+    }
+
+    fn ndl_xml_with_subjects(subjects: &str) -> String {
+        format!(
+            r#"<searchRetrieveResponse><records><record><recordData><rdf:RDF><dcndl:BibResource>
+<dc:title><rdf:Description><rdf:value>タイトル</rdf:value></rdf:Description></dc:title>
+<dcterms:identifier rdf:datatype="http://ndl.go.jp/dcndl/terms/ISBN">978-4-06-288437-2</dcterms:identifier>
+<dcterms:subject><rdf:Description><rdf:value>哲学</rdf:value></rdf:Description></dcterms:subject>
+<dcterms:subject rdf:resource="http://id.ndl.go.jp/class/ndlc/HD86"/>
+{subjects}
+</dcndl:BibResource></rdf:RDF></recordData></record></records></searchRetrieveResponse>"#
+        )
+    }
+
+    #[test]
+    fn parse_response_reads_ndc_preferring_10th_edition() {
+        let ndc = |subjects: &str| {
+            parse_response(&ndl_xml_with_subjects(subjects)).unwrap()[0]
+                .ndc
+                .clone()
+        };
+        assert_eq!(
+            ndc(r#"<dcterms:subject rdf:resource="http://id.ndl.go.jp/class/ndc10/134.96"/>"#)
+                .as_deref(),
+            Some("134.96")
+        );
+        // 9 版しか無ければ 9 版
+        assert_eq!(
+            ndc(r#"<dcterms:subject rdf:resource="http://id.ndl.go.jp/class/ndc9/596.23"/>"#)
+                .as_deref(),
+            Some("596.23")
+        );
+        // 両方あれば並び順によらず 10 版
+        assert_eq!(
+            ndc(
+                r#"<dcterms:subject rdf:resource="http://id.ndl.go.jp/class/ndc9/007.1"/>
+<dcterms:subject rdf:resource="http://id.ndl.go.jp/class/ndc10/007.13"/>"#
+            )
+            .as_deref(),
+            Some("007.13")
+        );
+        assert_eq!(ndc(""), None);
     }
 
     #[test]

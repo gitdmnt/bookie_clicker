@@ -10,6 +10,8 @@ declare global {
     pageCount: number;
     publisher: string;
     year?: number;
+    /** 日本十進分類法 (NDC) の分類記号 ("913.6" など)。不明は null */
+    ndc?: string | null;
     /** バックエンドが追加日を持たない場合は null */
     createdAt: Temporal.PlainDateTime | null;
   }

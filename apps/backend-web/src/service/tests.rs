@@ -64,6 +64,7 @@ pub const NDL_XML: &str = r#"
 <dcterms:issued>2001</dcterms:issued>
 <dcterms:extent>203p ; 26cm</dcterms:extent>
 <dcterms:identifier rdf:datatype="http://ndl.go.jp/dcndl/terms/ISBN">4003101014</dcterms:identifier>
+<dcterms:subject rdf:resource="http://id.ndl.go.jp/class/ndc10/913.6"/>
 </dcndl:BibResource></rdf:RDF></recordData></record></records></searchRetrieveResponse>
 "#;
 
@@ -1000,6 +1001,7 @@ fn export_csv_roundtrips_without_loss() {
             year: col(r, "year").parse().unwrap(),
             page_count: col(r, "page_count").parse().unwrap(),
             image_url: col(r, "image_url"),
+            ndc: None,
             added_at: col(r, "added_at"),
             status: opt(col(r, "status")),
             rating: opt(col(r, "rating")).map(|s| s.parse().unwrap()),
@@ -1110,6 +1112,26 @@ fn migration_creates_api_tokens_and_matches_schema_sql() {
     assert_eq!(n, 0);
 }
 
+#[test]
+fn ndc_migration_adds_nullable_column_to_existing_books() {
+    let exec = SqliteExec::new();
+    let conn = exec.conn.borrow();
+    // 本番と同じ、ndc の無い books_master に既存の本がある状態
+    conn.execute_batch("ALTER TABLE books_master DROP COLUMN ndc;")
+        .unwrap();
+    conn.execute(
+        "INSERT INTO books_master (isbn, title, authors) VALUES (?1, 't', '[]')",
+        [ISBN_A],
+    )
+    .unwrap();
+    conn.execute_batch(include_str!("../../migrations/0003_books_master_ndc.sql"))
+        .unwrap();
+    let ndc: Option<String> = conn
+        .query_row("SELECT ndc FROM books_master", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(ndc, None);
+}
+
 fn search(
     svc: &Service<'_, SqliteExec>,
     http: &MockHttp,
@@ -1179,6 +1201,7 @@ fn search_merges_master_and_ndl_without_duplicates_and_survives_ndl_failure() {
         year: 0,
         page_count: 0,
         image_url: String::new(),
+        ndc: None,
         created_at: None,
     }]))
     .unwrap();
@@ -1427,6 +1450,8 @@ fn search_isdn_fetches_from_isdn_jp_and_caches_in_master() {
         "https://isdn.jp/images/thumbs/2784702901978.png"
     );
     assert_eq!(http.calls(), 1);
+    // ISDN は国立国会図書館を引かないので NDC は空
+    assert_eq!(found[0].ndc, None);
     // 2 回目は自前 DB だけ
     let found = block_on(svc.search_books(&http, args())).unwrap();
     assert_eq!(found.len(), 1);
@@ -1481,6 +1506,7 @@ fn master_bibliography_skips_external_search_only_when_complete() {
                 "/covers/existing.png"
             }
             .into(),
+            ndc: None,
             created_at: None,
         };
         block_on(repo.upsert_books_master(&[book])).unwrap();
@@ -1510,7 +1536,12 @@ fn master_bibliography_skips_external_search_only_when_complete() {
             }
         );
         let seen = &http.script.as_ref().unwrap().lock().unwrap().seen;
-        assert_eq!(seen.len(), usize::from(missing.is_some()), "{missing:?}");
+        // 外部を引くときは openBD と、NDC を取るための国立国会図書館
+        assert_eq!(
+            seen.len(),
+            if missing.is_some() { 2 } else { 0 },
+            "{missing:?}"
+        );
     }
 }
 
@@ -1528,6 +1559,7 @@ fn complete_master_book_still_caches_external_cover() {
         year: 2000,
         page_count: 100,
         image_url: "https://cover.openbd.jp/a.jpg".into(),
+        ndc: None,
         created_at: None,
     };
     block_on(repo.upsert_books_master(&[book])).unwrap();
@@ -1564,17 +1596,122 @@ fn complete_master_book_still_caches_external_cover() {
 }
 
 #[test]
-fn openbd_complete_skips_other_sources() {
+fn openbd_complete_takes_only_ndc_from_ndl() {
     let mut script = Script::default();
     script.text.insert(
         "api.openbd.jp".into(),
         Ok(openbd_fixture("https://cover.openbd.jp/a.jpg", 200)),
     );
+    script
+        .text
+        .insert("ndlsearch.ndl.go.jp/api/".into(), Ok(NDL_XML.into()));
     let http = MockHttp::scripted(script);
     let books = scripted_book(&http);
     assert_eq!(books[0].title, "openBD title");
+    assert_eq!(books[0].publisher, "publisher");
     assert_eq!(books[0].page_count, 200);
-    assert_eq!(http.script.as_ref().unwrap().lock().unwrap().seen.len(), 1);
+    assert_eq!(books[0].ndc.as_deref(), Some("913.6"));
+    let seen = &http.script.as_ref().unwrap().lock().unwrap().seen;
+    assert_eq!(seen.len(), 2);
+    assert!(seen[0].contains("openbd.jp") && seen[1].contains("ndlsearch"));
+}
+
+/// openBD の書誌が揃う本を登録し、国立国会図書館の応答 `ndl` で NDC がどうなるかを返す
+fn ndc_after_add(ndl: Result<String, String>) -> Option<String> {
+    let mut script = Script::default();
+    script.text.insert(
+        "api.openbd.jp".into(),
+        Ok(openbd_fixture("https://cover.openbd.jp/a.jpg", 200)),
+    );
+    script.text.insert("ndlsearch.ndl.go.jp/api/".into(), ndl);
+    let http = MockHttp::scripted(script);
+    let repo = setup();
+    let alice = token_user("alice", &["read", "write"]);
+    let svc = Service::new(&repo, &alice);
+    let added = block_on(svc.add_book(
+        &http,
+        serde_json::from_value(json!({"isbn": ISBN_A})).unwrap(),
+    ))
+    .unwrap();
+    assert_eq!(added.title, "openBD title");
+    let stored = block_on(repo.find_master_book(ISBN_A)).unwrap().unwrap();
+    assert_eq!(stored.ndc, added.ndc);
+    added.ndc
+}
+
+#[test]
+fn add_book_stores_ndc_and_never_fails_because_of_it() {
+    assert_eq!(ndc_after_add(Ok(NDL_XML.into())).as_deref(), Some("913.6"));
+    let ndl_9th = NDL_XML.replace("class/ndc10/913.6", "class/ndc9/913.6");
+    assert_eq!(ndc_after_add(Ok(ndl_9th)).as_deref(), Some("913.6"));
+    // 番号の無い応答、該当なし、取得の失敗は NULL のまま登録する
+    let no_ndc = NDL_XML.replace(
+        r#"<dcterms:subject rdf:resource="http://id.ndl.go.jp/class/ndc10/913.6"/>"#,
+        "",
+    );
+    assert_eq!(ndc_after_add(Ok(no_ndc)), None);
+    assert_eq!(
+        ndc_after_add(Ok(
+            "<searchRetrieveResponse><records/></searchRetrieveResponse>".into()
+        )),
+        None
+    );
+    assert_eq!(ndc_after_add(Err("429".into())), None);
+    assert_eq!(ndc_after_add(Ok("<broken".into())), None);
+}
+
+#[test]
+fn ndc_is_in_library_listings() {
+    let repo = setup();
+    let http = MockHttp::ok();
+    let alice = token_user("alice", &["read", "write"]);
+    let svc = Service::new(&repo, &alice);
+    let added = block_on(svc.add_book(
+        &http,
+        serde_json::from_value(json!({"isbn": ISBN_A})).unwrap(),
+    ))
+    .unwrap();
+    assert_eq!(added.ndc.as_deref(), Some("913.6"));
+    // v1 と MCP の一覧
+    let page = block_on(svc.list_books(Default::default())).unwrap();
+    assert_eq!(page.items[0].ndc.as_deref(), Some("913.6"));
+    assert_eq!(
+        serde_json::to_value(&page.items[0]).unwrap()["ndc"],
+        json!("913.6")
+    );
+    // 書架が読む GET /api/books
+    let books = block_on(
+        repo.find_books(bookie_core::ports::QueryBuilder::new().filter(
+            bookie_core::ports::Filter::Eq(
+                "user_id".into(),
+                bookie_core::ports::FilterValue::String("alice".into()),
+            ),
+        )),
+    )
+    .unwrap();
+    assert_eq!(
+        serde_json::to_value(&books[0]).unwrap()["ndc"],
+        json!("913.6")
+    );
+    // 手入力の本は NULL。書誌マスタにある番号は、番号を持たない登録で消えない
+    let manual = block_on(svc.add_book(
+        &http,
+        serde_json::from_value(json!({"title": "手入力"})).unwrap(),
+    ))
+    .unwrap();
+    assert_eq!(manual.ndc, None);
+    let bob = token_user("bob", &["read", "write"]);
+    let bobs = block_on(Service::new(&repo, &bob).add_book(&http, new_book(ISBN_A, "x"))).unwrap();
+    assert_eq!(bobs.ndc.as_deref(), Some("913.6"));
+    // ISDN の本も NULL で登録でき、国立国会図書館は引かない
+    let isdn_http = MockHttp::ok();
+    let isdn = block_on(svc.add_book(
+        &isdn_http,
+        serde_json::from_value(json!({"isbn": ISDN})).unwrap(),
+    ))
+    .unwrap();
+    assert_eq!(isdn.ndc, None);
+    assert_eq!(isdn_http.calls(), 1);
 }
 
 #[test]
@@ -1666,6 +1803,7 @@ fn cover_case(image: Result<Vec<u8>, String>, original: &str) -> (String, usize,
         year: 0,
         page_count: 0,
         image_url: original.into(),
+        ndc: None,
         created_at: None,
     };
     block_on(repo.upsert_books_master(&[book.clone()])).unwrap();
@@ -1724,6 +1862,7 @@ fn cover_cache_isdn_allows_only_trusted_url() {
             year: 0,
             page_count: 0,
             image_url: url.into(),
+            ndc: None,
             created_at: None,
         };
         block_on(repo.upsert_books_master(&[book.clone()])).unwrap();
@@ -1777,6 +1916,7 @@ fn cache_does_not_overwrite_a_concurrent_manual_cover() {
         year: 0,
         page_count: 0,
         image_url: "/covers/manual.png".into(),
+        ndc: None,
         created_at: None,
     };
     block_on(repo.upsert_books_master(&[book.clone()])).unwrap();

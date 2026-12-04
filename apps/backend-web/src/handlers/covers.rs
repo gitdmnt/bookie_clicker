@@ -39,6 +39,7 @@ pub(super) fn library_book(book: &crate::db::repo_v1::LibraryBook) -> bookie_cor
         year: book.year,
         page_count: book.page_count,
         image_url: book.image_url.clone(),
+        ndc: book.ndc.clone(),
         created_at: None,
     }
 }

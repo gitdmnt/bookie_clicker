@@ -101,6 +101,7 @@ Web UI の設定ページ（メニューの歯車）から発行、一覧、失�
       "year": 1990,
       "pageCount": 563,
       "imageUrl": "https://ndlsearch.ndl.go.jp/thumbnail/9784003101018.jpg",
+      "ndc": "913.6",
       "addedAt": "2026-03-01T01:00:00.000+00:00",
       "status": null,
       "rating": null

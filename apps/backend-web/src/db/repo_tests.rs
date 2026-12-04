@@ -21,6 +21,7 @@ fn book(isbn: u64) -> Book {
         year: 2020,
         page_count: 300,
         image_url: String::new(),
+        ndc: None,
         created_at: None,
     }
 }

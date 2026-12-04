@@ -87,6 +87,7 @@ pub fn parse(isbn: u64, html: &str) -> Option<Book> {
         year: 0,
         page_count: pages,
         image_url: String::new(),
+        ndc: None,
         created_at: None,
     })
 }

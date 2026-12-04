@@ -38,7 +38,8 @@ CREATE TABLE IF NOT EXISTS books_master (
     publisher TEXT,
     year INTEGER,
     page_count INTEGER,
-    image_url TEXT
+    image_url TEXT,
+    ndc TEXT                         -- NDC の分類記号 (10 版、無ければ 9 版)。不明は NULL
 );
 
 CREATE INDEX IF NOT EXISTS idx_books_master_isbn ON books_master(isbn);

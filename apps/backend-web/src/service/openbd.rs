@@ -50,6 +50,7 @@ pub fn parse(isbn: u64, text: &str) -> Option<Book> {
             .unwrap_or(0),
         page_count,
         image_url: field("cover"),
+        ndc: None,
         created_at: None,
     })
 }

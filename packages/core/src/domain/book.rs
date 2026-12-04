@@ -14,6 +14,8 @@ pub struct Book {
     pub year: u32,
     pub page_count: u32,
     pub image_url: String,
+    /// 日本十進分類法 (NDC) の分類記号 ("913.6" など)。国立国会図書館の 10 版、無ければ 9 版。不明は None
+    pub ndc: Option<String>,
     pub created_at: Option<String>,
 }
 
@@ -39,6 +41,7 @@ impl Book {
             year,
             page_count,
             image_url,
+            ndc: None,
             created_at,
         }
     }

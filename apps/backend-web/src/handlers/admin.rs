@@ -250,6 +250,7 @@ mod tests {
             year: 0,
             page_count: 0,
             image_url: "/covers/old.png".into(),
+            ndc: None,
             created_at: None,
         };
         let store = Store::default();

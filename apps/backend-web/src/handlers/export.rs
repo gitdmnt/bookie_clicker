@@ -104,6 +104,7 @@ mod tests {
             year: 2024,
             page_count: 200,
             image_url: "".to_string(),
+            ndc: None,
             created_at: None,
         }];
         let logs = vec![ReadingLog {

@@ -47,6 +47,9 @@ fn merge_book(target: &mut Book, source: Book) {
     if target.image_url.is_empty() {
         target.image_url = source.image_url;
     }
+    if target.ndc.is_none() {
+        target.ndc = source.ndc;
+    }
 }
 use crate::principal::Principal;
 
@@ -426,17 +429,25 @@ impl<'a, E: SqlExec> Service<'a, E> {
                 || b.page_count == 0
                 || b.image_url.is_empty()
         });
+        // NDC は openBD に無いので、書誌が揃っていても国立国会図書館は引く。
+        // 揃っているときは書誌を混ぜず NDC だけ取る。失敗は無視する。
+        let ndl: Vec<Book> = search_book_by_isbn(&isbn.to_string(), http)
+            .await
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|b| b.isbn == isbn)
+            .collect();
         if needs_more {
-            if let Ok(books) = search_book_by_isbn(&isbn.to_string(), http).await {
-                for mut b in books.into_iter().filter(|b| b.isbn == isbn) {
-                    b.image_url.clear();
-                    if let Some(current) = result.as_mut() {
-                        merge_book(current, b);
-                    } else {
-                        result = Some(b);
-                    }
+            for mut b in ndl {
+                b.image_url.clear();
+                if let Some(current) = result.as_mut() {
+                    merge_book(current, b);
+                } else {
+                    result = Some(b);
                 }
             }
+        } else if let Some(current) = result.as_mut() {
+            current.ndc = ndl.into_iter().find_map(|b| b.ndc);
         }
         if result
             .as_ref()
@@ -483,6 +494,7 @@ impl<'a, E: SqlExec> Service<'a, E> {
                 year: new.year.unwrap_or(0),
                 page_count: new.page_count.unwrap_or(0),
                 image_url: new.image_url.unwrap_or_default(),
+                ndc: None,
                 created_at: None,
             },
             None => match self.repo.find_master_book(isbn).await? {

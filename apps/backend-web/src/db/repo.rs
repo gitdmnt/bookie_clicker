@@ -21,7 +21,7 @@ pub struct Repo<E: SqlExec> {
 pub(super) const OWNED_LOG_ROW: &str = "SELECT 1 FROM reading_logs rl JOIN user_books ub ON rl.user_book_id = ub.id WHERE rl.id = ? AND ub.user_id = ?";
 
 /// 既存行は空の項目だけ新しい値で埋める。ユーザーが直した値は上書きしない。
-const UPSERT_MASTER_SQL: &str = "INSERT INTO books_master (isbn, title, series_title, authors, publisher, year, page_count, image_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?) \
+const UPSERT_MASTER_SQL: &str = "INSERT INTO books_master (isbn, title, series_title, authors, publisher, year, page_count, image_url, ndc) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) \
 ON CONFLICT(isbn) DO UPDATE SET \
 title = COALESCE(NULLIF(books_master.title, ''), excluded.title), \
 series_title = COALESCE(NULLIF(books_master.series_title, ''), excluded.series_title), \
@@ -29,7 +29,8 @@ authors = CASE WHEN books_master.authors IN ('', '[]') THEN excluded.authors ELS
 publisher = COALESCE(NULLIF(books_master.publisher, ''), excluded.publisher), \
 year = CASE WHEN COALESCE(books_master.year, 0) = 0 THEN excluded.year ELSE books_master.year END, \
 page_count = CASE WHEN COALESCE(books_master.page_count, 0) = 0 THEN excluded.page_count ELSE books_master.page_count END, \
-image_url = COALESCE(NULLIF(books_master.image_url, ''), excluded.image_url)";
+image_url = COALESCE(NULLIF(books_master.image_url, ''), excluded.image_url), \
+ndc = COALESCE(books_master.ndc, excluded.ndc)";
 
 fn upsert_master_stmt(book: &Book) -> Result<Stmt, DbError> {
     let authors_json = serde_json::to_string(&book.authors)
@@ -45,6 +46,7 @@ fn upsert_master_stmt(book: &Book) -> Result<Stmt, DbError> {
             book.year,
             book.page_count,
             &book.image_url,
+            book.ndc.as_deref(),
         ],
     ))
 }
@@ -228,6 +230,7 @@ pub(super) fn parse_book(row: &Value) -> Option<Book> {
         year: row.get("year").and_then(|v| v.as_u64()).unwrap_or(0) as u32,
         page_count: row.get("page_count")?.as_u64()? as u32,
         image_url: row.get("image_url")?.as_str()?.to_string(),
+        ndc: row.get("ndc").and_then(|v| v.as_str()).map(String::from),
         created_at: row
             .get("created_at")
             .and_then(|v| v.as_str())
