@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { ManualBookInput } from "@/utils/book";
 
 const inputClass =
-  "mt-1 h-12 w-full rounded border border-m3-outline bg-transparent px-4 text-sm text-m3-on-surface focus:outline-none focus:border-m3-primary focus:ring-1 focus:ring-inset focus:ring-m3-primary";
+  "mt-1 h-12 w-full rounded-full border border-m3-outline bg-transparent px-4 text-sm text-m3-on-surface focus:outline-none focus:border-m3-primary focus:ring-1 focus:ring-inset focus:ring-m3-primary";
 
 /** ISBN のない本を手入力で登録するフォーム */
 export const ManualBookForm = ({
@@ -27,7 +27,7 @@ export const ManualBookForm = ({
 
   return (
     <form
-      className="space-y-3 rounded-xl border border-m3-outline-variant bg-m3-surface-container-lowest p-4"
+      className="space-y-3 border border-m3-outline-variant bg-m3-surface-container-lowest p-4"
       onSubmit={(e) => {
         e.preventDefault();
         if (input.title.trim()) void onSubmit(input);
@@ -84,13 +84,13 @@ export const ManualBookForm = ({
       <div className="flex gap-3">
         <button
           type="submit"
-          className="state-layer h-10 rounded-full bg-m3-primary px-6 text-sm font-medium text-m3-on-primary"
+          className="state-layer key key-primary h-10 rounded-full px-6 text-sm font-bold"
         >
           登録
         </button>
         <button
           type="button"
-          className="state-layer h-10 rounded-full bg-m3-secondary-container px-6 text-sm font-medium text-m3-on-secondary-container"
+          className="state-layer key key-secondary h-10 rounded-full px-6 text-sm font-bold"
           onClick={onCancel}
         >
           キャンセル

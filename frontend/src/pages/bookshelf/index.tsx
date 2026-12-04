@@ -226,7 +226,7 @@ export const Bookshelf = ({
             {searchTerm.trim() && isbnResult.status !== "loading" && (
               <button
                 type="button"
-                className="state-layer h-10 w-full rounded-full bg-m3-secondary-container px-6 text-sm font-medium text-m3-on-secondary-container"
+                className="state-layer key key-secondary h-10 w-full rounded-full px-6 text-sm font-bold"
                 onClick={() => setIsManualOpen(true)}
               >
                 この本がない場合は手入力で登録

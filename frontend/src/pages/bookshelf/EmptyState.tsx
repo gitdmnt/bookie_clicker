@@ -18,7 +18,7 @@ export const EmptyState = ({
     </p>
     <button
       type="button"
-      className="state-layer h-10 rounded-full bg-m3-secondary-container px-6 text-sm font-medium text-m3-on-secondary-container"
+      className="state-layer key key-secondary h-10 rounded-full px-6 text-sm font-bold"
       onClick={onAction}
     >
       <Icon name="refresh" /> Refresh

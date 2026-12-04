@@ -4,7 +4,7 @@ import { BookCover } from "@/components/ui/BookCover";
 import { CoverUploadButton } from "@/components/ui/CoverUploadButton";
 
 const SHEET = "#FFFFFF";
-const RULE = "#C2C8BD"; // M3 の outline-variant
+const RULE = "#A9B1A6"; // outline-variant
 
 /** 下に重なる紙を box-shadow で描き、本の厚みとして見せる。1 枚ごとに step だけ下へずらし、左右を 1px ずつ狭めて、縁を細い罫で引く。 */
 const sheets = (count: number, step: number) =>
@@ -17,18 +17,32 @@ const sheets = (count: number, step: number) =>
 const bookEdge = `-3px 0 6px -2px rgba(0,0,0,0.35), ${sheets(3, 2)}`;
 const cardEdge = sheets(3, 3);
 
+// 角の決まり: 本、紙、木のような物は角を立て、押したり入力したりするものだけを丸める
 const coverClass = "block w-24 h-36 md:w-32 md:h-48 object-cover text-3xl";
 const filledButton =
-  "state-layer h-10 rounded-full bg-m3-primary px-6 text-sm font-medium text-m3-on-primary";
+  "state-layer key key-primary inline-flex h-11 items-center gap-2 rounded-full px-6 text-base font-bold";
 const tonalButton =
-  "state-layer h-10 rounded-full bg-m3-secondary-container px-6 text-sm font-medium text-m3-on-secondary-container disabled:opacity-40";
+  "state-layer key key-secondary inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-bold disabled:opacity-40";
+
+// 書誌の題名は「本題 : 副題」「本題 = 並列題」の形で来る。本題を大きく、残りを副題として小さく出す
+const splitTitle = (title: string) => {
+  const match = title.match(/^(.+?)\s+[:=]\s+(.+)$/);
+  return match ? [match[1], match[2]] : [title, ""];
+};
 
 // 選んだ本に挟まったしおり紐。表紙の上の縁から上へ出す
 const Ribbon = () => (
   <span
     aria-hidden="true"
-    className="pointer-events-none absolute left-3 -top-2 z-10 h-6 w-2 md:left-4 md:h-8 md:w-2.5 rounded-t-sm bg-m3-primary shadow-[0_1px_2px_rgba(0,0,0,0.3)]"
+    className="pointer-events-none absolute left-3 -top-2 z-10 h-6 w-2 md:left-4 md:h-8 md:w-2.5 bg-m3-primary-container shadow-[0_1px_2px_rgba(0,0,0,0.3)]"
   />
+);
+
+const Fact = ({ label, value, className = "" }: { label: string; value: string; className?: string }) => (
+  <span className={`flex items-baseline gap-1 ${className}`}>
+    <span className="shrink-0 text-[10px] md:text-xs font-bold text-m3-primary">{label}</span>
+    <span className="truncate text-xs md:text-sm font-semibold tabular-nums text-m3-on-surface">{value}</span>
+  </span>
 );
 
 export const BookCard = ({
@@ -70,7 +84,7 @@ export const BookCard = ({
     {isActive ? (
       <div
         data-book-expanded={book.isbn}
-        className="relative flex flex-row gap-4 rounded-xl border border-m3-outline-variant bg-m3-surface-container-lowest p-4"
+        className="relative flex flex-row gap-4 border border-m3-outline-variant bg-m3-surface-container-lowest p-4"
         style={{ zIndex: 10, boxShadow: cardEdge }}
       >
         <button
@@ -82,19 +96,29 @@ export const BookCard = ({
             src={book.imageUrl}
             title={book.title}
             loading="lazy"
-            className={`${coverClass} rounded-sm ring-1 ring-m3-outline-variant`}
+            className={`${coverClass} ring-1 ring-m3-outline-variant`}
           />
         </button>
         <div className="flex-1 flex flex-col items-start justify-between gap-3 text-left overflow-hidden min-h-0">
-          <button type="button" className="space-y-1 overflow-hidden w-full text-left">
-            <h3 className="text-base md:text-[22px] md:leading-7 font-bold text-m3-on-surface leading-snug line-clamp-2">
-              {book.title}
+          <button type="button" className="flex w-full flex-col gap-1 overflow-hidden text-left md:gap-1.5">
+            {/* 扉のように、本題を大きく、副題を小さく、その下に著者を置き、刊行の事実は奥付のように見出しを付けて一行に並べる */}
+            <h3 className="text-m3-on-surface">
+              <span className="line-clamp-2 text-lg font-black leading-snug md:text-[28px] md:leading-9">
+                {splitTitle(book.title)[0]}
+              </span>
+              {splitTitle(book.title)[1] && (
+                <span className="mt-0.5 line-clamp-1 text-xs font-semibold text-m3-on-surface-variant md:text-base">
+                  {splitTitle(book.title)[1]}
+                </span>
+              )}
             </h3>
-            <div className="text-xs md:text-sm text-m3-on-surface-variant line-clamp-1">
+            <div className="line-clamp-1 text-sm font-bold text-m3-on-surface md:text-base">
               {(book.authors ?? []).join(" / ")}
             </div>
-            <div className="text-xs md:text-sm text-m3-on-surface-variant tabular-nums line-clamp-1">
-              {book.publisher}／{book.year ? `${book.year}年` : "出版年不明"}／{book.pageCount}頁
+            <div className="flex w-full min-w-0 gap-3">
+              <Fact label="出版" value={book.publisher} className="min-w-0" />
+              <Fact label="刊行" value={book.year ? `${book.year}年` : "不明"} className="shrink-0" />
+              <Fact label="頁数" value={`${book.pageCount}`} className="shrink-0" />
             </div>
           </button>
           {isAddMode ? (

@@ -6,10 +6,16 @@ const timing = { duration: 150, easing: "ease-out" };
 const sliding = { duration: 200, easing: "ease-out" };
 const moves = (element: HTMLElement) =>
   typeof element.animate === "function" && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-// 行の下端 14px が棚板。行の高さは --pitch（上の余白、表紙、本の厚み、棚板）。板は木目の画像を板の帯だけ見せ、上下の縁に濃い線を引く
-const board = (from: number) => `calc(var(--pitch) - ${from}px)`;
-const boardEdges = `repeating-linear-gradient(to bottom, transparent 0 ${board(14)}, #5B3B1F ${board(14)} ${board(12)}, rgba(255,255,255,0.22) ${board(12)} ${board(10)}, transparent ${board(10)} ${board(2)}, #5B3B1F ${board(2)} var(--pitch))`;
-const boardMask = `repeating-linear-gradient(to bottom, transparent 0 ${board(14)}, #000 ${board(14)} var(--pitch))`;
+// 棚板は行の下端の 20px のうち上の 16px で、表紙の下の縁から始まる。本より手前に描くので、棚に立った本の厚み（表紙の下に重ねた紙）は板に隠れ、
+// 選んで持ち上げた本の厚みだけが板の上に見える。板の縁は上下左右とも同じ 1px の濃い線で、残りの 4px に板の影を落とす
+const at = (from: number) => `calc(var(--pitch) - ${from}px)`;
+const EDGE = "#5B3B1F"; // wood.edge
+const boardMask = `repeating-linear-gradient(to bottom, transparent 0 ${at(20)}, #000 ${at(20)} ${at(4)}, transparent ${at(4)} var(--pitch))`;
+const boardLines = [
+  `repeating-linear-gradient(to bottom, transparent 0 ${at(20)}, ${EDGE} ${at(20)} ${at(19)}, transparent ${at(19)} ${at(5)}, ${EDGE} ${at(5)} ${at(4)}, transparent ${at(4)} var(--pitch))`,
+  `linear-gradient(to right, ${EDGE} 0 1px, transparent 1px calc(100% - 1px), ${EDGE} calc(100% - 1px))`,
+].join(", ");
+const boardShadow = `repeating-linear-gradient(to bottom, transparent 0 ${at(4)}, rgba(60,35,10,0.28) ${at(4)}, transparent var(--pitch))`;
 
 export const BookshelfGrid = ({
   books,
@@ -172,11 +178,16 @@ export const BookshelfGrid = ({
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
           style={{
-            backgroundImage: `${boardEdges}, url("${wood}")`,
-            backgroundSize: "auto, 640px 96px",
+            zIndex: 25,
+            backgroundImage: `${boardLines}, url("${wood}")`,
             maskImage: boardMask,
             WebkitMaskImage: boardMask,
           }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{ zIndex: 25, backgroundImage: boardShadow }}
         />
         {books.map((book) => renderBook(book))}
       </div>

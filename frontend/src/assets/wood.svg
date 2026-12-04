@@ -1,9 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="640" height="96" viewBox="0 0 640 96">
-  <!-- 棚板の木目。横に長く縦に細かいノイズで繊維を描き、明るい木の色の上に濃い茶色で重ねる。作業者が描いたもので、外部の素材は使っていない -->
-  <filter id="grain" x="0" y="0" width="100%" height="100%">
-    <feTurbulence type="fractalNoise" baseFrequency="0.003 0.14" numOctaves="4" seed="11" stitchTiles="stitch" />
-    <feColorMatrix type="matrix" values="0 0 0 0 0.36  0 0 0 0 0.22  0 0 0 0 0.11  2.4 0 0 0 -0.95" />
-  </filter>
-  <rect width="640" height="96" fill="#D4A56E" />
-  <rect width="640" height="96" filter="url(#grain)" />
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="240" viewBox="0 0 480 240">
+  <!-- 木目。縦の明暗（上下で 0、中央で 1）に低い周波数のノイズを足して年輪の等高線を曲げ、表で濃淡の縞に変える。細かい繊維のノイズを重ねる。
+       上下の端が同じ値でノイズも継ぎ目なしなので、縦にも横にも敷き詰められる。作業者が描いたもので、外部の素材は使っていない -->
+  <defs>
+    <linearGradient id="across" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#000" />
+      <stop offset="0.5" stop-color="#F00" />
+      <stop offset="1" stop-color="#000" />
+    </linearGradient>
+    <filter id="grain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.0042 0.0083" numOctaves="2" seed="4" stitchTiles="stitch" result="warp" />
+      <feComposite in="SourceGraphic" in2="warp" operator="arithmetic" k2="1" k3="0.32" result="field" />
+      <feComponentTransfer in="field" result="rings">
+        <feFuncR type="table" tableValues="0 0.15 1 0.15 0 0.2 1 0.2 0 0.1 0.9 0.1 0 0.2 1 0.2 0 0.15 1 0.15 0 0.2 0.9 0.2 0 0.15 1 0.15 0" />
+      </feComponentTransfer>
+      <feColorMatrix in="rings" type="matrix" values="0 0 0 0 0.45  0 0 0 0 0.26  0 0 0 0 0.11  0.42 0 0 0 0" result="lines" />
+      <feTurbulence type="fractalNoise" baseFrequency="0.0208 0.45" numOctaves="2" seed="9" stitchTiles="stitch" result="fib" />
+      <feColorMatrix in="fib" type="matrix" values="0 0 0 0 0.42  0 0 0 0 0.25  0 0 0 0 0.1  0.9 0 0 0 -0.4" result="fibers" />
+      <feMerge><feMergeNode in="fibers" /><feMergeNode in="lines" /></feMerge>
+    </filter>
+  </defs>
+  <rect width="480" height="240" fill="#D8A86E" />
+  <rect width="480" height="240" fill="url(#across)" filter="url(#grain)" />
 </svg>

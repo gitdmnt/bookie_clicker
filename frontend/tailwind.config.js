@@ -23,24 +23,32 @@ export default {
         "nb-blue": "#6BCF7F",
         "nb-purple": "#c084fc",
         "nb-orange": "#fb923c",
-        // Material Design 3 の配色。緑の種の色 (#4C8A3F) から作ったトーンのうち、明るいテーマで使う役割
+        // 書架の配色。名前は Material Design 3 の役割で、値は白の地に彩度の高い緑を効かせるように決めた。
+        //   地: surface（白）。面: surface-container（ナビゲーションの帯）。紙: surface-container-lowest（カード）。
+        //   文字: on-surface（白の上で 18:1）、on-surface-variant（同 8:1）。線: outline、outline-variant。
+        //   印: primary-container（いまのページ、選んだ本のしおり紐、フォーカスの輪）。文字を載せないので明るさを優先し、上の黒い字とは 8:1。
+        //   押せるもの: primary（読むなど主な操作。白い字と 4.6:1）と secondary-container（ほかの操作。上の字と 9:1）。
         m3: {
-          primary: "#3B6939",
+          primary: "#00873A",
           "on-primary": "#FFFFFF",
-          "primary-container": "#BCF0B4",
-          "on-primary-container": "#23501F",
-          "secondary-container": "#D5E8CF",
-          "on-secondary-container": "#3B4B39",
-          surface: "#F7FBF1",
+          "primary-edge": "#005C27",
+          "primary-container": "#00C853",
+          "on-primary-container": "#0E140F",
+          "secondary-container": "#DDF7E6",
+          "on-secondary-container": "#00521F",
+          "secondary-edge": "#9FD9B2",
+          surface: "#FFFFFF",
           "surface-container-lowest": "#FFFFFF",
-          "surface-container-low": "#F1F5EC",
-          "surface-container": "#EBEFE6",
-          "surface-container-high": "#E6E9E0",
-          "surface-container-highest": "#E0E4DB",
-          "on-surface": "#181D17",
-          "on-surface-variant": "#424940",
-          outline: "#72796F",
-          "outline-variant": "#C2C8BD",
+          "surface-container": "#F1F4F0",
+          "on-surface": "#0E140F",
+          "on-surface-variant": "#4A5249",
+          outline: "#6F786D",
+          "outline-variant": "#A9B1A6",
+        },
+        // 木。棚板と上のバーの縁の線と、木の上の字
+        wood: {
+          edge: "#5B3B1F",
+          ink: "#2B1A0C",
         },
       },
       boxShadow: {
@@ -57,8 +65,8 @@ export default {
     },
   },
   plugins: [
-    // M3 の状態レイヤー。押せる部品の上に文字色を薄く重ね、乗せたときは 8%、押したときとフォーカスは 10% にする
-    plugin(({ addComponents }) =>
+    // 押せる部品。状態レイヤー (M3) は文字色を薄く重ね、乗せたときは 8%、押したときとフォーカスは 10% にする
+    plugin(({ addComponents, theme }) =>
       addComponents({
         ".state-layer": {
           position: "relative",
@@ -76,6 +84,26 @@ export default {
           },
           "&:hover::before": { opacity: "0.08" },
           "&:focus-visible::before, &:active::before": { opacity: "0.1" },
+        },
+        // 押せるボタンは、下の縁を 2px 濃くして盛り上がったキーに見せ、押すと縁の分だけ沈める
+        ".key": {
+          boxShadow: "0 2px 0 var(--key-edge), 0 3px 6px -2px rgba(0,40,15,0.35)",
+          transition: "transform 80ms ease-out, box-shadow 80ms ease-out",
+          "&:active:not(:disabled)": {
+            transform: "translateY(2px)",
+            boxShadow: "0 0 0 var(--key-edge), 0 0 0 rgba(0,40,15,0)",
+          },
+          "&:focus-visible": { outline: `2px solid ${theme("colors.m3.primary-container")}`, outlineOffset: "2px" },
+        },
+        ".key-primary": {
+          "--key-edge": theme("colors.m3.primary-edge"),
+          backgroundColor: theme("colors.m3.primary"),
+          color: theme("colors.m3.on-primary"),
+        },
+        ".key-secondary": {
+          "--key-edge": theme("colors.m3.secondary-edge"),
+          backgroundColor: theme("colors.m3.secondary-container"),
+          color: theme("colors.m3.on-secondary-container"),
         },
       }),
     ),
