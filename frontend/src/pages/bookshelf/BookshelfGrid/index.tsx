@@ -1,21 +1,12 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { BookCard } from "./BookCard";
-import wood from "@/assets/wood.webp";
 
 const timing = { duration: 150, easing: "ease-out" };
 const sliding = { duration: 200, easing: "ease-out" };
 const moves = (element: HTMLElement) =>
   typeof element.animate === "function" && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-// 棚板は行の下端の 20px のうち上の 16px で、表紙の下の縁から始まる。本より手前に描くので、棚に立った本の厚み（表紙の下に重ねた紙）は板に隠れ、
-// 選んで持ち上げた本の厚みだけが板の上に見える。板の縁は上下左右とも同じ 1px の濃い線で、残りの 4px に板の影を落とす
-const at = (from: number) => `calc(var(--pitch) - ${from}px)`;
-const EDGE = "#5B3B1F"; // wood.edge
-const boardMask = `repeating-linear-gradient(to bottom, transparent 0 ${at(20)}, #000 ${at(20)} ${at(4)}, transparent ${at(4)} var(--pitch))`;
-const boardLines = [
-  `repeating-linear-gradient(to bottom, transparent 0 ${at(20)}, ${EDGE} ${at(20)} ${at(19)}, transparent ${at(19)} ${at(5)}, ${EDGE} ${at(5)} ${at(4)}, transparent ${at(4)} var(--pitch))`,
-  `linear-gradient(to right, ${EDGE} 0 1px, transparent 1px calc(100% - 1px), ${EDGE} calc(100% - 1px))`,
-].join(", ");
-const boardShadow = `repeating-linear-gradient(to bottom, transparent 0 ${at(4)}, rgba(60,35,10,0.28) ${at(4)}, transparent var(--pitch))`;
+// 本が立つ行の線。行の下端の 20px の先頭、表紙の下の縁に、罫より濃い rule.strong の 2px の線を引く。表紙より奥に描くので、選んで持ち上げた本の下にだけ線が見える
+const shelfLine = `repeating-linear-gradient(to bottom, transparent 0 calc(var(--pitch) - 20px), #C5CBD3 calc(var(--pitch) - 20px) calc(var(--pitch) - 18px), transparent calc(var(--pitch) - 18px) var(--pitch))`;
 
 export const BookshelfGrid = ({
   books,
@@ -172,26 +163,10 @@ export const BookshelfGrid = ({
           {renderBook(expanded, true)}
         </div>
       )}
-      {/* 書架。表紙の高さで行が揃うので、行の間隔ごとに棚板を描く。表紙は次の本の下へ重ねるぶん右へはみ出すので、
+      {/* 書架。表紙の高さで行が揃うので、行の間隔ごとに本が立つ線を引く。表紙は次の本の下へ重ねるぶん右へはみ出すので、
           行の最後の本が棚の右端で切れないよう、そのはみ出し（-mr-12、md では -mr-16）と同じだけ右を空ける */}
       <div className="relative flex flex-wrap overflow-x-hidden pr-12 [--pitch:184px] md:pr-16 md:[--pitch:232px]">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{
-            zIndex: 25,
-            backgroundImage: `${boardLines}, url("${wood}")`,
-            backgroundPosition: "0 0, 0 0, -300px -840px",
-            backgroundSize: "auto, auto, 2000px 960px",
-            maskImage: boardMask,
-            WebkitMaskImage: boardMask,
-          }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{ zIndex: 25, backgroundImage: boardShadow }}
-        />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ backgroundImage: shelfLine }} />
         {books.map((book) => renderBook(book))}
       </div>
     </div>

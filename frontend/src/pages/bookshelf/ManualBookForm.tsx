@@ -27,14 +27,12 @@ export const ManualBookForm = ({
 
   return (
     <form
-      className="wood-frame border border-wood-edge p-3 [--wood-at:-900px_-700px] shadow-[0_3px_3px_-1px_rgba(60,35,10,0.28)]"
+      className="space-y-3 rounded-[32px] border border-ink bg-paper p-6 md:p-7"
       onSubmit={(e) => {
         e.preventDefault();
         if (input.title.trim()) void onSubmit(input);
       }}
     >
-      {/* カードと同じく、木の枠に白い紙をはめ込む */}
-      <div className="space-y-3 border border-wood-edge bg-paper p-3 shadow-[inset_0_2px_3px_rgba(60,35,10,0.35)] md:p-4">
         <h2 className="text-xl font-medium text-ink">ISBNなしで手入力登録</h2>
         <label className="block text-xs font-medium text-ink-soft">
           タイトル (必須)
@@ -86,7 +84,7 @@ export const ManualBookForm = ({
         <div className="flex gap-3">
           <button
             type="submit"
-            className="state-layer key key-primary h-10 rounded-full px-6 text-sm font-bold"
+            className="state-layer key-primary h-10 rounded-full px-6 text-sm font-bold"
           >
             登録
           </button>
@@ -98,7 +96,6 @@ export const ManualBookForm = ({
             キャンセル
           </button>
         </div>
-      </div>
     </form>
   );
 };

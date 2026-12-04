@@ -6,8 +6,8 @@ export const EmptyState = ({
   onAction: () => void;
   message?: string | null;
 }) => (
-  // 背板の上の知らせなので、棚札と同じ白い紙の札に書く
-  <div className="mx-auto my-8 flex w-fit max-w-full flex-col items-center gap-4 border border-wood-edge bg-paper p-8 text-center shadow-[0_3px_3px_-1px_rgba(60,35,10,0.28)]">
+  // 方眼の上の知らせなので、カードと同じ白い角丸の箱に書く
+  <div className="mx-auto my-8 flex w-fit max-w-full flex-col items-center gap-4 rounded-[32px] border border-ink bg-paper p-8 text-center">
     <div className="text-6xl text-ink-soft">
       <Icon name="inbox" />
     </div>
@@ -19,7 +19,7 @@ export const EmptyState = ({
     </p>
     <button
       type="button"
-      className="state-layer key key-primary h-10 rounded-full px-6 text-sm font-bold"
+      className="state-layer key-primary h-10 rounded-full px-6 text-sm font-bold"
       onClick={onAction}
     >
       <Icon name="refresh" /> Refresh

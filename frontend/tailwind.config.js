@@ -23,26 +23,23 @@ export default {
         "nb-blue": "#6BCF7F",
         "nb-purple": "#c084fc",
         "nb-orange": "#fb923c",
-        // 書架の配色。画面全体を一つの木の本棚として作り、色の役割を 4 つに限る。地（背板）はどの役割も持たない。
-        //   木: 家具の枠（上のバー、メニュー、棚板、カードの外枠）だけ。木目は App.css の .wood、.wood-v、.wood-frame、縁の線は wood.edge。
-        //   背板: 枠の奥の地。模様のない 1 色 back。紙の白より一段暗く（白との明るさの比 1.27）、白い紙が紙として浮く。
-        //   木より明るく彩度がほとんどないので、色と模様を持つ木の枠が手前の物として立ち、表紙の色も邪魔しない。色相は墨と同じ暖かい灰にして、新しい役割の色に見せない。
-        //   白: 紙（検索欄の溝、カードの中の紙、本の小口）だけ。paper。
-        //   緑: 押せるものと今のページの印だけ。green。キーの側面は同じ緑を暗くした green.edge（木の縁と同じく、物の縁は同じ色の濃い線）。
-        //   墨: 文字と罫。ink（本文。紙の上で 17:1）、ink.soft（添え書き。同 7.5:1）、ink.faint（罫）。
+        // 書架の配色。学生ノート（コクヨの Campus ノート）の 5mm 方眼の紙に、角丸の部品を置く。色は 4 つの役割に限る。
+        //   紙: 黄みのない白 paper。地も部品の中も同じ白。
+        //   罫: rule（方眼の細い線。字の邪魔をしない薄い灰）と rule.strong（本が立つ行の線、メニューの境の線）。どちらも黄みのない灰。
+        //   墨: 文字と部品の輪郭。ink（本文と、表紙、カード、検索欄を囲む 1px の線）、ink.soft（添え書き）。
+        //   緑: テーマの 1 色。選んだもの、押せるものの印、強調だけに使う。green と、白に薄めた green.tint。
         green: {
           DEFAULT: "#00873A",
-          edge: "#005C27",
+          tint: "#E3F2E9",
         },
         paper: "#FFFFFF",
-        back: "#E6E4E0",
         ink: {
-          DEFAULT: "#221A12",
-          soft: "#5E544A",
-          faint: "#ADA59C",
+          DEFAULT: "#1B1F24",
+          soft: "#59616B",
         },
-        wood: {
-          edge: "#5B3B1F",
+        rule: {
+          DEFAULT: "#E4E7EB",
+          strong: "#C5CBD3",
         },
       },
       boxShadow: {
@@ -79,23 +76,16 @@ export default {
           "&:hover::before": { opacity: "0.08" },
           "&:focus-visible::before, &:active::before": { opacity: "0.1" },
         },
-        // 主な操作のボタンは緑のキー。下の縁を 2px 暗い緑にして盛り上がって見せ、押すと縁の分だけ沈める。字は緑を抜いた紙の白
-        ".key": {
-          boxShadow: "0 2px 0 var(--key-edge), 0 3px 6px -2px rgba(60,35,10,0.35)",
-          transition: "transform 80ms ease-out, box-shadow 80ms ease-out",
-          "&:active:not(:disabled)": {
-            transform: "translateY(2px)",
-            boxShadow: "0 0 0 var(--key-edge), 0 0 0 rgba(60,35,10,0)",
-          },
+        // 押すべき操作のボタンは緑の薄い色の地に、緑の 1px の線と緑の字。影や縁で盛り上げず、線と色だけでくっきり見せる
+        ".key-primary": {
+          backgroundColor: theme("colors.green.tint"),
+          boxShadow: `inset 0 0 0 1px ${theme("colors.green.DEFAULT")}`,
+          color: theme("colors.green.DEFAULT"),
           "&:focus-visible": { outline: `2px solid ${theme("colors.green.DEFAULT")}`, outlineOffset: "2px" },
         },
-        ".key-primary": {
-          "--key-edge": theme("colors.green.edge"),
-          backgroundColor: theme("colors.green.DEFAULT"),
-          color: theme("colors.paper"),
-        },
-        // 紙の上のほかの操作は、同じ緑の 1px の線と字だけで描き、キーより一段弱く見せる
+        // ほかの操作は白の地に同じ緑の線と字だけで描き、押すべき操作より一段弱く見せる
         ".key-secondary": {
+          backgroundColor: theme("colors.paper"),
           boxShadow: `inset 0 0 0 1px ${theme("colors.green.DEFAULT")}`,
           color: theme("colors.green.DEFAULT"),
           "&:focus-visible": { outline: `2px solid ${theme("colors.green.DEFAULT")}`, outlineOffset: "2px" },

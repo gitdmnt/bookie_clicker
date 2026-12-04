@@ -3,48 +3,12 @@
 @tailwind utilities;
 
 @layer components {
-  /* 書架の木。家具の枠（上のバー、メニュー、棚板、カードの外枠）だけを同じ木目と縁の線 wood.edge で作る。
-     木目は作業者が feTurbulence で描いた SVG を 2 倍の解像度で書き出した絵で、横に流れる wood.webp（2000 x 960）と縦に流れる wood-v.webp（480 x 1600）。
-     画面のどの部品より大きく、上下左右に継ぎ目なしでつながるので、1 つの部品の中で模様が繰り返さない。
-     部品ごとに絵の別の場所を使い（--wood-at）、隣り合う部品に同じ模様が並ばないようにする */
-  .wood {
-    background-image: url("./assets/wood.webp");
-    background-size: 2000px 960px;
-    background-position: var(--wood-at, 0 0);
-  }
-  /* 縦長の部品（パソコンの左のメニュー）は縦に流れる木目 */
-  .wood-v {
-    background-image: url("./assets/wood-v.webp");
-    background-size: 480px 1600px;
-    background-position: var(--wood-at, 0 0);
-  }
-  /* 紙をはめ込む枠（カード、手入力の画面）。家具の框組（かまちぐみ）にならい、左右の縦框は縦の木目で上から下まで通し、
-     上下の横框は横の木目で縦框のあいだに納める。横框の端が縦框に突き当たる継ぎ目に細い線を引く。縦框の幅は枠の内側の余白（p-3）と同じ */
-  .wood-frame {
-    position: relative;
-    background-image: url("./assets/wood.webp");
-    background-size: 2000px 960px;
-    background-position: var(--wood-at, 0 0);
-  }
-  .wood-frame::before,
-  .wood-frame::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    width: 0.75rem;
-    pointer-events: none;
-    --seam: linear-gradient(rgba(91, 59, 31, 0.6), rgba(91, 59, 31, 0.6));
-  }
-  .wood-frame::before {
-    left: 0;
-    background: var(--seam) right top / 1px 0.75rem no-repeat, var(--seam) right bottom / 1px 0.75rem no-repeat,
-      url("./assets/wood-v.webp") -90px -300px / 480px 1600px;
-  }
-  .wood-frame::after {
-    right: 0;
-    background: var(--seam) left top / 1px 0.75rem no-repeat, var(--seam) left bottom / 1px 0.75rem no-repeat,
-      url("./assets/wood-v.webp") -330px -900px / 480px 1600px;
+  /* 書架の地。学生ノートの方眼にならい、黄みのない白の紙に 24px ごとの縦横の細い罫を敷く。罫は字の邪魔をしない薄い灰（rule） */
+  .grid-paper {
+    background-color: theme("colors.paper");
+    background-image: linear-gradient(to right, theme("colors.rule.DEFAULT") 1px, transparent 1px),
+      linear-gradient(to bottom, theme("colors.rule.DEFAULT") 1px, transparent 1px);
+    background-size: 24px 24px;
   }
 }
 

@@ -22,9 +22,8 @@ type BookListResult =
   | { status: "no-results"; message: string }
   | { status: "error"; message: string };
 
-// 背板の上に出す知らせは、書店の棚札のように白い紙の札に書く（白は紙にだけ使い、字は墨にする）
-const slip =
-  "w-fit border border-wood-edge bg-paper px-4 py-2 text-sm font-medium text-ink shadow-[0_3px_3px_-1px_rgba(60,35,10,0.28)]";
+// 方眼の上に出す知らせは、白い角丸の札に書き、墨の 1px の線で囲む
+const slip = "w-fit rounded-full border border-ink bg-paper px-4 py-2 text-sm font-medium text-ink";
 
 const isIsbnLike = (term: string) => {
   try {
@@ -166,8 +165,8 @@ export const Bookshelf = ({
   }, [filteredBooks, book]);
 
   return (
-    // 画面全体が一つの本棚。地は無地に塗った奥の背板で、上のバー（天板）は画面の上と左右の端に付ける
-    <main className="min-h-screen bg-back">
+    // 地は方眼の紙。検索欄、カード、本はこの上に置く
+    <main className="grid-paper min-h-screen">
       <BookshelfHeader
         totalBooks={books.length}
         filteredBooks={filteredBooks.length}
@@ -231,7 +230,7 @@ export const Bookshelf = ({
             {searchTerm.trim() && isbnResult.status !== "loading" && (
               <button
                 type="button"
-                className="state-layer key key-primary h-10 w-full rounded-full px-6 text-sm font-bold"
+                className="state-layer key-primary h-10 w-full rounded-full px-6 text-sm font-bold"
                 onClick={() => setIsManualOpen(true)}
               >
                 この本がない場合は手入力で登録

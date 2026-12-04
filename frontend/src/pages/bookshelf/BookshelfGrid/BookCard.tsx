@@ -3,23 +3,10 @@ import { BookCover } from "@/components/ui/BookCover";
 
 import { CoverUploadButton } from "@/components/ui/CoverUploadButton";
 
-const SHEET = "#FFFFFF";
-const RULE = "#ADA59C"; // ink.faint
-
-/** 下に重なる紙を box-shadow で描き、本の厚みとして見せる。1 枚ごとに step だけ下へずらし、左右を 1px ずつ狭めて、縁を細い罫で引く。 */
-const sheets = (count: number, step: number) =>
-  Array.from({ length: count }, (_, i) => {
-    const k = i + 1;
-    return `0 ${k * step}px 0 ${-k}px ${SHEET}, 0 ${k * step}px 0 ${1 - k}px ${RULE}`;
-  }).join(", ");
-
-// 厚みはどの本も同じ。書架の本は 3 枚を 2px ずつ（6px）重ねる
-const bookEdge = `-3px 0 6px -2px rgba(0,0,0,0.35), ${sheets(3, 2)}`;
-
-// 角の決まり: 本、紙、木のような物は角を立て、押したり入力したりするものだけを丸める
-const coverClass = "block w-24 h-36 md:w-32 md:h-48 object-cover text-3xl";
+// 角の決まり: 箱（カード）は 32px、中に置く物（表紙）は 8px、押せるものは丸い端。表紙は影も厚みも付けず、墨の 1px の線で囲むだけ
+const coverClass = "block w-24 h-36 md:w-32 md:h-48 rounded-lg object-cover text-3xl ring-1 ring-ink";
 const filledButton =
-  "state-layer key key-primary inline-flex h-11 items-center gap-2 rounded-full px-6 text-base font-bold";
+  "state-layer key-primary inline-flex h-11 items-center gap-2 rounded-full px-6 text-base font-bold";
 const lineButton =
   "state-layer key-secondary inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-bold disabled:opacity-40";
 
@@ -29,17 +16,17 @@ const splitTitle = (title: string) => {
   return match ? [match[1], match[2]] : [title, ""];
 };
 
-// 選んだ本に挟まったしおり紐。表紙の上の縁から上へ出す
+// 選んだ本に挟まったしおり紐。表紙の上の縁から上へ出す。端は丸める
 const Ribbon = () => (
   <span
     aria-hidden="true"
-    className="pointer-events-none absolute left-3 -top-2 z-10 h-6 w-2 md:left-4 md:h-8 md:w-2.5 bg-green shadow-[0_1px_2px_rgba(0,0,0,0.3)]"
+    className="pointer-events-none absolute left-3 -top-2 z-10 h-6 w-2 md:left-4 md:h-8 md:w-2.5 rounded-full bg-green"
   />
 );
 
 const Fact = ({ label, value, className = "" }: { label: string; value: string; className?: string }) => (
   <span className={`flex items-baseline gap-1 ${className}`}>
-    <span className="shrink-0 text-[10px] md:text-xs font-bold text-green">{label}</span>
+    <span className="shrink-0 text-[10px] md:text-xs font-bold text-ink-soft">{label}</span>
     <span className="truncate text-xs md:text-sm font-semibold tabular-nums text-ink">{value}</span>
   </span>
 );
@@ -81,13 +68,13 @@ export const BookCard = ({
       />
     )}
     {isActive ? (
-      // 選んだ本のカード。木の枠に白い紙をはめ込む（検索欄の溝と同じ縁の線と内側の影）。上へ隠れたときは枠の下の木だけが残り、引き出す取っ手になる
+      // 選んだ本のカード。白い角丸の箱を墨の 1px の線で囲む。上へ隠れたときは箱の下の余白（pb-3）と線だけが残り、引き出す取っ手になる
       <div
         data-book-expanded={book.isbn}
-        className="wood-frame border border-wood-edge p-3 [--wood-at:-1200px_-200px] shadow-[0_3px_3px_-1px_rgba(60,35,10,0.28)]"
+        className="relative rounded-[32px] border border-ink bg-paper px-6 pb-3 pt-6 shadow-[0_0_0_4px_theme(colors.paper)] md:px-7 md:pt-7"
         style={{ zIndex: 10 }}
       >
-      <div className="flex flex-row gap-3 border border-wood-edge bg-paper p-3 md:gap-4 md:p-4 shadow-[inset_0_2px_3px_rgba(60,35,10,0.35)]">
+      <div className="flex flex-row gap-3 pb-3 md:gap-4 md:pb-4">
         <button
           type="button"
           className="shrink-0"
@@ -97,7 +84,7 @@ export const BookCard = ({
             src={book.imageUrl}
             title={book.title}
             loading="lazy"
-            className={`${coverClass} ring-1 ring-ink-faint`}
+            className={coverClass}
           />
         </button>
         <div className="flex min-w-0 flex-1 flex-col items-start justify-between gap-3 text-left">
@@ -174,12 +161,6 @@ export const BookCard = ({
         style={{ zIndex: 1 }}
       >
         <BookCover src={book.imageUrl} title={book.title} loading="lazy" className={coverClass} />
-        {/* 地の小口。下に紙を重ねて本の厚みとして見せる。左の影は前の本への重なりを示す */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 ring-1 ring-ink-faint"
-          style={{ boxShadow: bookEdge }}
-        />
         {isSelected && <Ribbon />}
       </div>
     )}
