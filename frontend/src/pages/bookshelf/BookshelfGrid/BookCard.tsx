@@ -3,8 +3,9 @@ import { BookCover } from "@/components/ui/BookCover";
 
 import { CoverUploadButton } from "@/components/ui/CoverUploadButton";
 
-// 角の決まり: 箱（カード）は 32px、中に置く物（表紙）は 8px、押せるものは丸い端。表紙は影も厚みも付けず、墨の 1px の線で囲むだけ
-const coverClass = "block w-24 h-36 md:w-32 md:h-48 rounded-lg object-cover text-3xl ring-1 ring-ink";
+// 角の決まり: 箱（カード）は 32px、中に置く物（表紙）は 8px、押せるものは丸い端。表紙は厚みを付けず、墨の 1px の線で囲む。
+// 線は箱の外に出る ring でなく内側の border で引き、書架の overflow で切られず、画像の角との間に隙間も出さない
+const coverClass = "block w-24 h-36 md:w-32 md:h-48 rounded-lg object-cover text-3xl border border-ink";
 const filledButton =
   "state-layer key-primary inline-flex h-11 items-center gap-2 rounded-full px-6 text-base font-bold";
 const lineButton =
@@ -16,11 +17,22 @@ const splitTitle = (title: string) => {
   return match ? [match[1], match[2]] : [title, ""];
 };
 
-// 選んだ本に挟まったしおり紐。表紙の上の縁から上へ出す。端は丸める
-const Ribbon = () => (
+// 書架の表紙は後の本が前の本の右半分に重なる。上の表紙は、下の表紙へ左にぼかさない薄い墨の影を 4px 落とす。
+// 影は表紙と同じ角丸の板を左へずらし、表紙の左の縁より右を切って縁の外だけ見せる。行の最初の本の影は書架の左端
+// （overflow-x-hidden）で切れるので、影は下に表紙がある所にだけ出る。持ち上げた本の影は棚に置いた高さに残し、
+// 持ち上げた本の次の本の影は、下の表紙が上がって空いた下の 12px を除く
+const Shade = ({ lifted }: { lifted: boolean }) => (
   <span
     aria-hidden="true"
-    className="pointer-events-none absolute left-3 -top-2 z-10 h-6 w-2 md:left-4 md:h-8 md:w-2.5 rounded-full bg-green"
+    className={`pointer-events-none absolute -left-1 -z-10 w-full rounded-lg bg-ink/20 [clip-path:inset(0_calc(100%-4px)_0_0)] [[data-lifted]+*_&]:bottom-3 ${lifted ? "top-3 -bottom-3" : "inset-y-0"}`}
+  />
+);
+
+// 選んだ本に挟んだ付箋。表紙の裏から上の縁へ見出しのように出し、出た所だけ見せる。上の角は丸め、下は表紙に隠す
+const Tab = () => (
+  <span
+    aria-hidden="true"
+    className="pointer-events-none absolute left-3 -top-2 -z-10 h-4 w-8 md:left-4 md:w-10 rounded-t-md border border-ink bg-green"
   />
 );
 
@@ -52,6 +64,7 @@ export const BookCard = ({
 }) => (
   <div
     className={`group ${isActive ? "mt-1 mb-4 w-full" : "relative pt-5 pb-5"}`}
+    data-lifted={isSelected || undefined}
     onClick={() => {
       if (isActive && !isAddMode) setPage?.(2);
       else onSelect();
@@ -161,7 +174,8 @@ export const BookCard = ({
         style={{ zIndex: 1 }}
       >
         <BookCover src={book.imageUrl} title={book.title} loading="lazy" className={coverClass} />
-        {isSelected && <Ribbon />}
+        <Shade lifted={isSelected} />
+        {isSelected && <Tab />}
       </div>
     )}
   </div>
