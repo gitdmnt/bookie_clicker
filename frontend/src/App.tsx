@@ -36,7 +36,7 @@ export const MainApp = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-nb-pink-50 via-white to-nb-yellow/20 flex flex-col md:pl-20">
       {pages[page] ?? pages[1]}
-      <div className="h-20 md:hidden"></div>
+      <div className="h-16 md:hidden"></div>
       <MenuBar page={page} setPage={setPage} icons={icons} />
     </div>
   );

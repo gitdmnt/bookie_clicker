@@ -329,7 +329,7 @@ describe("Bookshelf 結合テスト", () => {
     const onSelect = vi.fn();
     const { container } = render(<BookCard book={book1} isActive onSelect={onSelect} isAddMode />);
     const addButton = screen.getByRole("button", { name: "この本を追加" });
-    expect(addButton.className).toContain("bg-nb-yellow");
+    expect(addButton.className).toContain("bg-m3-primary");
     fireEvent.click(addButton);
     expect(onSelect).toHaveBeenCalledTimes(1);
     expect(container.querySelector("button button")).toBeNull();

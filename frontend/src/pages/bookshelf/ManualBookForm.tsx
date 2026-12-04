@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { ManualBookInput } from "@/utils/book";
 
 const inputClass =
-  "w-full rounded-lg border-3 border-black bg-white px-3 py-2 text-sm font-bold text-black focus:outline-none focus:ring-4 focus:ring-nb-pink-200";
+  "mt-1 h-12 w-full rounded border border-m3-outline bg-transparent px-4 text-sm text-m3-on-surface focus:outline-none focus:border-m3-primary focus:ring-1 focus:ring-inset focus:ring-m3-primary";
 
 /** ISBN のない本を手入力で登録するフォーム */
 export const ManualBookForm = ({
@@ -27,14 +27,14 @@ export const ManualBookForm = ({
 
   return (
     <form
-      className="space-y-3 rounded-lg border-3 border-black bg-white p-4"
+      className="space-y-3 rounded-xl border border-m3-outline-variant bg-m3-surface-container-lowest p-4"
       onSubmit={(e) => {
         e.preventDefault();
         if (input.title.trim()) void onSubmit(input);
       }}
     >
-      <h2 className="text-xl font-black text-black">ISBNなしで手入力登録</h2>
-      <label className="block text-xs font-black">
+      <h2 className="text-xl font-medium text-m3-on-surface">ISBNなしで手入力登録</h2>
+      <label className="block text-xs font-medium text-m3-on-surface-variant">
         タイトル (必須)
         <input
           className={inputClass}
@@ -43,7 +43,7 @@ export const ManualBookForm = ({
           required
         />
       </label>
-      <label className="block text-xs font-black">
+      <label className="block text-xs font-medium text-m3-on-surface-variant">
         著者 (カンマ区切り)
         <input
           className={inputClass}
@@ -51,7 +51,7 @@ export const ManualBookForm = ({
           onChange={(e) => set("authors")(e.target.value)}
         />
       </label>
-      <label className="block text-xs font-black">
+      <label className="block text-xs font-medium text-m3-on-surface-variant">
         出版社
         <input
           className={inputClass}
@@ -60,7 +60,7 @@ export const ManualBookForm = ({
         />
       </label>
       <div className="flex gap-3">
-        <label className="block flex-1 text-xs font-black">
+        <label className="block flex-1 text-xs font-medium text-m3-on-surface-variant">
           出版年
           <input
             className={inputClass}
@@ -70,7 +70,7 @@ export const ManualBookForm = ({
             onChange={(e) => set("year")(e.target.value)}
           />
         </label>
-        <label className="block flex-1 text-xs font-black">
+        <label className="block flex-1 text-xs font-medium text-m3-on-surface-variant">
           ページ数
           <input
             className={inputClass}
@@ -84,13 +84,13 @@ export const ManualBookForm = ({
       <div className="flex gap-3">
         <button
           type="submit"
-          className="rounded-lg border-3 border-black bg-nb-pink-400 px-4 py-2 text-sm font-black text-white shadow-brutal-sm"
+          className="state-layer h-10 rounded-full bg-m3-primary px-6 text-sm font-medium text-m3-on-primary"
         >
           登録
         </button>
         <button
           type="button"
-          className="rounded-lg border-3 border-black bg-white px-4 py-2 text-sm font-black text-black shadow-brutal-sm"
+          className="state-layer h-10 rounded-full bg-m3-secondary-container px-6 text-sm font-medium text-m3-on-secondary-container"
           onClick={onCancel}
         >
           キャンセル

@@ -162,8 +162,8 @@ export const Bookshelf = ({
   }, [filteredBooks, book]);
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-nb-pink-50 via-white to-nb-yellow/20 p-6">
-      <div className="mx-auto max-w-6xl space-y-6">
+    <main className="min-h-screen bg-m3-surface px-4 py-4 md:px-6 md:py-6">
+      <div className="mx-auto max-w-6xl space-y-3">
         <BookshelfHeader
           totalBooks={books.length}
           filteredBooks={filteredBooks.length}
@@ -192,14 +192,14 @@ export const Bookshelf = ({
               />
             ) : isbnResult.status === "loading" ? (
               <div className="flex justify-center items-center h-80">
-                <div className="text-lg font-black text-black">
+                <div className="text-base font-medium text-m3-on-surface-variant">
                   <Icon name="books" /> 検索中...
                 </div>
               </div>
             ) : isbnResult.status === "results" &&
               isbnResult.books.length > 0 ? (
               <div className="space-y-4">
-                <h2 className="text-xl font-black text-black">検索結果</h2>
+                <h2 className="px-1 text-sm font-medium text-m3-on-surface-variant">検索結果</h2>
                 <BookshelfGrid
                   books={isbnResult.books}
                   selectedBook={null}
@@ -208,13 +208,13 @@ export const Bookshelf = ({
                   isAddMode={true}
                 />
                 {addError && (
-                  <p role="alert" className="text-lg font-black text-black">
+                  <p role="alert" className="text-sm font-medium text-m3-on-surface">
                     本の追加中にエラーが発生しました
                   </p>
                 )}
               </div>
             ) : searchTerm.trim() ? (
-              <p className="text-lg font-black text-black">
+              <p className="text-sm font-medium text-m3-on-surface">
                 {isbnResult.status === "error" ||
                 isbnResult.status === "no-results"
                   ? isbnResult.message
@@ -226,7 +226,7 @@ export const Bookshelf = ({
             {searchTerm.trim() && isbnResult.status !== "loading" && (
               <button
                 type="button"
-                className="w-full rounded-lg border-3 border-black bg-white px-4 py-3 text-sm font-black text-black shadow-brutal-sm"
+                className="state-layer h-10 w-full rounded-full bg-m3-secondary-container px-6 text-sm font-medium text-m3-on-secondary-container"
                 onClick={() => setIsManualOpen(true)}
               >
                 この本がない場合は手入力で登録

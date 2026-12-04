@@ -1,10 +1,15 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { BookCard } from "./BookCard";
+import wood from "@/assets/wood.svg";
 
 const timing = { duration: 150, easing: "ease-out" };
 const sliding = { duration: 200, easing: "ease-out" };
 const moves = (element: HTMLElement) =>
   typeof element.animate === "function" && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+// 行の下端 14px が棚板。行の高さは --pitch（上の余白、表紙、本の厚み、棚板）。板は木目の画像を板の帯だけ見せ、上下の縁に濃い線を引く
+const board = (from: number) => `calc(var(--pitch) - ${from}px)`;
+const boardEdges = `repeating-linear-gradient(to bottom, transparent 0 ${board(14)}, #5B3B1F ${board(14)} ${board(12)}, rgba(255,255,255,0.22) ${board(12)} ${board(10)}, transparent ${board(10)} ${board(2)}, #5B3B1F ${board(2)} var(--pitch))`;
+const boardMask = `repeating-linear-gradient(to bottom, transparent 0 ${board(14)}, #000 ${board(14)} var(--pitch))`;
 
 export const BookshelfGrid = ({
   books,
@@ -135,6 +140,7 @@ export const BookshelfGrid = ({
       key={isActive ? "expanded" : book.isbn}
       book={book}
       isActive={isActive}
+      isSelected={!isActive && book.isbn === expandedIsbn}
       peeking={isActive && peeking}
       onSelect={() => {
         if (book.isbn !== selectedIsbn) onSelect(book);
@@ -160,7 +166,18 @@ export const BookshelfGrid = ({
           {renderBook(expanded, true)}
         </div>
       )}
-      <div className="relative flex flex-wrap overflow-x-hidden">
+      {/* 書架。表紙の高さで行が揃うので、行の間隔ごとに棚板を描く */}
+      <div className="relative flex flex-wrap overflow-x-hidden [--pitch:184px] md:[--pitch:232px]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            backgroundImage: `${boardEdges}, url("${wood}")`,
+            backgroundSize: "auto, 640px 96px",
+            maskImage: boardMask,
+            WebkitMaskImage: boardMask,
+          }}
+        />
         {books.map((book) => renderBook(book))}
       </div>
     </div>
