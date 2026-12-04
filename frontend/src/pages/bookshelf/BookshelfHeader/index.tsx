@@ -2,16 +2,27 @@ import { Icon } from "@/components/ui/Icon";
 import { useState } from "react";
 import BarcodeScanner from "./BarcodeScanner";
 import { useHistoryOverlay } from "@/hooks/useHistoryState";
+import type { ShelfSort } from "@/utils/book";
+
+const sorts: { value: ShelfSort; label: string }[] = [
+  { value: "added", label: "追加順" },
+  { value: "publisher", label: "出版社" },
+  { value: "ndc", label: "NDC" },
+];
 
 export const BookshelfHeader = ({
   totalBooks,
   filteredBooks,
+  sort,
+  onSortChange,
   searchTerm,
   onSearchTermChange,
   onBarcodeScanned,
 }: {
   totalBooks: number;
   filteredBooks: number;
+  sort: ShelfSort;
+  onSortChange: (value: ShelfSort) => void;
   searchTerm: string;
   onSearchTermChange: (value: string) => void;
   onBarcodeScanned: (isbn: string) => void;
@@ -47,8 +58,27 @@ export const BookshelfHeader = ({
               <Icon name="barcode-read" />
             </button>
           </div>
-          <div className="px-5 text-xs font-bold tabular-nums text-ink">
-            {filteredBooks} / {totalBooks} titles
+          {/* 件数の行。左に件数、右に並べ方のタブ。選んだタブだけ緑の薄い地と緑の字にする */}
+          <div className="flex items-center justify-between gap-2 px-5 text-xs font-bold">
+            <span className="tabular-nums text-ink">
+              {filteredBooks} / {totalBooks} titles
+            </span>
+            <div role="tablist" aria-label="並べ方" className="-mr-3 flex">
+              {sorts.map(({ value, label }) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="tab"
+                  aria-selected={sort === value}
+                  onClick={() => onSortChange(value)}
+                  className={`state-layer h-7 rounded-full px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green ${
+                    sort === value ? "bg-green-tint text-green" : "text-ink-soft"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>

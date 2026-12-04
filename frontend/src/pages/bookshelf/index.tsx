@@ -11,8 +11,11 @@ import { ManualBookForm } from "./ManualBookForm";
 import {
   buildManualBook,
   findSameManualBook,
+  sortBooks,
   type ManualBookInput,
+  type ShelfSort,
 } from "@/utils/book";
+import { readCache, writeCache } from "@/utils/cache";
 import { filterBooks } from "@/utils/stats-helpers";
 
 type BookListResult =
@@ -60,9 +63,13 @@ export const Bookshelf = ({
 
   const [isManualOpen, setIsManualOpen] = useState(false);
 
+  // 並べ方は選んだ本と同じく、ページを離れても再読み込みしても保つ
+  const [sort, setSort] = useState<ShelfSort>(() => readCache<ShelfSort>("shelfSort") ?? "added");
+  useEffect(() => writeCache("shelfSort", sort), [sort]);
+
   const filteredBooks = useMemo(
-    () => filterBooks(books, searchTerm),
-    [books, searchTerm],
+    () => sortBooks(filterBooks(books, searchTerm), sort),
+    [books, searchTerm, sort],
   );
 
   // 本棚に無いときの検索 (ISBN は NDL と自前の書誌マスタ、それ以外は自前の書誌マスタ)
@@ -170,6 +177,8 @@ export const Bookshelf = ({
       <BookshelfHeader
         totalBooks={books.length}
         filteredBooks={filteredBooks.length}
+        sort={sort}
+        onSortChange={setSort}
         searchTerm={searchTerm}
         onSearchTermChange={setSearchTerm}
         onBarcodeScanned={handleBarcodeScanned}

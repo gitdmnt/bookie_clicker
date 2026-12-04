@@ -528,6 +528,30 @@ describe("Bookshelf 結合テスト", () => {
       await waitFor(() => expect(setBook).toHaveBeenCalledWith(null));
     });
 
+    it("並べ方のタブで書架の並びを変え、選んだ並べ方を保つ", async () => {
+      const noNdc = createBook(9784001234569, { title: "分類なし", publisher: "", ndc: null });
+      mockSelectBooks.mockResolvedValue([
+        { ...book1, ndc: "913.6" },
+        noNdc,
+        { ...book2, ndc: "007.6" },
+      ]);
+      const { container, unmount } = render(<Bookshelf book={null} setBook={setBook} setPage={setPage} />);
+      await screen.findByAltText("テストブック1");
+      const order = () => Array.from(container.querySelectorAll("img")).map((img) => img.alt);
+      expect(screen.getByRole("tab", { name: "追加順" }).getAttribute("aria-selected")).toBe("true");
+      expect(order()).toEqual(["テストブック1", "分類なし", "React入門"]);
+
+      fireEvent.click(screen.getByRole("tab", { name: "NDC" }));
+      expect(order()).toEqual(["React入門", "テストブック1", "分類なし"]);
+      fireEvent.click(screen.getByRole("tab", { name: "出版社" }));
+      // テスト出版（仮名）、技術書院（漢字）の順。出版社が空の本は末尾
+      expect(order()).toEqual(["テストブック1", "React入門", "分類なし"]);
+
+      unmount();
+      render(<Bookshelf book={null} setBook={setBook} setPage={setPage} />);
+      expect(screen.getByRole("tab", { name: "出版社" }).getAttribute("aria-selected")).toBe("true");
+    });
+
     it("保存済みの一覧だけでは選択を解除しない", async () => {
       writeCache("books", [book2]);
       mockSelectBooks.mockReturnValue(new Promise(() => {}));
