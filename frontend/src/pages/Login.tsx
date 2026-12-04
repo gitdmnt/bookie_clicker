@@ -6,17 +6,18 @@ export const Login = () => {
   const { login } = useAuth();
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-nb-pink-50 via-white to-nb-yellow/20">
-      <div className="bg-white p-8 rounded-lg border-3 border-black shadow-brutal max-w-md w-full">
-        <h1 className="text-3xl font-black mb-6 text-center">
+    // 方眼の紙の上に、書架のカードと同じ白い 32px 角丸の箱を墨の 1px の線で囲んで置く
+    <div className="grid-paper min-h-screen flex items-center justify-center p-4">
+      <div className="bg-paper p-8 rounded-[32px] border border-ink max-w-md w-full">
+        <h1 className="text-3xl font-bold text-ink mb-6 text-center">
           <Icon name="books" /> Bookie Clicker
         </h1>
 
-        <p className="text-center mb-6 text-gray-600">読書の記録と可視化</p>
+        <p className="text-center mb-6 text-ink-soft">読書の記録と可視化</p>
 
         <button
           onClick={login}
-          className="w-full bg-white border-3 border-black rounded-lg p-4 font-bold hover:bg-nb-pink-50 transition-colors flex items-center justify-center gap-3"
+          className="state-layer key-primary w-full h-14 rounded-full px-6 font-bold flex items-center justify-center gap-3"
         >
           <svg className="w-6 h-6" viewBox="0 0 24 24">
             <path
@@ -38,7 +39,7 @@ export const Login = () => {
           </svg>
           Googleでログイン
         </button>
-        <p className="text-xs text-gray-500 text-center mt-4">
+        <p className="text-xs text-ink-soft text-center mt-4 [line-break:strict]">
           ログインすることで、利用規約とプライバシーポリシーに同意したものとみなされます
         </p>
       </div>

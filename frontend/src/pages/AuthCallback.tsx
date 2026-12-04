@@ -62,10 +62,11 @@ export const AuthCallback = () => {
   };
 
   return (
-    <div className="flex items-center justify-center min-h-screen">
-      <div className="text-center">
-        <h2 className="text-2xl font-bold mb-4">認証中...</h2>
-        <p className="text-gray-600">しばらくお待ちください</p>
+    // 方眼の上の知らせなので、書架と同じ白い角丸の箱に書く
+    <div className="grid-paper flex items-center justify-center min-h-screen p-4">
+      <div className="text-center rounded-[32px] border border-ink bg-paper p-8">
+        <h2 className="text-2xl font-bold text-ink mb-4">認証中...</h2>
+        <p className="text-ink-soft">しばらくお待ちください</p>
       </div>
     </div>
   );

@@ -39,7 +39,7 @@ export const Timer = ({
   };
 
   return (
-    <Card variant={states.isRunning ? "pink" : "default"}>
+    <Card variant={states.isRunning ? "highlight" : "default"}>
       <div className="flex flex-col gap-2">
         <BookTitleBar book={book} onInfoClick={() => setIsModalOpen(true)} />
 

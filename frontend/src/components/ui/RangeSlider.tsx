@@ -14,15 +14,19 @@ interface SingleSliderProps {
   max: number;
   value: number;
   onChange: (value: number) => void;
-  color?: "pink" | "yellow";
 }
+
+// 書架の部品と同じ線と色。溝は白い地を墨の 1px の線で囲み、選んだ範囲は緑の薄い地に緑の線、つまみは今のページの印と同じ緑の円
+const track = "absolute inset-0 rounded-full border border-ink bg-paper";
+const range = "absolute top-0 h-3 rounded-full border border-green bg-green-tint pointer-events-none";
+const thumb =
+  "state-layer absolute top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-green text-paper cursor-grab active:cursor-grabbing z-10";
 
 export const SingleSlider = ({
   min,
   max,
   value,
   onChange,
-  color = "pink",
 }: SingleSliderProps) => {
   const trackRef = useRef<HTMLDivElement>(null);
 
@@ -50,10 +54,6 @@ export const SingleSlider = ({
   };
 
   const percentage = ((value - min) / (max - min)) * 100;
-  const thumbColor = color === "yellow" ? "bg-nb-yellow" : "bg-nb-pink-500";
-  const thumbHoverColor =
-    color === "yellow" ? "hover:bg-nb-yellow/80" : "hover:bg-nb-pink-600";
-  const activeColor = color === "yellow" ? "bg-nb-yellow/30" : "bg-nb-pink-200";
 
   return (
     <div
@@ -63,11 +63,11 @@ export const SingleSlider = ({
       onPointerMove={handlePointerMove}
     >
       {/* Background track */}
-      <div className="absolute inset-0 rounded-full border-3 border-black bg-white shadow-brutal-sm" />
+      <div className={track} />
 
       {/* Active range */}
       <div
-        className={`absolute top-0 h-3 rounded-l-full border-y-3 border-l-3 border-black pointer-events-none ${activeColor}`}
+        className={range}
         style={{
           width: `${percentage}%`,
         }}
@@ -75,7 +75,7 @@ export const SingleSlider = ({
 
       {/* Thumb */}
       <div
-        className={`absolute top-1/2 -translate-y-1/2 w-6 h-6 rounded-full ${thumbColor} border-3 border-black cursor-grab active:cursor-grabbing shadow-brutal-sm ${thumbHoverColor} transition-colors z-10`}
+        className={thumb}
         style={{
           left: `${percentage}%`,
           transform: `translate(-50%, -50%)`,
@@ -141,11 +141,11 @@ export const RangeSlider = ({
       onPointerCancel={() => setDragging(null)}
     >
       {/* Background track */}
-      <div className="absolute inset-0 rounded-full border-3 border-black bg-white shadow-brutal-sm" />
+      <div className={track} />
 
       {/* Active range */}
       <div
-        className="absolute top-0 h-3 rounded-full bg-nb-pink-200 border-y-3 border-black pointer-events-none"
+        className={range}
         style={{
           left: `${startPercentage}%`,
           right: `${100 - endPercentage}%`,
@@ -154,7 +154,7 @@ export const RangeSlider = ({
 
       {/* Start thumb */}
       <div
-        className="absolute top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-nb-pink-500 border-3 border-black cursor-grab active:cursor-grabbing shadow-brutal-sm hover:bg-nb-pink-600 transition-colors z-10"
+        className={thumb}
         style={{
           left: `${startPercentage}%`,
           transform: `translate(-50%, -50%)`,
@@ -164,7 +164,7 @@ export const RangeSlider = ({
 
       {/* End thumb */}
       <div
-        className="absolute top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-nb-pink-500 border-3 border-black cursor-grab active:cursor-grabbing shadow-brutal-sm hover:bg-nb-pink-600 transition-colors z-10"
+        className={thumb}
         style={{
           left: `${endPercentage}%`,
           transform: `translate(-50%, -50%)`,

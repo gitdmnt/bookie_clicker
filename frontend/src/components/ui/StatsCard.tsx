@@ -17,7 +17,7 @@ export const StatsCard = ({
       <div className={`text-4xl font-black ${color}`}>
         {icon} {value}
       </div>
-      <div className="text-xs font-bold text-gray-600">{title}</div>
+      <div className="text-xs font-bold text-ink-soft">{title}</div>
     </div>
   </Card>
 );

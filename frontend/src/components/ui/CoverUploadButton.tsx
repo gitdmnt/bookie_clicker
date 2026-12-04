@@ -60,7 +60,7 @@ export const CoverUploadButton = ({
         {busy ? "登録中..." : "表紙を登録"}
       </button>
       {error && (
-        <p role="alert" className="mt-1 text-xs font-bold text-red-600">
+        <p role="alert" className="mt-1 text-xs font-bold text-ink">
           {error}
         </p>
       )}

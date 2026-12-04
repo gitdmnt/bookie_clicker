@@ -195,7 +195,6 @@ export const SaveForm = ({
           max={5}
           value={rating}
           onChange={setRating}
-          color="yellow"
         />
       </div>
 

@@ -103,7 +103,6 @@ export const LapnoteForm = ({
             max={maxPage}
             value={refPage}
             onChange={setPage}
-            color="pink"
           />
         </div>
         <div>

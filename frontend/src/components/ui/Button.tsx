@@ -8,23 +8,24 @@ interface ButtonProps extends Omit<HTMLMotionProps<"button">, "variant"> {
   size?: "sm" | "md";
 }
 
+// 書架のボタンと同じ作り。押せるものは丸い端で、盛り上げる縁や影を付けず、乗せたときと押したときは状態レイヤーで示す
 const base =
-  "inline-flex items-center justify-center rounded-lg font-bold border-3 border-black transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none overflow-visible";
+  "state-layer inline-flex items-center justify-center rounded-full font-bold disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none";
 
 const variants: Record<Variant, string> = {
-  primary:
-    "bg-nb-pink-500 text-white hover:bg-nb-pink-600 shadow-brutal active:shadow-brutal-sm active:translate-x-[2px] active:translate-y-[2px]",
-  secondary:
-    "bg-nb-blue text-black hover:bg-nb-blue/80 shadow-brutal active:shadow-brutal-sm active:translate-x-[2px] active:translate-y-[2px]",
-  danger:
-    "bg-nb-orange text-white hover:bg-nb-orange/80 shadow-brutal active:shadow-brutal-sm active:translate-x-[2px] active:translate-y-[2px]",
-  ghost:
-    "bg-white text-black hover:bg-gray-100 shadow-brutal-sm active:shadow-none active:translate-x-[1px] active:translate-y-[1px]",
+  // 押すべき操作: 緑の薄い地に緑の線と字
+  primary: "key-primary",
+  // ほかの操作: 白の地に緑の線と字
+  secondary: "key-secondary",
+  // 取り消せない操作: 緑で誘わないよう、白の地に墨の線と字
+  danger: "key-danger",
+  // アイコンだけの操作など: 線も地もなく墨の字だけ
+  ghost: "text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-green",
 };
 
 const sizes: Record<NonNullable<ButtonProps["size"]>, string> = {
-  sm: "px-3 py-1.5 text-sm",
-  md: "px-5 py-2.5 text-base",
+  sm: "min-h-9 px-4 text-sm",
+  md: "min-h-11 px-6 text-base",
 };
 
 const Button: React.FC<ButtonProps> = ({
@@ -36,12 +37,7 @@ const Button: React.FC<ButtonProps> = ({
 }) => {
   const classes = `${base} ${variants[variant]} ${sizes[size]} ${className}`;
   return (
-    <motion.button
-      className={classes}
-      whileHover={{ scale: 1.02 }}
-      whileTap={{ scale: 0.98 }}
-      {...rest}
-    >
+    <motion.button className={classes} {...rest}>
       {children}
     </motion.button>
   );

@@ -21,7 +21,7 @@ export class ErrorBoundary extends Component<Props, { failed: boolean }> {
   render() {
     if (this.state.failed) {
       return (
-        <div className="rounded-lg border-3 border-black bg-white p-6 text-sm font-semibold text-gray-600">
+        <div className="rounded-[32px] border border-ink bg-paper p-6 text-sm font-bold text-ink">
           {this.props.message ?? "この部分を表示できませんでした"}
         </div>
       );

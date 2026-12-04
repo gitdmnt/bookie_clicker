@@ -8,9 +8,10 @@ export const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-center">
-          <h2 className="text-xl font-bold">読み込み中...</h2>
+      // 方眼の上の知らせなので、書架の知らせと同じ白い角丸の札に書く
+      <div className="grid-paper flex items-center justify-center min-h-screen p-4">
+        <div className="text-center rounded-full border border-ink bg-paper px-6 py-2">
+          <h2 className="text-xl font-bold text-ink">読み込み中...</h2>
         </div>
       </div>
     );

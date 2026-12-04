@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-/** 表紙画像。URL が空、または読み込みに失敗したらタイトルの頭文字を出す。 */
+/** 表紙画像。URL が空、または読み込みに失敗したら、白い紙にタイトルの頭文字を薄い墨で書いた表紙を出す。 */
 export const BookCover = ({
   src,
   title,
@@ -19,7 +19,7 @@ export const BookCover = ({
       <div
         role="img"
         aria-label={title}
-        className={`${className} flex items-center justify-center bg-gray-100 font-black text-gray-500`}
+        className={`${className} flex items-center justify-center bg-paper font-bold text-ink-soft`}
       >
         {Array.from(title ?? "")[0] ?? ""}
       </div>

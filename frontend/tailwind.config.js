@@ -6,7 +6,7 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Neubrutalism Pink-based color scheme
+        // 前の配色（ネオブルータリズムの桃色）。記録、日誌、統計、設定、管理の各ページがまだ使う。各ページを書架の配色に揃えたら消す
         "nb-pink": {
           50: "#fdf2f8",
           100: "#fce7f3",
@@ -42,6 +42,7 @@ export default {
           strong: "#C5CBD3",
         },
       },
+      // 前の作りの盛り上げる影と 3px の線。上の前の配色と一緒に消す
       boxShadow: {
         "brutal-sm": "2px 2px 0px 0px rgba(0,0,0,1)",
         brutal: "4px 4px 0px 0px rgba(0,0,0,1)",
@@ -88,6 +89,13 @@ export default {
           backgroundColor: theme("colors.paper"),
           boxShadow: `inset 0 0 0 1px ${theme("colors.green.DEFAULT")}`,
           color: theme("colors.green.DEFAULT"),
+          "&:focus-visible": { outline: `2px solid ${theme("colors.green.DEFAULT")}`, outlineOffset: "2px" },
+        },
+        // 取り消せない操作（削除、失効など）は緑で誘わず、白の地に墨の線と字で描く
+        ".key-danger": {
+          backgroundColor: theme("colors.paper"),
+          boxShadow: `inset 0 0 0 1px ${theme("colors.ink.DEFAULT")}`,
+          color: theme("colors.ink.DEFAULT"),
           "&:focus-visible": { outline: `2px solid ${theme("colors.green.DEFAULT")}`, outlineOffset: "2px" },
         },
         // 検索欄の消去ボタン（×）。ブラウザ既定の青をやめ、墨の × にする

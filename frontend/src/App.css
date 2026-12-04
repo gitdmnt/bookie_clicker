@@ -18,8 +18,8 @@
   line-height: 24px;
   font-weight: 400;
 
-  color: #0f0f0f;
-  background-color: #f6f6f6;
+  color: theme("colors.ink.DEFAULT");
+  background-color: theme("colors.paper");
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
