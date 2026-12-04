@@ -2,6 +2,15 @@
 @tailwind components;
 @tailwind utilities;
 
+/* 書架の木。家具の枠（上のバー、メニュー、棚板、カードの外枠）は同じ木目と縁の線 wood.edge で作る。
+   奥の背板は同じ木を影に入れて暗くし、手前の枠と棚板を浮かせる */
+.wood {
+  background-image: url("./assets/wood.svg");
+}
+.wood-back {
+  background-image: linear-gradient(rgba(60, 35, 10, 0.4), rgba(60, 35, 10, 0.4)), url("./assets/wood.svg");
+}
+
 :root {
   font-family: Inter, Avenir, Helvetica, Arial, sans-serif;
   font-size: 16px;

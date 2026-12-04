@@ -172,8 +172,9 @@ export const BookshelfGrid = ({
           {renderBook(expanded, true)}
         </div>
       )}
-      {/* 書架。表紙の高さで行が揃うので、行の間隔ごとに棚板を描く */}
-      <div className="relative flex flex-wrap overflow-x-hidden [--pitch:184px] md:[--pitch:232px]">
+      {/* 書架。表紙の高さで行が揃うので、行の間隔ごとに棚板を描く。表紙は次の本の下へ重ねるぶん右へはみ出すので、
+          行の最後の本が棚の右端で切れないよう、そのはみ出し（-mr-12、md では -mr-16）と同じだけ右を空ける */}
+      <div className="relative flex flex-wrap overflow-x-hidden pr-12 [--pitch:184px] md:pr-16 md:[--pitch:232px]">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"

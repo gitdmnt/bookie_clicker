@@ -22,6 +22,10 @@ type BookListResult =
   | { status: "no-results"; message: string }
   | { status: "error"; message: string };
 
+// 背板の上に出す知らせは、書店の棚札のように白い紙の札に書く（白は紙にだけ使い、字は墨にする）
+const slip =
+  "w-fit border border-wood-edge bg-paper px-4 py-2 text-sm font-medium text-ink shadow-[0_3px_3px_-1px_rgba(60,35,10,0.28)]";
+
 const isIsbnLike = (term: string) => {
   try {
     return typeof parseIsbn(term) === "number";
@@ -162,15 +166,16 @@ export const Bookshelf = ({
   }, [filteredBooks, book]);
 
   return (
-    <main className="min-h-screen bg-m3-surface px-4 py-4 md:px-6 md:py-6">
-      <div className="mx-auto max-w-6xl space-y-3">
-        <BookshelfHeader
-          totalBooks={books.length}
-          filteredBooks={filteredBooks.length}
-          searchTerm={searchTerm}
-          onSearchTermChange={setSearchTerm}
-          onBarcodeScanned={handleBarcodeScanned}
-        />
+    // 画面全体が一つの本棚。地は奥の背板で、上のバー（天板）は画面の上と左右の端に付ける
+    <main className="wood-back min-h-screen">
+      <BookshelfHeader
+        totalBooks={books.length}
+        filteredBooks={filteredBooks.length}
+        searchTerm={searchTerm}
+        onSearchTermChange={setSearchTerm}
+        onBarcodeScanned={handleBarcodeScanned}
+      />
+      <div className="mx-auto box-content max-w-6xl space-y-3 px-4 pb-4 pt-3 md:px-6 md:pb-6">
         {isManualOpen ? (
           <ManualBookForm
             initialTitle={isIsbnLike(searchTerm) ? "" : searchTerm}
@@ -192,14 +197,14 @@ export const Bookshelf = ({
               />
             ) : isbnResult.status === "loading" ? (
               <div className="flex justify-center items-center h-80">
-                <div className="text-base font-medium text-m3-on-surface-variant">
+                <div className={slip}>
                   <Icon name="books" /> 検索中...
                 </div>
               </div>
             ) : isbnResult.status === "results" &&
               isbnResult.books.length > 0 ? (
               <div className="space-y-4">
-                <h2 className="px-1 text-sm font-medium text-m3-on-surface-variant">検索結果</h2>
+                <h2 className={slip}>検索結果</h2>
                 <BookshelfGrid
                   books={isbnResult.books}
                   selectedBook={null}
@@ -208,13 +213,13 @@ export const Bookshelf = ({
                   isAddMode={true}
                 />
                 {addError && (
-                  <p role="alert" className="text-sm font-medium text-m3-on-surface">
+                  <p role="alert" className={slip}>
                     本の追加中にエラーが発生しました
                   </p>
                 )}
               </div>
             ) : searchTerm.trim() ? (
-              <p className="text-sm font-medium text-m3-on-surface">
+              <p className={slip}>
                 {isbnResult.status === "error" ||
                 isbnResult.status === "no-results"
                   ? isbnResult.message
@@ -226,7 +231,7 @@ export const Bookshelf = ({
             {searchTerm.trim() && isbnResult.status !== "loading" && (
               <button
                 type="button"
-                className="state-layer key key-secondary h-10 w-full rounded-full px-6 text-sm font-bold"
+                className="state-layer key key-primary h-10 w-full rounded-full px-6 text-sm font-bold"
                 onClick={() => setIsManualOpen(true)}
               >
                 この本がない場合は手入力で登録

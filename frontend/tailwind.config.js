@@ -23,32 +23,23 @@ export default {
         "nb-blue": "#6BCF7F",
         "nb-purple": "#c084fc",
         "nb-orange": "#fb923c",
-        // 書架の配色。名前は Material Design 3 の役割で、値は白の地に彩度の高い緑を効かせるように決めた。
-        //   地: surface（白）。面: surface-container（ナビゲーションの帯）。紙: surface-container-lowest（カード）。
-        //   文字: on-surface（白の上で 18:1）、on-surface-variant（同 8:1）。線: outline、outline-variant。
-        //   印: primary-container（いまのページ、選んだ本のしおり紐、フォーカスの輪）。文字を載せないので明るさを優先し、上の黒い字とは 8:1。
-        //   押せるもの: primary（読むなど主な操作。白い字と 4.6:1）と secondary-container（ほかの操作。上の字と 9:1）。
-        m3: {
-          primary: "#00873A",
-          "on-primary": "#FFFFFF",
-          "primary-edge": "#005C27",
-          "primary-container": "#00C853",
-          "on-primary-container": "#0E140F",
-          "secondary-container": "#DDF7E6",
-          "on-secondary-container": "#00521F",
-          "secondary-edge": "#9FD9B2",
-          surface: "#FFFFFF",
-          "surface-container-lowest": "#FFFFFF",
-          "surface-container": "#F1F4F0",
-          "on-surface": "#0E140F",
-          "on-surface-variant": "#4A5249",
-          outline: "#6F786D",
-          "outline-variant": "#A9B1A6",
+        // 書架の配色。画面全体を一つの木の本棚として作り、色を 4 つの役割に限る。
+        //   木: 家具の枠（上のバー、メニュー、棚板、カードの外枠）と奥の背板。木目は App.css の .wood と .wood-back、縁の線は wood.edge。
+        //   白: 紙（検索欄の溝、カードの中の紙、本の小口）だけ。paper。
+        //   緑: 押せるものと今のページの印だけ。green。キーの側面は同じ緑を暗くした green.edge（木の縁と同じく、物の縁は同じ色の濃い線）。
+        //   墨: 文字と罫。ink（本文。紙の上で 17:1）、ink.soft（添え書き。同 7.5:1）、ink.faint（罫）。
+        green: {
+          DEFAULT: "#00873A",
+          edge: "#005C27",
         },
-        // 木。棚板と上のバーの縁の線と、木の上の字
+        paper: "#FFFFFF",
+        ink: {
+          DEFAULT: "#221A12",
+          soft: "#5E544A",
+          faint: "#ADA59C",
+        },
         wood: {
           edge: "#5B3B1F",
-          ink: "#2B1A0C",
         },
       },
       boxShadow: {
@@ -85,25 +76,36 @@ export default {
           "&:hover::before": { opacity: "0.08" },
           "&:focus-visible::before, &:active::before": { opacity: "0.1" },
         },
-        // 押せるボタンは、下の縁を 2px 濃くして盛り上がったキーに見せ、押すと縁の分だけ沈める
+        // 主な操作のボタンは緑のキー。下の縁を 2px 暗い緑にして盛り上がって見せ、押すと縁の分だけ沈める。字は緑を抜いた紙の白
         ".key": {
-          boxShadow: "0 2px 0 var(--key-edge), 0 3px 6px -2px rgba(0,40,15,0.35)",
+          boxShadow: "0 2px 0 var(--key-edge), 0 3px 6px -2px rgba(60,35,10,0.35)",
           transition: "transform 80ms ease-out, box-shadow 80ms ease-out",
           "&:active:not(:disabled)": {
             transform: "translateY(2px)",
-            boxShadow: "0 0 0 var(--key-edge), 0 0 0 rgba(0,40,15,0)",
+            boxShadow: "0 0 0 var(--key-edge), 0 0 0 rgba(60,35,10,0)",
           },
-          "&:focus-visible": { outline: `2px solid ${theme("colors.m3.primary-container")}`, outlineOffset: "2px" },
+          "&:focus-visible": { outline: `2px solid ${theme("colors.green.DEFAULT")}`, outlineOffset: "2px" },
         },
         ".key-primary": {
-          "--key-edge": theme("colors.m3.primary-edge"),
-          backgroundColor: theme("colors.m3.primary"),
-          color: theme("colors.m3.on-primary"),
+          "--key-edge": theme("colors.green.edge"),
+          backgroundColor: theme("colors.green.DEFAULT"),
+          color: theme("colors.paper"),
         },
+        // 紙の上のほかの操作は、同じ緑の 1px の線と字だけで描き、キーより一段弱く見せる
         ".key-secondary": {
-          "--key-edge": theme("colors.m3.secondary-edge"),
-          backgroundColor: theme("colors.m3.secondary-container"),
-          color: theme("colors.m3.on-secondary-container"),
+          boxShadow: `inset 0 0 0 1px ${theme("colors.green.DEFAULT")}`,
+          color: theme("colors.green.DEFAULT"),
+          "&:focus-visible": { outline: `2px solid ${theme("colors.green.DEFAULT")}`, outlineOffset: "2px" },
+        },
+        // 検索欄の消去ボタン（×）。ブラウザ既定の青をやめ、墨の × にする
+        ".search-clear::-webkit-search-cancel-button": {
+          appearance: "none",
+          width: "16px",
+          height: "16px",
+          cursor: "pointer",
+          backgroundColor: theme("colors.ink.soft"),
+          maskImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 3l10 10M13 3L3 13' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E")`,
+          WebkitMaskImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 3l10 10M13 3L3 13' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E")`,
         },
       }),
     ),
