@@ -27,7 +27,7 @@ export const ManualBookForm = ({
 
   return (
     <form
-      className="wood border border-wood-edge p-3 shadow-[0_3px_3px_-1px_rgba(60,35,10,0.28)]"
+      className="wood-frame border border-wood-edge p-3 [--wood-at:-900px_-700px] shadow-[0_3px_3px_-1px_rgba(60,35,10,0.28)]"
       onSubmit={(e) => {
         e.preventDefault();
         if (input.title.trim()) void onSubmit(input);

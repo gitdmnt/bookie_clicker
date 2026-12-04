@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { BookCard } from "./BookCard";
-import wood from "@/assets/wood.svg";
+import wood from "@/assets/wood.webp";
 
 const timing = { duration: 150, easing: "ease-out" };
 const sliding = { duration: 200, easing: "ease-out" };
@@ -181,6 +181,8 @@ export const BookshelfGrid = ({
           style={{
             zIndex: 25,
             backgroundImage: `${boardLines}, url("${wood}")`,
+            backgroundPosition: "0 0, 0 0, -300px -840px",
+            backgroundSize: "auto, auto, 2000px 960px",
             maskImage: boardMask,
             WebkitMaskImage: boardMask,
           }}

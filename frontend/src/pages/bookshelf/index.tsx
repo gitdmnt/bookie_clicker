@@ -166,8 +166,8 @@ export const Bookshelf = ({
   }, [filteredBooks, book]);
 
   return (
-    // 画面全体が一つの本棚。地は奥の背板で、上のバー（天板）は画面の上と左右の端に付ける
-    <main className="wood-back min-h-screen">
+    // 画面全体が一つの本棚。地は無地に塗った奥の背板で、上のバー（天板）は画面の上と左右の端に付ける
+    <main className="min-h-screen bg-back">
       <BookshelfHeader
         totalBooks={books.length}
         filteredBooks={filteredBooks.length}

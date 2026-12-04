@@ -84,7 +84,7 @@ export const BookCard = ({
       // 選んだ本のカード。木の枠に白い紙をはめ込む（検索欄の溝と同じ縁の線と内側の影）。上へ隠れたときは枠の下の木だけが残り、引き出す取っ手になる
       <div
         data-book-expanded={book.isbn}
-        className="wood relative border border-wood-edge p-3 shadow-[0_3px_3px_-1px_rgba(60,35,10,0.28)]"
+        className="wood-frame border border-wood-edge p-3 [--wood-at:-1200px_-200px] shadow-[0_3px_3px_-1px_rgba(60,35,10,0.28)]"
         style={{ zIndex: 10 }}
       >
       <div className="flex flex-row gap-3 border border-wood-edge bg-paper p-3 md:gap-4 md:p-4 shadow-[inset_0_2px_3px_rgba(60,35,10,0.35)]">
