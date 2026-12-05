@@ -1,5 +1,6 @@
 import React from "react";
 import { motion, HTMLMotionProps } from "framer-motion";
+import { twMerge } from "tailwind-merge";
 
 type Variant = "primary" | "secondary" | "danger" | "ghost";
 
@@ -35,7 +36,8 @@ const Button: React.FC<ButtonProps> = ({
   className = "",
   ...rest
 }) => {
-  const classes = `${base} ${variants[variant]} ${sizes[size]} ${className}`;
+  // CSS では同じ強さの指定は生成順で勝ち負けが決まるので、呼ぶ側の p-0 などが sizes の px-6 に負ける。重なる指定は呼ぶ側を残す
+  const classes = twMerge(base, variants[variant], sizes[size], className);
   return (
     <motion.button className={classes} {...rest}>
       {children}

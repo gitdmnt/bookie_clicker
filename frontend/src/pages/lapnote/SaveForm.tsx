@@ -211,7 +211,7 @@ export const SaveForm = ({
           variant="ghost"
           onClick={handleReset}
           aria-label="Reset timer"
-          className="w-14 h-14 !px-0 rounded-full flex items-center justify-center"
+          className="w-14 h-14 px-0 rounded-full flex items-center justify-center"
         >
           <IconReset />
         </Button>

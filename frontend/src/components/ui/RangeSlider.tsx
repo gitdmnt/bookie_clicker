@@ -22,6 +22,18 @@ const range = "absolute top-0 h-3 rounded-full border border-green bg-green-tint
 const thumb =
   "state-layer absolute top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-green text-paper cursor-grab active:cursor-grabbing z-10";
 
+// つまみ（w-6 の円）が溝の端からはみ出さないよう、つまみの中心は溝の両端から半径ぶん内側だけを動く
+const THUMB_PX = 24;
+const centerAt = (ratio: number) =>
+  `calc(${THUMB_PX / 2}px + (100% - ${THUMB_PX}px) * ${ratio})`;
+
+// 押した位置を、つまみの中心が動く範囲の中の割合 (0 から 1) にする
+const ratioAt = (clientX: number, rect: DOMRect) =>
+  Math.max(
+    0,
+    Math.min(1, (clientX - rect.left - THUMB_PX / 2) / (rect.width - THUMB_PX))
+  );
+
 export const SingleSlider = ({
   min,
   max,
@@ -32,12 +44,8 @@ export const SingleSlider = ({
 
   const getValueFromPosition = (clientX: number): number => {
     if (!trackRef.current) return min;
-    const rect = trackRef.current.getBoundingClientRect();
-    const percentage = Math.max(
-      0,
-      Math.min(1, (clientX - rect.left) / rect.width)
-    );
-    return Math.round(min + percentage * (max - min));
+    const ratio = ratioAt(clientX, trackRef.current.getBoundingClientRect());
+    return Math.round(min + ratio * (max - min));
   };
 
   // pointer events はマウスとタッチの両方で届く。押した要素が指を離すまで受け続ける
@@ -53,7 +61,7 @@ export const SingleSlider = ({
     }
   };
 
-  const percentage = ((value - min) / (max - min)) * 100;
+  const ratio = (value - min) / (max - min);
 
   return (
     <div
@@ -69,7 +77,7 @@ export const SingleSlider = ({
       <div
         className={range}
         style={{
-          width: `${percentage}%`,
+          width: centerAt(ratio),
         }}
       />
 
@@ -77,7 +85,7 @@ export const SingleSlider = ({
       <div
         className={thumb}
         style={{
-          left: `${percentage}%`,
+          left: centerAt(ratio),
           transform: `translate(-50%, -50%)`,
         }}
       />
@@ -98,12 +106,8 @@ export const RangeSlider = ({
 
   const getValueFromPosition = (clientX: number): number => {
     if (!trackRef.current) return min;
-    const rect = trackRef.current.getBoundingClientRect();
-    const percentage = Math.max(
-      0,
-      Math.min(1, (clientX - rect.left) / rect.width)
-    );
-    return Math.round(min + percentage * (max - min));
+    const ratio = ratioAt(clientX, trackRef.current.getBoundingClientRect());
+    return Math.round(min + ratio * (max - min));
   };
 
   // つまみを押したら、指を離すまでトラックが pointer events を受け続ける
@@ -129,8 +133,8 @@ export const RangeSlider = ({
     }
   };
 
-  const startPercentage = ((valueStart - min) / (max - min)) * 100;
-  const endPercentage = ((valueEnd - min) / (max - min)) * 100;
+  const startRatio = (valueStart - min) / (max - min);
+  const endRatio = (valueEnd - min) / (max - min);
 
   return (
     <div
@@ -147,8 +151,8 @@ export const RangeSlider = ({
       <div
         className={range}
         style={{
-          left: `${startPercentage}%`,
-          right: `${100 - endPercentage}%`,
+          left: centerAt(startRatio),
+          right: centerAt(1 - endRatio),
         }}
       />
 
@@ -156,7 +160,7 @@ export const RangeSlider = ({
       <div
         className={thumb}
         style={{
-          left: `${startPercentage}%`,
+          left: centerAt(startRatio),
           transform: `translate(-50%, -50%)`,
         }}
         onPointerDown={handlePointerDown("start")}
@@ -166,7 +170,7 @@ export const RangeSlider = ({
       <div
         className={thumb}
         style={{
-          left: `${endPercentage}%`,
+          left: centerAt(endRatio),
           transform: `translate(-50%, -50%)`,
         }}
         onPointerDown={handlePointerDown("end")}

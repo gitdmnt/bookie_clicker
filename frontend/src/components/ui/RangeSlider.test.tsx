@@ -2,10 +2,10 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { fireEvent, render } from "@testing-library/react";
 import { RangeSlider, SingleSlider } from "./RangeSlider";
 
-// トラックの位置を left 0、幅 100 にして、clientX をそのまま割合として扱えるようにする
+// つまみの中心は溝の両端から半径 12px 内側を動く。溝を left -12、幅 124 にして、中心の動く範囲を 0 から 100 にし、clientX をそのまま割合として扱えるようにする
 const layoutTrack = (track: Element) => {
   vi.spyOn(track, "getBoundingClientRect").mockReturnValue({
-    left: 0, top: 0, right: 100, bottom: 12, width: 100, height: 12, x: 0, y: 0,
+    left: -12, top: 0, right: 112, bottom: 12, width: 124, height: 12, x: -12, y: 0,
     toJSON: () => ({}),
   });
 };
