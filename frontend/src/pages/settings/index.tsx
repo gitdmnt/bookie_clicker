@@ -98,11 +98,11 @@ export const Settings = () => {
 
   return (
     <div className="p-4 max-w-2xl mx-auto w-full flex flex-col gap-4">
-      <h1 className="text-2xl font-black">設定</h1>
+      <h1 className="text-2xl font-bold text-ink">設定</h1>
 
       <Card>
-        <h2 className="text-lg font-black mb-1">API トークン</h2>
-        <p className="text-sm text-gray-600 mb-4">
+        <h2 className="text-lg font-bold mb-1">API トークン</h2>
+        <p className="text-sm text-ink-soft mb-4">
           外部のツールや MCP クライアントから読書記録を読み書きするためのトークンです。
           MCP の接続先は <code>{window.location.origin}/mcp</code> です。
         </p>
@@ -117,13 +117,14 @@ export const Settings = () => {
             onChange={(e) => setName(e.target.value)}
           />
           <fieldset className="flex flex-col gap-1">
-            <legend className="text-sm font-bold uppercase tracking-wide mb-1">
+            <legend className="text-xs font-medium text-ink-soft mb-2">
               権限
             </legend>
             {(Object.keys(SCOPE_LABELS) as TokenScope[]).map((scope) => (
               <label key={scope} className="flex items-center gap-2 text-sm">
                 <input
                   type="checkbox"
+                  className="h-4 w-4 accent-green"
                   checked={scopes.includes(scope)}
                   onChange={() => toggleScope(scope)}
                 />
@@ -132,14 +133,14 @@ export const Settings = () => {
             ))}
           </fieldset>
           <fieldset className="flex flex-wrap items-center gap-2">
-            <legend className="text-sm font-bold uppercase tracking-wide mb-1">
+            <legend className="text-xs font-medium text-ink-soft mb-2">
               有効期間
             </legend>
             {EXPIRY_OPTIONS.map((option, index) => (
               <label
                 key={option.label}
-                className={`px-3 py-1 text-sm font-bold rounded-lg border-3 border-black cursor-pointer ${
-                  index === expiryIndex ? "bg-nb-pink-100" : "bg-white"
+                className={`state-layer flex h-9 cursor-pointer items-center rounded-full px-3 text-sm font-bold first-of-type:-ml-3 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-green ${
+                  index === expiryIndex ? "bg-green-tint text-green" : "text-ink-soft"
                 }`}
               >
                 <input
@@ -161,7 +162,7 @@ export const Settings = () => {
         </div>
 
         {error && (
-          <p role="alert" className="mt-3 text-sm font-bold text-nb-pink-700">
+          <p role="alert" className="mt-3 text-sm font-bold text-ink">
             {error}
           </p>
         )}
@@ -169,7 +170,7 @@ export const Settings = () => {
 
       {issued && (
         <Card variant="highlight">
-          <h2 className="text-lg font-black mb-1">
+          <h2 className="text-lg font-bold mb-1">
             「{issued.name}」を発行しました
           </h2>
           <p className="text-sm mb-2">
@@ -177,7 +178,7 @@ export const Settings = () => {
           </p>
           <code
             data-testid="issued-token"
-            className="block break-all bg-white rounded-lg border-3 border-black p-2 text-sm"
+            className="block break-all rounded-2xl border border-ink bg-paper px-4 py-3 text-sm"
           >
             {issued.token}
           </code>
@@ -185,7 +186,7 @@ export const Settings = () => {
             <Button size="sm" onClick={handleCopy}>
               {copied ? "コピーしました" : "コピー"}
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => setIssued(null)}>
+            <Button size="sm" variant="secondary" onClick={() => setIssued(null)}>
               閉じる
             </Button>
           </div>
@@ -193,24 +194,24 @@ export const Settings = () => {
       )}
 
       <Card>
-        <h2 className="text-lg font-black mb-3">発行済みのトークン</h2>
+        <h2 className="text-lg font-bold mb-3">発行済みのトークン</h2>
         {loading ? (
-          <p className="text-sm text-gray-600">読み込み中...</p>
+          <p className="text-sm text-ink-soft">読み込み中...</p>
         ) : tokens.length === 0 ? (
-          <p className="text-sm text-gray-600">トークンはありません</p>
+          <p className="text-sm text-ink-soft">トークンはありません</p>
         ) : (
           <ul className="flex flex-col gap-2">
             {tokens.map((token) => (
               <li
                 key={token.id}
-                className="flex items-center justify-between gap-2 rounded-lg border-3 border-black bg-white p-3"
+                className="flex items-center justify-between gap-3 rounded-3xl border border-rule-strong bg-paper px-4 py-3"
               >
                 <div className="min-w-0">
                   <p className="font-bold truncate">{token.name}</p>
-                  <p className="text-xs text-gray-600">
+                  <p className="text-xs text-ink-soft">
                     <code>{token.prefix}…</code> / {token.scopes.join(", ")}
                   </p>
-                  <p className="text-xs text-gray-600">
+                  <p className="text-xs text-ink-soft">
                     作成 {formatDate(token.createdAt)} / 最終利用{" "}
                     {token.lastUsedAt ? formatDate(token.lastUsedAt) : "未使用"}{" "}
                     / 期限{" "}
@@ -220,6 +221,7 @@ export const Settings = () => {
                 <Button
                   size="sm"
                   variant="danger"
+                  className="shrink-0"
                   onClick={() => handleRevoke(token)}
                 >
                   失効

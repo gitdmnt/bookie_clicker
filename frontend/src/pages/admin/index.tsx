@@ -55,29 +55,33 @@ export function AdminBooks({ onSaved }: { onSaved: (book: Book) => void }) {
     } catch (e) { setError(e instanceof Error ? e.message : "保存できませんでした"); }
     finally { setBusy(false); }
   };
-  const input = "w-full rounded-lg border-2 border-black p-2";
+  // 書架の手入力の欄と同じ。白い地を薄い墨の 1px の線で囲み、入力中は線を緑にする。1 行の欄は丸い端、複数行の欄は 24px の角丸
+  const field = "mt-1 w-full border border-ink-soft bg-paper px-4 text-sm text-ink placeholder:text-ink-soft focus:outline-none focus:border-green focus:ring-1 focus:ring-inset focus:ring-green";
+  const input = `${field} h-12 rounded-full text-ellipsis`;
+  const label = "block text-xs font-medium text-ink-soft";
+  const key = "state-layer h-10 rounded-full px-6 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-40";
   return <main className="p-4 max-w-4xl mx-auto w-full">
-    <h1 className="text-2xl font-bold mb-4">書誌情報管理</h1>
-    <label className="block mb-4">検索<input className={input} value={q} onChange={(e) => { setQ(e.target.value); setOffset(0); }} placeholder="タイトル、著者、ISBN" /></label>
-    {error && <p role="alert">{error}</p>}
-    <div className="space-y-2">{books.map((book) => <button key={book.isbn} onClick={() => open(book)} className="w-full text-left flex gap-3 items-center bg-white border-2 border-black rounded-xl p-2">
-      <BookCover src={book.imageUrl} title={book.title} className="w-10 h-14 object-cover" />
-      <span><strong>{book.title}</strong><br />{book.authors.join("、")}<br />{book.isbn}　{book.pageCount} ページ</span>
+    <h1 className="text-2xl font-bold text-ink mb-4">書誌情報管理</h1>
+    <label className={`${label} mb-4`}>検索<input className={input} value={q} onChange={(e) => { setQ(e.target.value); setOffset(0); }} placeholder="タイトル、著者、ISBN" /></label>
+    {error && <p role="alert" className="mb-2 text-sm font-bold text-ink">{error}</p>}
+    <div className="space-y-2">{books.map((book) => <button key={book.isbn} onClick={() => open(book)} className="state-layer w-full text-left flex gap-3 items-center bg-paper text-ink border border-ink rounded-3xl p-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green">
+      <BookCover src={book.imageUrl} title={book.title} className="w-10 h-14 shrink-0 rounded-md border border-ink object-cover text-sm" />
+      <span className="min-w-0 text-sm text-ink-soft"><strong className="text-base text-ink">{book.title}</strong><br />{book.authors.join("、")}<br />{book.isbn}　{book.pageCount} ページ</span>
     </button>)}</div>
-    {!books.length && <p>データなし</p>}
-    <div className="flex gap-2 mt-4"><button disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - size))}>前へ</button><button disabled={books.length < size} onClick={() => setOffset(offset + size)}>次へ</button></div>
-    <Modal isOpen={!!selected} onClose={() => setSelected(null)}>{selected && <form className="p-4 space-y-3" onSubmit={save}>
-      <h2 className="text-xl font-bold">書誌情報を編集</h2>
-      <label className="block">タイトル<input required className={input} value={selected.title} onChange={e => setSelected({ ...selected, title: e.target.value })} /></label>
-      <label className="block">シリーズ<input className={input} value={selected.seriesTitle ?? ""} onChange={e => setSelected({ ...selected, seriesTitle: e.target.value })} /></label>
-      <label className="block">著者（1行に1人）<textarea className={input} value={authors} onChange={e => setAuthors(e.target.value)} /></label>
-      <label className="block">出版社<input className={input} value={selected.publisher} onChange={e => setSelected({ ...selected, publisher: e.target.value })} /></label>
-      <label className="block">出版年<input type="number" min="0" className={input} value={selected.year ?? 0} onChange={e => setSelected({ ...selected, year: Number(e.target.value) })} /></label>
-      <label className="block">ページ数<input type="number" min="0" className={input} value={selected.pageCount} onChange={e => setSelected({ ...selected, pageCount: Number(e.target.value) })} /></label>
-      <label className="block">表紙 URL<input className={input} value={selected.imageUrl} onChange={e => setSelected({ ...selected, imageUrl: e.target.value })} /></label>
-      <label className="block">表紙画像<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setFile(e.target.files?.[0] ?? null)} /></label>
-      {error && <p role="alert">{error}</p>}
-      <div className="flex gap-3"><button type="submit" disabled={busy} className="rounded-lg border-2 border-black bg-sky-100 px-4 py-2">保存</button><button type="button" onClick={() => setSelected(null)}>閉じる</button></div>
+    {!books.length && <p className="w-fit rounded-full border border-ink bg-paper px-4 py-2 text-sm font-medium text-ink">データなし</p>}
+    <div className="flex gap-2 mt-4"><button className={`${key} key-secondary`} disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - size))}>前へ</button><button className={`${key} key-secondary`} disabled={books.length < size} onClick={() => setOffset(offset + size)}>次へ</button></div>
+    <Modal isOpen={!!selected} onClose={() => setSelected(null)}>{selected && <form className="p-6 md:p-7 space-y-3" onSubmit={save}>
+      <h2 className="text-xl font-bold text-ink">書誌情報を編集</h2>
+      <label className={label}>タイトル<input required className={input} value={selected.title} onChange={e => setSelected({ ...selected, title: e.target.value })} /></label>
+      <label className={label}>シリーズ<input className={input} value={selected.seriesTitle ?? ""} onChange={e => setSelected({ ...selected, seriesTitle: e.target.value })} /></label>
+      <label className={label}>著者（1行に1人）<textarea className={`${field} rounded-3xl py-3`} value={authors} onChange={e => setAuthors(e.target.value)} /></label>
+      <label className={label}>出版社<input className={input} value={selected.publisher} onChange={e => setSelected({ ...selected, publisher: e.target.value })} /></label>
+      <label className={label}>出版年<input type="number" min="0" className={input} value={selected.year ?? 0} onChange={e => setSelected({ ...selected, year: Number(e.target.value) })} /></label>
+      <label className={label}>ページ数<input type="number" min="0" className={input} value={selected.pageCount} onChange={e => setSelected({ ...selected, pageCount: Number(e.target.value) })} /></label>
+      <label className={label}>表紙 URL<input className={input} value={selected.imageUrl} onChange={e => setSelected({ ...selected, imageUrl: e.target.value })} /></label>
+      <label className={label}>表紙画像<input type="file" className="mt-1 block w-full text-sm text-ink file:mr-3 file:h-10 file:cursor-pointer file:rounded-full file:border file:border-solid file:border-green file:bg-paper file:px-4 file:text-sm file:font-bold file:text-green" accept="image/jpeg,image/png,image/webp" onChange={e => setFile(e.target.files?.[0] ?? null)} /></label>
+      {error && <p role="alert" className="text-sm font-bold text-ink">{error}</p>}
+      <div className="flex gap-3"><button type="submit" disabled={busy} className={`${key} key-primary`}>保存</button><button type="button" className={`${key} key-secondary`} onClick={() => setSelected(null)}>閉じる</button></div>
     </form>}</Modal>
   </main>;
 }
