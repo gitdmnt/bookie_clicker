@@ -19,8 +19,8 @@ export const SessionFrequencyChart = ({ logs }: SessionFrequencyChartProps) => {
   const maxSessions = Math.max(...frequencyData.map((d) => d.count), 1);
 
   return (
-    <div className="rounded-lg border-3 border-black bg-white p-6 shadow-brutal-lg">
-      <h2 className="text-xl font-black text-black mb-4">
+    <div className="rounded-[32px] border border-ink bg-paper p-6">
+      <h2 className="text-xl font-black text-ink mb-4">
         <Icon name="chart-histogram" /> 月間セッション頻度
       </h2>
 
@@ -29,22 +29,22 @@ export const SessionFrequencyChart = ({ logs }: SessionFrequencyChartProps) => {
           <div key={index} className="flex-1 flex flex-col items-center gap-2">
             <div className="w-full flex flex-col justify-end h-full">
               <div
-                className="w-full bg-nb-blue rounded-t border-3 border-black shadow-brutal-sm transition-all duration-500 flex items-end justify-center pb-1"
+                className="w-full bg-green-tint rounded-lg border border-green transition-all duration-500 flex items-end justify-center pb-1"
                 style={{ height: `${(data.count / maxSessions) * 100}%` }}
               >
-                <span className="text-xs font-bold text-white">
+                <span className="text-xs font-bold tabular-nums text-green">
                   {data.count}
                 </span>
               </div>
             </div>
-            <div className="text-xs font-bold text-gray-600 text-center">
+            <div className="text-xs font-bold text-ink-soft text-center">
               {data.month}
             </div>
           </div>
         ))}
       </div>
 
-      <div className="mt-4 text-xs font-semibold text-gray-500">
+      <div className="mt-4 text-xs font-semibold text-ink-soft">
         過去6ヶ月の読書セッション数
       </div>
     </div>

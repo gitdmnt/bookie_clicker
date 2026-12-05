@@ -17,7 +17,7 @@ export const TotalMemosCard = ({ laps }: TotalMemosCardProps) => {
 
   return (
     <StatsCard
-      color="text-nb-pink-500"
+      color="text-ink"
       icon={<Icon name="memo" />}
       value={totalMemos}
       title="総メモ数"

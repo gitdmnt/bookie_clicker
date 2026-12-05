@@ -44,7 +44,7 @@ export const MostActiveTimeCard = ({ logs }: MostActiveTimeCardProps) => {
 
   return (
     <StatsCard
-      color="text-nb-purple"
+      color="text-ink"
       value={mostActiveTime}
       title="最も読んだ時間帯"
     />

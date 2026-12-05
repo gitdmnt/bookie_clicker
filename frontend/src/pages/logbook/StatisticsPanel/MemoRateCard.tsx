@@ -20,7 +20,7 @@ export const MemoRateCard = ({ laps }: MemoRateCardProps) => {
 
   return (
     <StatsCard
-      color="text-nb-yellow"
+      color="text-ink"
       value={`${memoRate}%`}
       title="メモ記録率"
     />

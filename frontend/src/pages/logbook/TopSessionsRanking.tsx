@@ -23,8 +23,8 @@ export const TopSessionsRanking = ({ logs }: TopSessionsRankingProps) => {
   const medals = ["first-medal", "second-medal", "third-medal"];
 
   return (
-    <div className="rounded-lg border-3 border-black bg-white p-6 shadow-brutal-lg">
-      <h2 className="text-xl font-black text-black mb-4">
+    <div className="rounded-[32px] border border-ink bg-paper p-6">
+      <h2 className="text-xl font-black text-ink mb-4">
         <Icon name="trophy" /> 最長セッション TOP5
       </h2>
 
@@ -34,7 +34,7 @@ export const TopSessionsRanking = ({ logs }: TopSessionsRankingProps) => {
           return (
             <div
               key={session.readingLog.id}
-              className="flex items-center gap-3 p-3 rounded-lg border-2 border-black bg-nb-pink-50 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+              className="flex items-center gap-3 p-3 rounded-2xl border border-rule-strong bg-paper"
             >
               <div className="text-2xl flex-shrink-0">
                 {index < 3 ? <Icon name={medals[index]} /> : index + 1}
@@ -42,24 +42,24 @@ export const TopSessionsRanking = ({ logs }: TopSessionsRankingProps) => {
 
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="text-lg font-black text-nb-pink-600">
+                  <span className="text-lg font-bold text-ink">
                     {formatReadingTime(session.readingLog.sessionDurationSec)}
                   </span>
-                  <span className="text-xs font-semibold text-gray-500">
+                  <span className="text-xs font-semibold text-ink-soft">
                     ({pages}ページ)
                   </span>
                 </div>
-                <div className="text-xs text-gray-600">
+                <div className="text-xs text-ink-soft">
                   {formatDateTime(session.readingLog.createdAt)}
                 </div>
-                <div className="text-xs font-bold text-nb-purple mt-1">
+                <div className="text-xs font-bold text-ink-soft mt-1">
                   p.{session.readingLog.page[0]} - p.
                   {session.readingLog.page[1]}
                 </div>
               </div>
 
               <div className="flex-shrink-0">
-                <div className="px-2 py-1 bg-white rounded border-2 border-black text-xs font-bold">
+                <div className="px-2 py-1 rounded-full border border-ink bg-paper text-xs font-bold text-ink">
                   {session.laps.length} laps
                 </div>
               </div>
@@ -68,7 +68,7 @@ export const TopSessionsRanking = ({ logs }: TopSessionsRankingProps) => {
         })}
       </div>
 
-      <div className="mt-3 text-xs font-semibold text-gray-500">
+      <div className="mt-3 text-xs font-semibold text-ink-soft">
         これまでで最も長く読んだセッション
       </div>
     </div>

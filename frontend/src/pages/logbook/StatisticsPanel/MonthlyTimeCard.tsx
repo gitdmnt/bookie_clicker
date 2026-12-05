@@ -28,7 +28,7 @@ export const MonthlyTimeCard = ({ logs }: MonthlyTimeCardProps) => {
 
   return (
     <StatsCard
-      color="text-nb-pink-400"
+      color="text-ink"
       value={formatReadingTime(monthlyTime)}
       title="今月の読書時間"
     />

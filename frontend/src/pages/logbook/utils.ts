@@ -30,11 +30,11 @@ export const formatReadingTime = (totalSeconds: number): string => {
  * アクティビティ数に基づいてヒートマップの色を返す
  */
 export const getHeatmapColor = (count: number): string => {
-  if (count === 0) return "bg-gray-100";
-  if (count === 1) return "bg-nb-pink-200";
-  if (count === 2) return "bg-nb-pink-400";
-  if (count >= 3) return "bg-nb-pink-600";
-  return "bg-gray-100";
+  if (count === 0) return "bg-rule";
+  if (count === 1) return "bg-green-tint";
+  if (count === 2) return "bg-green/50";
+  if (count >= 3) return "bg-green";
+  return "bg-rule";
 };
 
 /**

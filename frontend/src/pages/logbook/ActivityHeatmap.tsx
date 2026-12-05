@@ -11,18 +11,18 @@ export const ActivityHeatmap = ({ logs }: ActivityHeatmapProps) => {
   const weeks = useMemo(() => groupByWeeks(activityData), [activityData]);
 
   return (
-    <div className="rounded-lg border-3 border-black bg-white p-6 shadow-brutal-lg">
+    <div className="rounded-[32px] border border-ink bg-paper p-6">
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-xl font-black text-black">
+        <h2 className="text-xl font-black text-ink">
           <Icon name="chart-histogram" /> 読書アクティビティ
         </h2>
-        <div className="flex items-center gap-2 text-xs font-semibold text-gray-600">
+        <div className="flex items-center gap-2 text-xs font-semibold text-ink-soft">
           <span>Less</span>
           <div className="flex gap-1">
-            <div className="w-3 h-3 bg-gray-100 border border-black rounded-sm" />
-            <div className="w-3 h-3 bg-nb-pink-200 border border-black rounded-sm" />
-            <div className="w-3 h-3 bg-nb-pink-400 border border-black rounded-sm" />
-            <div className="w-3 h-3 bg-nb-pink-600 border border-black rounded-sm" />
+            <div className="w-3 h-3 bg-rule rounded-sm" />
+            <div className="w-3 h-3 bg-green-tint rounded-sm" />
+            <div className="w-3 h-3 bg-green/50 rounded-sm" />
+            <div className="w-3 h-3 bg-green rounded-sm" />
           </div>
           <span>More</span>
         </div>
@@ -40,7 +40,7 @@ export const ActivityHeatmap = ({ logs }: ActivityHeatmapProps) => {
                 return (
                   <div
                     key={weekIndex}
-                    className={`w-3 h-3 border border-black rounded-sm transition-transform hover:scale-125 cursor-pointer ${getHeatmapColor(day.count)}`}
+                    className={`w-3 h-3 rounded-sm transition-transform hover:scale-125 cursor-pointer ${getHeatmapColor(day.count)}`}
                     title={`${day.date.toString()}: ${day.count} sessions`}
                   />
                 );
@@ -50,7 +50,7 @@ export const ActivityHeatmap = ({ logs }: ActivityHeatmapProps) => {
         </div>
       </div>
 
-      <div className="mt-3 text-xs font-semibold text-gray-500">
+      <div className="mt-3 text-xs font-semibold text-ink-soft">
         過去1年間の読書活動
       </div>
     </div>

@@ -21,19 +21,19 @@ export const ProgressCard = ({ pagesRead, totalPages }: ProgressCardProps) => {
   return (
     <Card variant="default">
       <div className="text-center">
-        <div className="text-4xl font-black text-nb-pink-500 mb-2">
+        <div className="text-4xl font-black text-ink mb-2">
           {progressPercentage}%
         </div>
-        <div className="text-sm font-bold text-gray-600 uppercase tracking-wide mb-3">
+        <div className="text-sm font-bold text-ink-soft mb-3">
           読書進捗
         </div>
-        <div className="relative h-3 bg-gray-200 rounded-full border-2 border-black overflow-hidden">
+        <div className="relative h-3 rounded-full border border-ink bg-paper overflow-hidden">
           <div
-            className="absolute h-full bg-nb-pink-400 transition-all duration-500"
+            className="absolute h-full bg-green transition-all duration-500"
             style={{ width: `${progressPercentage}%` }}
           />
         </div>
-        <div className="text-xs font-semibold text-gray-500 mt-2">
+        <div className="text-xs font-semibold text-ink-soft mt-2">
           {pagesRead} / {totalPages} ページ
         </div>
       </div>

@@ -22,7 +22,7 @@ export const LongestSessionCard = ({ logs }: LongestSessionCardProps) => {
 
   return (
     <StatsCard
-      color="text-nb-purple"
+      color="text-ink"
       value={formatReadingTime(longestSession)}
       title="最長セッション"
     />

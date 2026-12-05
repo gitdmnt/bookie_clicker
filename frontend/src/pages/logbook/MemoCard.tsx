@@ -9,40 +9,41 @@ interface MemoCardProps {
 export const MemoCard = ({ lap }: MemoCardProps) => {
   const [isExpanded, setIsExpanded] = useState(false);
 
+  // 箱の中の箱。外の 32px の角丸と同心になるよう 16px の角丸にし、線は外の箱より一段薄い罫の濃い線にする
   return (
     <div
-      className="rounded-lg border-3 border-black bg-white p-4 shadow-brutal-sm hover:shadow-brutal transition-shadow cursor-pointer"
+      className="state-layer rounded-2xl border border-rule-strong bg-paper p-4 text-ink cursor-pointer"
       onClick={() => setIsExpanded(!isExpanded)}
     >
       <div className="flex items-start gap-3">
         <div className="flex-shrink-0">
-          <div className="inline-block px-3 py-1 bg-nb-pink-500 text-white font-bold text-sm rounded border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
+          <div className="min-w-16 rounded-full border border-ink px-3 py-0.5 text-center text-sm font-bold tabular-nums text-ink">
             p.{lap.refPage}
           </div>
         </div>
 
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-2">
-            <span className="text-xs font-semibold text-gray-500">
+            <span className="text-xs font-semibold text-ink-soft">
               {formatDateTime(lap.createdAt)}
             </span>
-            <span className="text-xs font-bold text-nb-purple">
+            <span className="text-xs font-bold tabular-nums text-ink-soft">
               <Icon name="stopwatch" /> {formatTime(lap.elapsedMs / 1000)}
             </span>
           </div>
 
           {lap.note ? (
             <div
-              className={`text-sm text-gray-700 leading-relaxed ${!isExpanded ? "line-clamp-3" : ""}`}
+              className={`text-sm text-ink leading-relaxed ${!isExpanded ? "line-clamp-3" : ""}`}
             >
               {lap.note}
             </div>
           ) : (
-            <div className="text-sm text-gray-400 italic">メモなし</div>
+            <div className="text-sm text-ink-soft">メモなし</div>
           )}
 
           {!isExpanded && lap.note && lap.note.length > 100 && (
-            <div className="mt-2 text-xs font-bold text-nb-pink-600">
+            <div className="mt-2 text-xs font-bold text-green">
               クリックして続きを読む...
             </div>
           )}

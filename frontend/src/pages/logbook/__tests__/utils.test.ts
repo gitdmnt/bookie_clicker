@@ -103,21 +103,21 @@ describe("formatReadingTime", () => {
 // ============================================================
 
 describe("getHeatmapColor", () => {
-  it("0 → bg-gray-100", () => {
-    expect(getHeatmapColor(0)).toBe("bg-gray-100");
+  it("0 → bg-rule", () => {
+    expect(getHeatmapColor(0)).toBe("bg-rule");
   });
 
-  it("1 → bg-nb-pink-200", () => {
-    expect(getHeatmapColor(1)).toBe("bg-nb-pink-200");
+  it("1 → bg-green-tint", () => {
+    expect(getHeatmapColor(1)).toBe("bg-green-tint");
   });
 
-  it("2 → bg-nb-pink-400", () => {
-    expect(getHeatmapColor(2)).toBe("bg-nb-pink-400");
+  it("2 → bg-green/50", () => {
+    expect(getHeatmapColor(2)).toBe("bg-green/50");
   });
 
-  it("3以上 → bg-nb-pink-600", () => {
-    expect(getHeatmapColor(3)).toBe("bg-nb-pink-600");
-    expect(getHeatmapColor(10)).toBe("bg-nb-pink-600");
+  it("3以上 → bg-green", () => {
+    expect(getHeatmapColor(3)).toBe("bg-green");
+    expect(getHeatmapColor(10)).toBe("bg-green");
   });
 });
 

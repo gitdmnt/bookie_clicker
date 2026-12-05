@@ -14,10 +14,10 @@ export const TotalReadingTimeCard = ({
   return (
     <Card variant="default">
       <div className="text-center">
-        <div className="text-4xl font-black text-nb-purple mb-2">
+        <div className="text-4xl font-black text-ink mb-2">
           {formattedTime}
         </div>
-        <div className="text-sm font-bold text-gray-600 uppercase tracking-wide">
+        <div className="text-sm font-bold text-ink-soft">
           <Icon name="stopwatch" /> 総読書時間
         </div>
       </div>

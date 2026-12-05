@@ -9,30 +9,28 @@ interface MemoListProps {
 
 export const MemoList = ({ laps, sortBy, onSortChange }: MemoListProps) => {
   return (
-    <div className="rounded-lg border-3 border-black bg-white shadow-brutal-lg">
-      <div className="p-4 border-b-3 border-black bg-nb-pink-50">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xl font-black text-black">
+    // 書架のカードと同じ白い 32px 角丸の箱。見出しの行と、巻物になるメモの列は罫の線で分ける
+    <div className="rounded-[32px] border border-ink bg-paper">
+      <div className="px-5 pt-5 pb-4 border-b border-rule md:px-6">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="shrink-0 text-xl font-black text-ink">
             <Icon name="memo" /> 読書メモ
           </h2>
 
-          <div className="flex gap-2">
+          {/* 並べ方の切り替え。書架の並べ方のタブと同じく、選んだほうだけ緑の薄い地と緑の字にする */}
+          <div className="-mr-2 flex">
             <button
               onClick={() => onSortChange("date")}
-              className={`px-4 py-2 font-bold text-sm rounded border-3 border-black transition-all ${
-                sortBy === "date"
-                  ? "bg-nb-pink-400 text-white shadow-brutal"
-                  : "bg-white text-gray-700 shadow-brutal-sm hover:shadow-brutal"
+              className={`state-layer h-9 rounded-full px-4 text-sm font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-green ${
+                sortBy === "date" ? "bg-green-tint text-green" : "text-ink-soft"
               }`}
             >
               <Icon name="calendar" /> 日時順
             </button>
             <button
               onClick={() => onSortChange("page")}
-              className={`px-4 py-2 font-bold text-sm rounded border-3 border-black transition-all ${
-                sortBy === "page"
-                  ? "bg-nb-pink-400 text-white shadow-brutal"
-                  : "bg-white text-gray-700 shadow-brutal-sm hover:shadow-brutal"
+              className={`state-layer h-9 rounded-full px-4 text-sm font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-green ${
+                sortBy === "page" ? "bg-green-tint text-green" : "text-ink-soft"
               }`}
             >
               <Icon name="book-open-cover" /> ページ順
@@ -41,11 +39,12 @@ export const MemoList = ({ laps, sortBy, onSortChange }: MemoListProps) => {
         </div>
       </div>
 
-      <div className="p-4 max-h-[600px] overflow-y-auto space-y-3">
+      {/* 巻物の窓を箱の線から離し、流れるメモが下の角丸に掛からないようにする */}
+      <div className="m-4 max-h-[600px] overflow-y-auto space-y-3 md:m-5">
         {laps.length > 0 ? (
           laps.map((lap) => <MemoCard key={lap.id} lap={lap} />)
         ) : (
-          <div className="text-center py-12 text-gray-400">
+          <div className="text-center py-12 text-ink-soft">
             <div className="text-4xl mb-2">
               <Icon name="inbox" />
             </div>

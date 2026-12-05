@@ -86,13 +86,14 @@ export const Logbook = ({ book }: { book: Book | null }) => {
 
   if (!book) {
     return (
-      <main className="min-h-screen bg-gradient-to-br from-nb-pink-50 via-white to-nb-yellow-50 p-8">
+      // 地は App の方眼の紙。案内は書架の「本がない」と同じ白い 32px 角丸の箱に置く
+      <main className="min-h-screen p-4 md:p-8">
         <div className="mx-auto max-w-4xl">
-          <div className="text-center py-20">
-            <div className="text-6xl mb-4">
+          <div className="mx-auto my-20 w-fit max-w-full rounded-[32px] border border-ink bg-paper p-8 text-center">
+            <div className="text-6xl mb-4 text-ink-soft">
               <Icon name="books" />
             </div>
-            <h2 className="text-2xl font-black text-gray-600">
+            <h2 className="text-2xl font-medium text-ink">
               本を選択してください
             </h2>
           </div>
@@ -102,7 +103,7 @@ export const Logbook = ({ book }: { book: Book | null }) => {
   }
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-nb-pink-50 via-white to-nb-yellow-50 p-8">
+    <main className="min-h-screen p-4 md:p-8">
       <div className="mx-auto max-w-7xl space-y-6">
         <BookDisplay book={book} />
 

@@ -64,10 +64,10 @@ export const EstimatedCompletionCard = ({
     return (
       <Card variant="default">
         <div className="text-center">
-          <div className="text-sm font-bold text-gray-600 mb-2">
+          <div className="text-sm font-bold text-ink-soft mb-2">
             <Icon name="bullseye-arrow" /> 予想完読日
           </div>
-          <div className="text-2xl font-black text-nb-pink-500">読了！</div>
+          <div className="text-2xl font-black text-ink">読了！</div>
         </div>
       </Card>
     );
@@ -76,13 +76,13 @@ export const EstimatedCompletionCard = ({
   return (
     <Card variant="default">
       <div className="text-center">
-        <div className="text-sm font-bold text-gray-600 mb-2">
+        <div className="text-sm font-bold text-ink-soft mb-2">
           <Icon name="bullseye-arrow" /> 予想完読日
         </div>
-        <div className="text-2xl font-black text-nb-pink-500">
+        <div className="text-2xl font-black text-ink">
           {completionDate}
         </div>
-        <div className="text-xs text-gray-500 mt-1">
+        <div className="text-xs text-ink-soft mt-1">
           現在のペースで読み続けた場合
         </div>
       </div>
