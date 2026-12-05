@@ -1,4 +1,5 @@
 import { Icon } from "@/components/ui/Icon";
+import Card from "@/components/ui/Card";
 import { useCachedResource } from "@/hooks/useCachedResource";
 import { selectBooks, selectReadingLogs, selectLaps } from "@/utils/api";
 import { TopBooksRanking } from "./TopBooksRanking";
@@ -44,12 +45,12 @@ export const Stats = () => {
 
   if (isLoading) {
     return (
-      <main className="min-h-screen bg-gradient-to-br from-nb-pink-50 via-white to-nb-yellow-50 p-8">
+      <main className="min-h-screen p-8">
         <div className="mx-auto max-w-7xl text-center py-20">
-          <div className="text-6xl mb-4">
+          <div className="text-6xl mb-4 text-ink-soft">
             <Icon name="chart-histogram" />
           </div>
-          <h2 className="text-2xl font-black text-gray-600">
+          <h2 className="text-2xl font-black text-ink-soft">
             統計を読み込み中...
           </h2>
         </div>
@@ -58,48 +59,49 @@ export const Stats = () => {
   }
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-nb-pink-50 via-white to-nb-yellow-50 p-8">
+    // 地は全ページ共通の方眼。箱は書架と同じ白い 32px 角丸を墨の 1px の線で囲み、数字は墨にする
+    <main className="min-h-screen p-8">
       <div className="mx-auto max-w-7xl space-y-6">
         {/* ヘッダー */}
-        <div className="rounded-lg border-3 border-black bg-white p-6 shadow-brutal-lg">
-          <h1 className="text-3xl font-black text-black">
+        <Card className="p-6">
+          <h1 className="text-3xl font-black">
             <Icon name="chart-histogram" /> 全体統計
           </h1>
-          <p className="text-sm font-semibold text-gray-600 mt-2">
+          <p className="text-sm font-semibold text-ink-soft mt-2">
             すべての本の読書記録を一覧表示
           </p>
-        </div>
+        </Card>
 
         {/* 全体統計カード */}
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
           <TotalBooks
-            color="text-nb-pink-500"
+            color="text-ink"
             icon={<Icon name="books" />}
             books={books}
           />{" "}
           <TotalFinishedBooks
-            color="text-nb-yellow"
+            color="text-ink"
             icon={<Icon name="trophy" />}
             books={books}
             allLogs={allLogs}
           />
           <TotalPages
-            color="text-nb-purple"
+            color="text-ink"
             icon={<Icon name="books" />}
             allLogs={allLogs}
           />
           <TotalReadingTime
-            color="text-nb-pink-500"
+            color="text-ink"
             icon={<Icon name="alarm-clock" />}
             allLogs={allLogs}
           />
           <TotalSessions
-            color="text-nb-blue"
+            color="text-ink"
             icon={<Icon name="book-open-cover" />}
             allLogs={allLogs}
           />
           <TotalMemos
-            color="text-nb-orange"
+            color="text-ink"
             icon={<Icon name="memo" />}
             allLogs={allLogs}
           />
@@ -108,7 +110,7 @@ export const Stats = () => {
         {/* モチベーション系統計カード */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <StreakDays
-            color="text-nb-pink-500"
+            color="text-ink"
             icon={<Icon name="flame" />}
             allLogs={allLogs}
           />
@@ -117,7 +119,7 @@ export const Stats = () => {
         {/* パフォーマンス系統計カード */}
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
           <AverageSpeed
-            color="text-nb-orange"
+            color="text-ink"
             icon={<Icon name="stopwatch" />}
             allLogs={allLogs}
           />

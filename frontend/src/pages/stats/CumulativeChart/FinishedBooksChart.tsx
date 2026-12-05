@@ -22,7 +22,7 @@ export const FinishedBooksChart = ({
           <Icon name="trophy" /> 累積読了冊数
         </>
       }
-      color="#fbbf24"
+      color="#00873A"
       unit="冊"
       getMetricValue={(d) => d.finishedBooks}
     />

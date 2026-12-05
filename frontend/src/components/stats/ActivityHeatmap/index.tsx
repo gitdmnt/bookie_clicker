@@ -1,4 +1,5 @@
 import { Icon } from "@/components/ui/Icon";
+import Card from "@/components/ui/Card";
 import { Temporal } from "temporal-polyfill";
 
 interface ActivityData {
@@ -6,12 +7,13 @@ interface ActivityData {
   dur: number;
 }
 
+// 読まなかった日は罫の灰、読んだ日は時間が長いほど濃い緑
 const getHeatmapColor = (minutes: number): string => {
-  if (minutes === 0) return "bg-gray-100";
-  if (minutes <= 60) return "bg-nb-pink-200";
-  if (minutes <= 120) return "bg-nb-pink-300";
-  if (minutes <= 180) return "bg-nb-pink-400";
-  return "bg-nb-pink-500";
+  if (minutes === 0) return "bg-rule";
+  if (minutes <= 60) return "bg-green/25";
+  if (minutes <= 120) return "bg-green/50";
+  if (minutes <= 180) return "bg-green/75";
+  return "bg-green";
 };
 
 export const generateActivityData = (
@@ -98,8 +100,8 @@ export const ActivityHeatmap = ({
   const days = ["日", "月", "火", "水", "木", "金", "土"];
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border-3 border-black bg-white p-6 shadow-brutal-lg">
-      <h2 className="text-xl font-black text-black">
+    <Card className="flex flex-col gap-3 p-6">
+      <h2 className="text-xl font-black">
         <Icon name="calendar" /> 読書活動ヒートマップ
       </h2>
 
@@ -109,7 +111,7 @@ export const ActivityHeatmap = ({
             {days.map((day, i) => (
               <div
                 key={i}
-                className="h-3 text-[10px] font-bold text-gray-600 flex items-center"
+                className="h-3 text-[10px] font-bold text-ink-soft flex items-center"
               >
                 {day}
               </div>
@@ -122,7 +124,7 @@ export const ActivityHeatmap = ({
                   day.dur !== undefined ? (
                     <div
                       key={dayIndex}
-                      className={`w-3 h-3 rounded-sm border border-gray-300 ${getHeatmapColor(
+                      className={`w-3 h-3 rounded-[3px] ${getHeatmapColor(
                         day.dur,
                       )}`}
                       title={`${day.date}: ${day.dur}分`}
@@ -137,19 +139,19 @@ export const ActivityHeatmap = ({
         </div>
       </div>
 
-      <div className="flex items-center gap-2 text-xs font-semibold text-gray-600">
+      <div className="flex items-center gap-2 text-xs font-semibold text-ink-soft">
         <span>少</span>
         <div className="flex gap-1">
           {[0, 60, 120, 180, 240].map((level) => (
             <div
               key={level}
-              className={`w-3 h-3 rounded-sm border border-gray-300 ${getHeatmapColor(level)}`}
+              className={`w-3 h-3 rounded-[3px] ${getHeatmapColor(level)}`}
             />
           ))}
         </div>
         <span>多</span>
       </div>
-    </div>
+    </Card>
   );
 };
 

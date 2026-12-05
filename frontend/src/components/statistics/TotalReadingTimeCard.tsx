@@ -16,10 +16,10 @@ export const TotalReadingTimeCard = ({
   return (
     <Card variant="default">
       <div className="text-center">
-        <div className="text-3xl font-black text-nb-purple mb-1">
+        <div className="text-3xl font-black mb-1">
           {formatReadingTime(totalReadingTime)}
         </div>
-        <div className="text-xs font-bold text-gray-600">総読書時間</div>
+        <div className="text-xs font-bold text-ink-soft">総読書時間</div>
       </div>
     </Card>
   );

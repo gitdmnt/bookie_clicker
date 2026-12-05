@@ -1,9 +1,15 @@
 import { Icon } from "@/components/ui/Icon";
+import Card from "@/components/ui/Card";
 import { ReadingTimeChart } from "./ReadingTimeChart";
 import { PagesReadChart } from "./PagesReadChart";
 import { FinishedBooksChart } from "./FinishedBooksChart";
 import { TotalBooksChart } from "./TotalBooksChart";
 import { useState } from "react";
+
+const tab =
+  "state-layer h-8 whitespace-nowrap rounded-full px-3 text-sm font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-green";
+const tabOn = "bg-green-tint text-green";
+const tabOff = "text-ink-soft";
 
 export const CumulativeChart = ({
   books,
@@ -18,14 +24,15 @@ export const CumulativeChart = ({
   const [periodDays, setPeriodDays] = useState(30);
 
   return (
-    <div className="rounded-lg border-3 border-black bg-white p-6 shadow-brutal-lg">
+    <Card className="p-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-        <h2 className="text-2xl font-black text-black">
+        <h2 className="shrink-0 text-2xl font-black">
           <Icon name="chart-line-up" /> 累積推移
         </h2>
-        <div className="flex flex-wrap gap-2">
+        {/* 書架の並べ方と同じタブ。選んだものだけ緑の薄い地と緑の字にし、指標と期間の組は間を空けて分ける。地のないタブの字が見出しの端に揃うよう、端のタブの余白ぶん外へ出す */}
+        <div className="-ml-3 flex flex-wrap gap-x-4 gap-y-1 sm:ml-0 sm:-mr-3">
           {/* 指標選択 */}
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-1">
             {[
               {
                 key: "readingTime" as const,
@@ -63,18 +70,14 @@ export const CumulativeChart = ({
               <button
                 key={item.key}
                 onClick={() => setSelectedMetric(item.key)}
-                className={`px-3 py-1.5 text-sm font-bold rounded border-2 border-black transition-all ${
-                  selectedMetric === item.key
-                    ? "bg-nb-pink-400 text-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
-                    : "bg-white text-gray-700 hover:bg-gray-50"
-                }`}
+                className={`${tab} ${selectedMetric === item.key ? tabOn : tabOff}`}
               >
                 {item.label}
               </button>
             ))}
           </div>
           {/* 期間選択 */}
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-1">
             {[
               { days: 7, label: "7日" },
               { days: 30, label: "30日" },
@@ -84,11 +87,7 @@ export const CumulativeChart = ({
               <button
                 key={item.days}
                 onClick={() => setPeriodDays(item.days)}
-                className={`px-3 py-1.5 text-sm font-bold rounded border-2 border-black transition-all ${
-                  periodDays === item.days
-                    ? "bg-nb-blue text-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
-                    : "bg-white text-gray-700 hover:bg-gray-50"
-                }`}
+                className={`${tab} ${periodDays === item.days ? tabOn : tabOff}`}
               >
                 {item.label}
               </button>
@@ -124,6 +123,6 @@ export const CumulativeChart = ({
           periodDays={periodDays}
         />
       )}
-    </div>
+    </Card>
   );
 };

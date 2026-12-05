@@ -1,4 +1,5 @@
 import { Icon } from "@/components/ui/Icon";
+import Card from "@/components/ui/Card";
 interface TopSession {
   date: string;
   duration: number;
@@ -25,8 +26,8 @@ export const TopSessionsRanking = ({
   const medals = ["first-medal", "second-medal", "third-medal"];
 
   return (
-    <div className="rounded-lg border-3 border-black bg-white p-6 shadow-brutal-lg">
-      <h2 className="text-xl font-black text-black mb-4">
+    <Card className="p-6">
+      <h2 className="text-xl font-black mb-4">
         <Icon name="trophy" /> 最長セッション TOP5
       </h2>
 
@@ -34,23 +35,23 @@ export const TopSessionsRanking = ({
         {topSessions.map((session, index) => (
           <div
             key={index}
-            className="flex items-center gap-3 p-3 rounded-lg border-2 border-black bg-nb-yellow bg-opacity-30 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+            className="flex items-center gap-3 py-1"
           >
             <div className="text-2xl flex-shrink-0">
               {index < 3 ? <Icon name={medals[index]} /> : index + 1}
             </div>
             <div className="flex-1">
-              <div className="text-lg font-black text-nb-purple">
+              <div className="text-lg font-black tabular-nums">
                 {formatTime(session.duration)}
               </div>
-              <div className="text-xs font-semibold text-gray-600">
+              <div className="text-xs font-semibold text-ink-soft">
                 {session.date} • {session.pages}ページ
               </div>
             </div>
           </div>
         ))}
       </div>
-    </div>
+    </Card>
   );
 };
 

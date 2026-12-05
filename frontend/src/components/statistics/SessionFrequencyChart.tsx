@@ -1,4 +1,5 @@
 import { Icon } from "@/components/ui/Icon";
+import Card from "@/components/ui/Card";
 interface SessionFrequencyData {
   month: string;
   count: number;
@@ -18,8 +19,8 @@ export const SessionFrequencyChart = ({
   const maxCount = Math.max(...frequencyData.map((d) => d.count), 1);
 
   return (
-    <div className="rounded-lg border-3 border-black bg-white p-6 shadow-brutal-lg">
-      <h2 className="text-xl font-black text-black mb-4">
+    <Card className="p-6">
+      <h2 className="text-xl font-black mb-4">
         <Icon name="chart-histogram" /> 月別セッション数
       </h2>
 
@@ -28,7 +29,7 @@ export const SessionFrequencyChart = ({
           <div key={index} className="flex-1 flex flex-col items-center gap-2">
             <div className="flex-1 w-full flex items-end">
               <div
-                className="w-full bg-nb-blue rounded-t-lg border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] transition-all duration-500 flex items-center justify-center"
+                className="w-full bg-green rounded-t-xl transition-all duration-500 flex items-center justify-center"
                 style={{
                   height: `${(data.count / maxCount) * 100}%`,
                   minHeight: data.count > 0 ? "24px" : "0px",
@@ -41,15 +42,15 @@ export const SessionFrequencyChart = ({
                 )}
               </div>
             </div>
-            <div className="text-xs font-bold text-gray-600">{data.month}</div>
+            <div className="text-xs font-bold text-ink-soft">{data.month}</div>
           </div>
         ))}
       </div>
 
-      <div className="mt-3 text-xs font-semibold text-gray-500">
+      <div className="mt-3 text-xs font-semibold text-ink-soft">
         過去6ヶ月のセッション回数
       </div>
-    </div>
+    </Card>
   );
 };
 

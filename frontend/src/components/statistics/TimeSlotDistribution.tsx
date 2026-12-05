@@ -1,4 +1,5 @@
 import { Icon } from "@/components/ui/Icon";
+import Card from "@/components/ui/Card";
 import { calculateTimeSlotDistribution } from "@/pages/stats/utils";
 
 interface TimeSlot {
@@ -14,13 +15,6 @@ const slotIcons: { [key: string]: string } = {
   夜: "moon",
 };
 
-const slotColors: { [key: string]: string } = {
-  朝: "bg-nb-yellow",
-  昼: "bg-nb-orange",
-  夕方: "bg-nb-pink-400",
-  夜: "bg-nb-purple",
-};
-
 export const TimeSlotDistribution = ({
   allLogs,
 }: {
@@ -28,15 +22,15 @@ export const TimeSlotDistribution = ({
 }) => {
   const distribution = calculateTimeSlotDistribution(allLogs);
 
-  if (distribution.length === 0) {
-    return null;
-  }
-
   return (
-    <div className="rounded-lg border-3 border-black bg-white p-6 shadow-brutal-lg">
-      <h2 className="text-xl font-black text-black mb-4">
+    <Card className="p-6">
+      <h2 className="text-xl font-black mb-4">
         <Icon name="clock" /> よく読む時間帯
       </h2>
+
+      {distribution.length === 0 && (
+        <p className="text-sm font-bold text-ink-soft">データなし</p>
+      )}
 
       <div className="space-y-3">
         {distribution.map((item) => (
@@ -46,22 +40,23 @@ export const TimeSlotDistribution = ({
                 <span className="text-xl">
                   <Icon name={slotIcons[item.slot]} />
                 </span>
-                <span className="text-sm font-bold text-gray-700">
+                <span className="text-sm font-bold">
                   {item.slot}
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-sm font-semibold text-gray-600">
+                <span className="text-sm font-semibold text-ink-soft">
                   {item.count}回
                 </span>
-                <span className="text-lg font-black text-nb-pink-500">
+                <span className="text-lg font-black tabular-nums">
                   {item.percentage}%
                 </span>
               </div>
             </div>
-            <div className="relative h-6 bg-gray-100 rounded border-2 border-black overflow-hidden">
+            {/* 時間帯は名前とアイコンで見分けるので、棒はどれも罫の灰の溝に同じ緑で引く */}
+            <div className="relative h-6 rounded-full bg-rule overflow-hidden">
               <div
-                className={`h-full ${slotColors[item.slot]} transition-all duration-500`}
+                className="h-full rounded-full bg-green transition-all duration-500"
                 style={{ width: `${item.percentage}%` }}
               />
             </div>
@@ -69,10 +64,10 @@ export const TimeSlotDistribution = ({
         ))}
       </div>
 
-      <div className="mt-3 text-xs font-semibold text-gray-500">
+      <div className="mt-3 text-xs font-semibold text-ink-soft">
         時間帯別の読書セッション分布
       </div>
-    </div>
+    </Card>
   );
 };
 

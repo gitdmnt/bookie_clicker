@@ -22,7 +22,7 @@ export const ReadingTimeChart = ({
           <Icon name="alarm-clock" /> 累積読書時間
         </>
       }
-      color="#ec4899"
+      color="#00873A"
       unit="分"
       getMetricValue={(d) => d.readingTime}
     />

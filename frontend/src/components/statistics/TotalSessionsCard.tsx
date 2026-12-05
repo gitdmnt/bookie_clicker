@@ -10,10 +10,10 @@ export const TotalSessionsCard = ({
   return (
     <Card variant="default">
       <div className="text-center">
-        <div className="text-3xl font-black text-nb-blue mb-1">
+        <div className="text-3xl font-black mb-1">
           {totalSessions}
         </div>
-        <div className="text-xs font-bold text-gray-600">総セッション数</div>
+        <div className="text-xs font-bold text-ink-soft">総セッション数</div>
       </div>
     </Card>
   );

@@ -22,7 +22,7 @@ export const TotalBooksChart = ({
           <Icon name="book-open-cover" /> 累積蔵書数
         </>
       }
-      color="#3b82f6"
+      color="#00873A"
       unit="冊"
       getMetricValue={(d) => d.totalBooks}
     />

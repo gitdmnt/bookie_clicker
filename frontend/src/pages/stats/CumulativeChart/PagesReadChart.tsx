@@ -22,7 +22,7 @@ export const PagesReadChart = ({
           <Icon name="books" /> 累積読了ページ数
         </>
       }
-      color="#8b5cf6"
+      color="#00873A"
       unit="ページ"
       getMetricValue={(d) => d.pagesRead}
     />
