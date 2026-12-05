@@ -45,7 +45,7 @@ export const Timer = ({
 
         <div className="flex items-center justify-between">
           <StateDot isRunning={states.isRunning} />
-          <div className="text-sm font-semibold text-gray-700">
+          <div className="text-sm font-semibold text-ink-soft">
             {lastLap
               ? `Last lap: ${formatTime(msToTime(lastLap.elapsedMs))}`
               : "No laps yet"}
@@ -61,7 +61,7 @@ export const Timer = ({
               exit={{ opacity: 0.8 }}
               role="status"
               aria-live="polite"
-              className="text-6xl font-mono font-black tracking-tight text-black"
+              className="text-6xl font-mono font-black tracking-tight text-ink"
             >
               {formatTime(states.time)}
             </motion.div>
@@ -75,7 +75,7 @@ export const Timer = ({
           isFormOpen={isFormOpen}
         />
         {states.error && (
-          <p role="alert" className="text-sm font-bold text-nb-pink-700">
+          <p role="alert" className="text-sm font-bold text-ink">
             {states.error}
           </p>
         )}

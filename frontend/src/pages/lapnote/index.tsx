@@ -56,8 +56,9 @@ export const Lapnote = ({ book }: { book: Book | null }) => {
         </div>
       ) : (
         <div className="mt-20 text-center">
-          <div className="inline-block p-8 bg-white rounded-lg border-3 border-black shadow-brutal-lg">
-            <p className="text-xl font-black text-black">
+          {/* 方眼の上の知らせなので、書架の空の表示と同じ白い角丸の箱に書く */}
+          <div className="inline-block rounded-[32px] border border-ink bg-paper px-6 py-8">
+            <p className="text-xl font-black text-ink">
               <Icon name="books" /> 本棚から本を選んで
               <br />
               ラップノートを始めましょう！

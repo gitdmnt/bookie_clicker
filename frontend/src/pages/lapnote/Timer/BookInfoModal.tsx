@@ -24,13 +24,13 @@ export const BookInfoModal = ({
           <BookCover
             src={imageUrl}
             title={book?.title}
-            className="w-24 h-36 shrink-0 object-cover rounded border-3 border-black shadow-brutal text-3xl"
+            className="w-24 h-36 shrink-0 object-cover rounded-lg border border-ink text-3xl"
           />
           <div className="flex-1">
-            <h2 className="text-xl font-black text-black mb-2 leading-tight">
+            <h2 className="text-xl font-black text-ink mb-2 leading-tight">
               {book?.title}
             </h2>
-            <div className="space-y-1 text-sm font-semibold text-gray-700">
+            <div className="space-y-1 text-sm font-semibold text-ink-soft">
               <p>
                 <Icon name="memo" /> {(book?.authors ?? []).join(", ")}
               </p>
@@ -51,13 +51,13 @@ export const BookInfoModal = ({
             <CoverUploadButton
               isbn={book.isbn}
               onUploaded={(url) => setUploaded({ isbn: book.isbn, url })}
-              className="w-full py-2 rounded-lg border-3 border-black bg-white text-black font-bold shadow-brutal-sm disabled:opacity-50"
+              className="state-layer key-secondary h-11 w-full rounded-full text-sm font-bold disabled:opacity-40"
             />
           </div>
         )}
         <button
           onClick={onClose}
-          className="w-full py-2.5 rounded-lg border-3 border-black bg-nb-pink-500 text-white font-bold shadow-brutal hover:bg-nb-pink-600 active:shadow-brutal-sm active:translate-x-[2px] active:translate-y-[2px] transition-all"
+          className="state-layer key-primary h-11 w-full rounded-full text-base font-bold"
         >
           閉じる
         </button>

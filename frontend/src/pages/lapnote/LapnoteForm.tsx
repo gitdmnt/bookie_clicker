@@ -53,20 +53,20 @@ export const LapnoteForm = ({
       transition={{ duration: 0.2 }}
       className=""
     >
-      <label className="text-sm font-bold text-black uppercase tracking-wide mb-3 block">
+      <label className="text-sm font-bold text-ink uppercase tracking-wide mb-3 block">
         <Icon name="memo" /> ラップノート
       </label>
-      <div className="rounded-lg border-3 border-black bg-white shadow-brutal-sm p-5">
+      <div className="rounded-[32px] border border-ink bg-paper p-5">
         <div className="mb-5">
           <div className="flex items-center justify-between mb-3">
-            <label className="text-xs font-bold text-nb-pink-600 uppercase tracking-wide">
+            <label className="text-xs font-bold text-ink-soft uppercase tracking-wide">
               Page
             </label>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setPage(Math.max(1, refPage - 1))}
-                className="w-8 h-8 rounded-md border-2 border-black bg-white hover:bg-nb-pink-100 font-bold text-lg flex items-center justify-center shadow-brutal-sm active:shadow-none active:translate-x-[1px] active:translate-y-[1px] transition-all"
+                className="state-layer key-secondary w-8 h-8 rounded-full font-bold text-lg flex items-center justify-center"
                 aria-label="Previous page"
               >
                 −
@@ -83,17 +83,17 @@ export const LapnoteForm = ({
                   const page = toPage(e.target.value);
                   if (page !== null) setRefPage(page);
                 }}
-                className="w-20 rounded-lg border-2 border-black px-2 py-1 font-bold text-center text-lg bg-nb-yellow focus:outline-none focus:ring-2 focus:ring-nb-pink-300 transition-all"
+                className="w-20 h-8 rounded-full border border-ink-soft px-2 font-bold text-center text-lg text-ink bg-paper focus:outline-none focus:border-green focus:ring-1 focus:ring-inset focus:ring-green"
               />
               <button
                 type="button"
                 onClick={() => setPage(Math.min(maxPage, refPage + 1))}
-                className="w-8 h-8 rounded-md border-2 border-black bg-white hover:bg-nb-pink-100 font-bold text-lg flex items-center justify-center shadow-brutal-sm active:shadow-none active:translate-x-[1px] active:translate-y-[1px] transition-all"
+                className="state-layer key-secondary w-8 h-8 rounded-full font-bold text-lg flex items-center justify-center"
                 aria-label="Next page"
               >
                 +
               </button>
-              <span className="text-sm font-semibold text-gray-500">
+              <span className="text-sm font-semibold text-ink-soft">
                 / {maxPage}
               </span>
             </div>
@@ -112,7 +112,7 @@ export const LapnoteForm = ({
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder="内容を記録してから Lap または Stop を押します"
-            className="w-full rounded-lg border-2 border-black px-4 py-3 font-medium bg-white focus:outline-none focus:ring-4 focus:ring-nb-pink-300 transition-all resize-none text-base"
+            className="w-full rounded-3xl border border-ink-soft bg-paper px-4 py-3 text-base text-ink placeholder:text-ink-soft focus:outline-none focus:border-green focus:ring-1 focus:ring-inset focus:ring-green resize-none"
           />
         </div>
         <div className="flex gap-3 mt-4">
@@ -142,7 +142,7 @@ export const LapnoteForm = ({
             type="button"
             variant="ghost"
             onClick={onClose}
-            className="w-14 h-14 rounded-full flex items-center justify-center"
+            className="w-14 h-14 !px-0 rounded-full flex items-center justify-center"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"

@@ -6,15 +6,16 @@ export const BookTitleBar = ({
   book: Book | null;
   onInfoClick: () => void;
 }) => (
-  <div className="flex items-center justify-between mb-4 pb-3 border-b-2 border-black">
+  // 題名の行と時計の間は、書架で本が立つ行と同じ濃い罫の 2px の線で分ける
+  <div className="flex items-center justify-between mb-4 pb-3 border-b-2 border-rule-strong">
     <div className="flex-1 min-w-0">
-      <h3 className="text-sm font-black text-black truncate">
+      <h3 className="text-sm font-black text-ink truncate">
         <Icon name="book-open-cover" /> {book?.title || "本を選択してください"}
       </h3>
     </div>
     <button
       onClick={onInfoClick}
-      className="ml-2 w-7 h-7 rounded-full border-2 border-black bg-nb-blue hover:bg-nb-blue/80 flex items-center justify-center font-black text-sm shadow-brutal-sm active:shadow-none active:translate-x-[1px] active:translate-y-[1px] transition-all flex-shrink-0"
+      className="state-layer key-secondary ml-2 w-7 h-7 rounded-full flex items-center justify-center font-black text-sm flex-shrink-0"
       aria-label="Book information"
     >
       i

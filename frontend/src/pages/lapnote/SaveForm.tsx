@@ -100,12 +100,12 @@ export const SaveForm = ({
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <label className="text-sm font-bold text-black uppercase tracking-wide mb-3 block">
+        <label className="text-sm font-bold text-ink uppercase tracking-wide mb-3 block">
           読んだページ範囲
         </label>
         <div className="flex items-center justify-center gap-3 mb-3">
           <div className="text-center">
-            <span className="text-xs font-bold text-nb-pink-600 uppercase tracking-wide block mb-1">
+            <span className="text-xs font-bold text-ink-soft uppercase tracking-wide block mb-1">
               開始
             </span>
             <div className="flex items-center gap-1">
@@ -114,12 +114,12 @@ export const SaveForm = ({
                 onClick={() =>
                   handleFirstPageChange(Math.max(1, firstPage - 1))
                 }
-                className="w-7 h-7 rounded-md border-2 border-black bg-white hover:bg-nb-pink-100 font-bold text-base flex items-center justify-center shadow-brutal-sm active:shadow-none active:translate-x-[1px] active:translate-y-[1px] transition-all"
+                className="state-layer key-secondary w-7 h-7 rounded-full font-bold text-base flex items-center justify-center"
                 aria-label="Decrease start page"
               >
                 −
               </button>
-              <span className="text-xl font-black text-black min-w-[3rem] text-center">
+              <span className="text-xl font-black text-ink min-w-[3rem] text-center">
                 {firstPage}
               </span>
               <button
@@ -127,7 +127,7 @@ export const SaveForm = ({
                 onClick={() =>
                   handleFirstPageChange(Math.min(lastPage, firstPage + 1))
                 }
-                className="w-7 h-7 rounded-md border-2 border-black bg-white hover:bg-nb-pink-100 font-bold text-base flex items-center justify-center shadow-brutal-sm active:shadow-none active:translate-x-[1px] active:translate-y-[1px] transition-all"
+                className="state-layer key-secondary w-7 h-7 rounded-full font-bold text-base flex items-center justify-center"
                 aria-label="Increase start page"
               >
                 +
@@ -135,10 +135,10 @@ export const SaveForm = ({
             </div>
           </div>
 
-          <span className="text-xl font-black text-nb-pink-500 px-2">〜</span>
+          <span className="text-xl font-black text-ink-soft px-2">〜</span>
 
           <div className="text-center">
-            <span className="text-xs font-bold text-nb-pink-600 uppercase tracking-wide block mb-1">
+            <span className="text-xs font-bold text-ink-soft uppercase tracking-wide block mb-1">
               終了
             </span>
             <div className="flex items-center gap-1">
@@ -147,12 +147,12 @@ export const SaveForm = ({
                 onClick={() =>
                   handleLastPageChange(Math.max(firstPage, lastPage - 1))
                 }
-                className="w-7 h-7 rounded-md border-2 border-black bg-white hover:bg-nb-pink-100 font-bold text-base flex items-center justify-center shadow-brutal-sm active:shadow-none active:translate-x-[1px] active:translate-y-[1px] transition-all"
+                className="state-layer key-secondary w-7 h-7 rounded-full font-bold text-base flex items-center justify-center"
                 aria-label="Decrease end page"
               >
                 −
               </button>
-              <span className="text-xl font-black text-black min-w-[3rem] text-center">
+              <span className="text-xl font-black text-ink min-w-[3rem] text-center">
                 {lastPage}
               </span>
               <button
@@ -160,7 +160,7 @@ export const SaveForm = ({
                 onClick={() =>
                   handleLastPageChange(Math.min(maxPage, lastPage + 1))
                 }
-                className="w-7 h-7 rounded-md border-2 border-black bg-white hover:bg-nb-pink-100 font-bold text-base flex items-center justify-center shadow-brutal-sm active:shadow-none active:translate-x-[1px] active:translate-y-[1px] transition-all"
+                className="state-layer key-secondary w-7 h-7 rounded-full font-bold text-base flex items-center justify-center"
                 aria-label="Increase end page"
               >
                 +
@@ -181,10 +181,10 @@ export const SaveForm = ({
 
       <div>
         <div className="flex items-center justify-between mb-2">
-          <label className="text-xs font-bold text-nb-pink-600 uppercase tracking-wide">
+          <label className="text-xs font-bold text-ink-soft uppercase tracking-wide">
             評価
           </label>
-          <span className="text-2xl font-black text-nb-pink-500">
+          <span className="text-2xl font-black text-green">
             {Array.from({ length: rating }, (_, i) => (
               <Icon key={i} name="star" />
             ))}
@@ -211,20 +211,20 @@ export const SaveForm = ({
           variant="ghost"
           onClick={handleReset}
           aria-label="Reset timer"
-          className="w-14 h-14 rounded-full flex items-center justify-center"
+          className="w-14 h-14 !px-0 rounded-full flex items-center justify-center"
         >
           <IconReset />
         </Button>
       </div>
 
       <Modal isOpen={isModalOpen} onClose={onCloseModal}>
-        <div className="text-center p-4">
-          <div className="text-6xl">
+        <div className="flex flex-col items-center gap-2 p-6 text-center">
+          <div className="text-6xl text-ink-soft">
             <Icon name="party-horn" />
           </div>
-          <h2 className="text-2xl font-black text-black">保存完了！</h2>
-          <p className="text-base text-gray-700">読書記録を保存しました。</p>
-          <Button onClick={onCloseModal} className="w-full">
+          <h2 className="text-2xl font-black text-ink">保存完了！</h2>
+          <p className="text-base text-ink-soft">読書記録を保存しました。</p>
+          <Button onClick={onCloseModal} className="mt-3 w-full">
             OK
           </Button>
         </div>

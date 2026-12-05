@@ -62,7 +62,7 @@ export const TimerControls = ({
         <Button
           type="button"
           variant="danger"
-          className="rounded-full w-20 h-20 text-xl flex items-center justify-center p-0 shadow-brutal-lg"
+          className="rounded-full w-20 h-20 text-xl flex items-center justify-center p-0"
           onClick={handleStop}
           aria-label="Stop timer"
         >
@@ -72,7 +72,7 @@ export const TimerControls = ({
         <Button
           type="button"
           variant="primary"
-          className="rounded-full w-20 h-20 text-xl flex items-center justify-center p-0 shadow-brutal-lg"
+          className="rounded-full w-20 h-20 text-xl flex items-center justify-center p-0"
           onClick={handleStart}
           aria-label="Start timer"
         >
@@ -88,7 +88,7 @@ export const TimerControls = ({
         onClick={onOpenForm}
         disabled={!isRunning}
         aria-label="Add note"
-        className="w-20 h-20 rounded-full flex items-center justify-center p-0 shadow-brutal-lg"
+        className="w-20 h-20 rounded-full flex items-center justify-center p-0"
       >
         <IconPen />
       </Button>
