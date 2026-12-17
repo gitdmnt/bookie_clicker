@@ -18,6 +18,6 @@ export const StateDot = ({ isRunning }: { isRunning: boolean }) => (
       transition={{ repeat: isRunning ? Infinity : 0, duration: 1.5 }}
       aria-hidden="true"
     />
-    {isRunning ? "Running" : "Paused"}
+    {isRunning ? "計測中" : "停止中"}
   </motion.span>
 );

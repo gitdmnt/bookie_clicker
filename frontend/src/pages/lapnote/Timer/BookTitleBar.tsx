@@ -16,7 +16,7 @@ export const BookTitleBar = ({
     <button
       onClick={onInfoClick}
       className="state-layer key-secondary ml-2 w-7 h-7 rounded-full flex items-center justify-center font-black text-sm flex-shrink-0"
-      aria-label="Book information"
+      aria-label="本の情報"
     >
       i
     </button>

@@ -60,14 +60,14 @@ export const LapnoteForm = ({
         <div className="mb-5">
           <div className="flex items-center justify-between mb-3">
             <label className="text-xs font-bold text-ink-soft uppercase tracking-wide">
-              Page
+              ページ
             </label>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setPage(Math.max(1, refPage - 1))}
                 className="state-layer key-secondary w-8 h-8 rounded-full font-bold text-lg flex items-center justify-center"
-                aria-label="Previous page"
+                aria-label="前のページ"
               >
                 −
               </button>
@@ -89,7 +89,7 @@ export const LapnoteForm = ({
                 type="button"
                 onClick={() => setPage(Math.min(maxPage, refPage + 1))}
                 className="state-layer key-secondary w-8 h-8 rounded-full font-bold text-lg flex items-center justify-center"
-                aria-label="Next page"
+                aria-label="次のページ"
               >
                 +
               </button>
@@ -111,7 +111,7 @@ export const LapnoteForm = ({
             rows={6}
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="内容を記録してから Lap または Stop を押します"
+            placeholder="内容を書いてから「記録」か「停止」を押します"
             className="w-full rounded-3xl border border-ink-soft bg-paper px-4 py-3 text-base text-ink placeholder:text-ink-soft focus:outline-none focus:border-green focus:ring-1 focus:ring-inset focus:ring-green resize-none"
           />
         </div>

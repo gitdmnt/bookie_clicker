@@ -47,8 +47,8 @@ export const Timer = ({
           <StateDot isRunning={states.isRunning} />
           <div className="text-sm font-semibold text-ink-soft">
             {lastLap
-              ? `Last lap: ${formatTime(msToTime(lastLap.elapsedMs))}`
-              : "No laps yet"}
+              ? `直前のラップ: ${formatTime(msToTime(lastLap.elapsedMs))}`
+              : "ラップなし"}
           </div>
         </div>
 

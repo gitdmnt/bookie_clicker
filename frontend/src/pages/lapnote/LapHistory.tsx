@@ -41,7 +41,7 @@ export const LapHistory = ({ states }: { states: { laps: Lap[] } }) => {
         </label>
         <div className="flex items-center gap-3">
           <span className="text-xs font-bold text-ink bg-paper px-3 py-1 rounded-full border border-ink">
-            {states.laps.length} laps
+            {states.laps.length} ラップ
           </span>
           <motion.div
             animate={{ rotate: isOpen ? 0 : -90 }}
@@ -74,13 +74,13 @@ export const LapHistory = ({ states }: { states: { laps: Lap[] } }) => {
                   >
                     <div className="flex items-start justify-between gap-3 mb-1">
                       <span className="text-xs font-black text-ink uppercase tracking-wide">
-                        Lap {index + 1}
+                        ラップ {index + 1}
                       </span>
                       <div className="text-xs font-bold text-ink-soft">
                         {formatElapsed(log.elapsedMs)}
                         {log.refPage && (
                           <span className="ml-2">
-                            · p.{log.refPage}
+                            {log.refPage}ページ
                           </span>
                         )}
                       </div>

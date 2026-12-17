@@ -95,9 +95,9 @@ describe("Lapnote 結合テスト", () => {
     mockStartTimer.mockReturnValue(new Promise(() => {}));
     render(<Lapnote book={book} />);
 
-    await userEvent.click(screen.getByLabelText("Start timer"));
+    await userEvent.click(screen.getByLabelText("計測を開始"));
 
-    expect(screen.getByLabelText("Stop timer")).toBeTruthy();
+    expect(screen.getByLabelText("計測を停止")).toBeTruthy();
   });
 
   it("開始に失敗したら開始ボタンに戻してエラーを出す", async () => {
@@ -105,11 +105,11 @@ describe("Lapnote 結合テスト", () => {
     mockStartTimer.mockReturnValue(new Promise((_, reject) => (fail = reject)));
     render(<Lapnote book={book} />);
 
-    await userEvent.click(screen.getByLabelText("Start timer"));
-    expect(screen.getByLabelText("Stop timer")).toBeTruthy();
+    await userEvent.click(screen.getByLabelText("計測を開始"));
+    expect(screen.getByLabelText("計測を停止")).toBeTruthy();
     await act(async () => fail(new Error("network down")));
 
-    expect(screen.getByLabelText("Start timer")).toBeTruthy();
+    expect(screen.getByLabelText("計測を開始")).toBeTruthy();
     expect(screen.getByRole("alert").textContent).toContain("network down");
   });
 
@@ -119,9 +119,9 @@ describe("Lapnote 結合テスト", () => {
     mockStopTimer.mockResolvedValue(undefined);
     render(<Lapnote book={book} />);
 
-    await userEvent.click(screen.getByLabelText("Start timer"));
-    await userEvent.click(screen.getByLabelText("Stop timer"));
-    expect(screen.getByLabelText("Start timer")).toBeTruthy();
+    await userEvent.click(screen.getByLabelText("計測を開始"));
+    await userEvent.click(screen.getByLabelText("計測を停止"));
+    expect(screen.getByLabelText("計測を開始")).toBeTruthy();
     expect(mockStopTimer).not.toHaveBeenCalled();
 
     await act(async () => done());
@@ -133,8 +133,8 @@ describe("Lapnote 結合テスト", () => {
     mockTimerLap.mockResolvedValue({ elapsedMs: 0, note: "", refPage: 42 });
     const user = userEvent.setup();
     render(<Lapnote book={book} />);
-    await user.click(screen.getByLabelText("Start timer"));
-    await user.click(screen.getByLabelText("Add note"));
+    await user.click(screen.getByLabelText("計測を開始"));
+    await user.click(screen.getByLabelText("メモを取る"));
     const input = screen.getByRole("spinbutton") as HTMLInputElement;
 
     await user.clear(input);

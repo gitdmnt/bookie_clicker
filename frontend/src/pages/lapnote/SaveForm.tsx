@@ -115,7 +115,7 @@ export const SaveForm = ({
                   handleFirstPageChange(Math.max(1, firstPage - 1))
                 }
                 className="state-layer key-secondary w-7 h-7 rounded-full font-bold text-base flex items-center justify-center"
-                aria-label="Decrease start page"
+                aria-label="開始ページを減らす"
               >
                 −
               </button>
@@ -128,7 +128,7 @@ export const SaveForm = ({
                   handleFirstPageChange(Math.min(lastPage, firstPage + 1))
                 }
                 className="state-layer key-secondary w-7 h-7 rounded-full font-bold text-base flex items-center justify-center"
-                aria-label="Increase start page"
+                aria-label="開始ページを増やす"
               >
                 +
               </button>
@@ -148,7 +148,7 @@ export const SaveForm = ({
                   handleLastPageChange(Math.max(firstPage, lastPage - 1))
                 }
                 className="state-layer key-secondary w-7 h-7 rounded-full font-bold text-base flex items-center justify-center"
-                aria-label="Decrease end page"
+                aria-label="終了ページを減らす"
               >
                 −
               </button>
@@ -161,7 +161,7 @@ export const SaveForm = ({
                   handleLastPageChange(Math.min(maxPage, lastPage + 1))
                 }
                 className="state-layer key-secondary w-7 h-7 rounded-full font-bold text-base flex items-center justify-center"
-                aria-label="Increase end page"
+                aria-label="終了ページを増やす"
               >
                 +
               </button>
@@ -210,7 +210,7 @@ export const SaveForm = ({
           type="button"
           variant="ghost"
           onClick={handleReset}
-          aria-label="Reset timer"
+          aria-label="タイマーをリセット"
           className="w-14 h-14 px-0 rounded-full flex items-center justify-center"
         >
           <IconReset />
@@ -225,7 +225,7 @@ export const SaveForm = ({
           <h2 className="text-2xl font-black text-ink">保存完了！</h2>
           <p className="text-base text-ink-soft">読書記録を保存しました。</p>
           <Button onClick={onCloseModal} className="mt-3 w-full">
-            OK
+            閉じる
           </Button>
         </div>
       </Modal>
