@@ -11,11 +11,9 @@ import {
   ReactNode,
 } from "react";
 import { clearAllCache, setCacheUser } from "@/utils/cache";
-import { generateCodeVerifier, generateCodeChallenge } from "@/utils/pkce";
+import { startGoogleLogin } from "@/utils/googleLogin";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "";
-const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
-const REDIRECT_URI = `${window.location.origin}/auth/callback`;
 
 // セッショントークンの localStorage キー
 const SESSION_TOKEN_KEY = "bookie_session_token";
@@ -100,26 +98,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
-  const login = async () => {
-    // PKCE実装
-    const codeVerifier = generateCodeVerifier();
-    const codeChallenge = await generateCodeChallenge(codeVerifier);
-
-    // code_verifierをsessionStorageに保存
-    sessionStorage.setItem("pkce_code_verifier", codeVerifier);
-
-    // Google OAuth URLにリダイレクト
-    const authUrl =
-      `https://accounts.google.com/o/oauth2/v2/auth?` +
-      `client_id=${GOOGLE_CLIENT_ID}&` +
-      `redirect_uri=${encodeURIComponent(REDIRECT_URI)}&` +
-      `response_type=code&` +
-      `scope=openid%20email%20profile&` +
-      `code_challenge=${codeChallenge}&` +
-      `code_challenge_method=S256`;
-
-    window.location.href = authUrl;
-  };
+  const login = startGoogleLogin;
 
   const logout = async () => {
     const token = getSessionToken();

@@ -7,7 +7,8 @@ command = "cargo install worker-build@^0.7 && worker-build --release"
 
 # frontend/dist を配信する (事前に `bun run build` が必要)。
 # /api と /health は常に Worker が処理し、それ以外は静的ファイル、
-# 該当なしは index.html (SPA フォールバック) を返す。
+# 該当なしは index.html (LP) を返す。/app、/login、/auth/callback は
+# frontend/public/_redirects が app.html (アプリ) を返す。
 [assets]
 directory = "../../frontend/dist"
 binding = "ASSETS"

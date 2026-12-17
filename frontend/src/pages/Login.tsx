@@ -40,7 +40,10 @@ export const Login = () => {
           Googleでログイン
         </button>
         <p className="text-xs text-ink-soft text-center mt-4 [line-break:strict]">
-          ログインすることで、利用規約とプライバシーポリシーに同意したものとみなされます
+          ログインすることで、
+          <a href="/terms" className="text-green underline">利用規約</a>と
+          <a href="/privacy" className="text-green underline">プライバシーポリシー</a>
+          に同意したものとみなされます
         </p>
       </div>
     </div>

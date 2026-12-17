@@ -1,0 +1,8 @@
+User-agent: *
+Disallow: /api/
+Disallow: /mcp
+Disallow: /auth/
+Disallow: /login
+Disallow: /app
+
+Sitemap: https://bc.udama.net/sitemap.xml

@@ -1,0 +1,4 @@
+# / は LP（index.html）。アプリの道は app.html（/app）を返す。Google に登録した戻り先 /auth/callback もここ
+/login /app 200
+/auth/callback /app 200
+/app/* /app 200

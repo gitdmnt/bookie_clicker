@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>プライバシーポリシー | Bookie Clicker</title>
+    <meta
+      name="description"
+      content="Bookie Clicker が保存する情報（Google アカウントのメールアドレスと名前、読書記録、メモなど）と、その使い道、保存場所、消し方を説明します。"
+    />
+    <link rel="canonical" href="https://bc.udama.net/privacy" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/src/lp/lp.css" />
+  </head>
+
+  <body class="grid-paper text-ink">
+    <header class="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 md:px-8">
+      <a href="/" class="flex items-center gap-2 text-lg font-bold">
+        <img src="/favicon.svg" alt="" width="28" height="28" />
+        Bookie Clicker
+      </a>
+    </header>
+
+    <main class="mx-auto max-w-3xl px-4 pb-10 pt-6 md:px-8">
+      <article class="rounded-[32px] border border-ink bg-paper p-6 leading-7 md:p-10">
+        <h1 class="text-2xl font-bold md:text-[32px] md:leading-tight">プライバシーポリシー</h1>
+        <p class="mt-4">
+          Bookie Clicker（以下「本サービス」）の運営者は、利用者の情報を次のとおり扱います。本サービスは、読書時間を計り、ページとメモを記録するための Web アプリです。
+        </p>
+
+        <h2 class="mt-10 text-xl font-bold">1. 保存する情報</h2>
+        <p class="mt-3">本サービスは、次の情報をサーバーに保存します。</p>
+        <ul class="mt-3 list-disc space-y-2 pl-6">
+          <li>
+            Google アカウントの情報: Google でログインしたときに Google から受け取る、アカウントを見分ける番号、メールアドレス、名前、プロフィール画像の URL。あわせて、最初にログインした日時と最後にログインした日時を保存します。パスワードは受け取りません。
+          </li>
+          <li>ログインの状態: ログインごとに発行するセッションの番号と、その有効期限（発行から 7 日）。</li>
+          <li>書架: 書架に加えた本と、加えた日時。</li>
+          <li>
+            読書記録: タイマーの開始と停止の時刻、読書時間、読んだページの範囲、5 段階の評価、ラップ（区切りごとの経過時間、ページ、メモ）。
+          </li>
+          <li>
+            API トークン: 設定の画面で発行したトークンの名前、権限、有効期限、発行日時、最後に使った日時、失効の日時。トークンそのものは保存せず、元に戻せない形に変換した値と、一覧で見分けるための先頭の数文字だけを保存します。
+          </li>
+          <li>
+            書誌と表紙: 番号で登録した本の書誌（タイトル、著者、出版社、刊行年、ページ数、分類、表紙）、手で入力した本の書誌、利用者が登録した表紙画像。
+          </li>
+        </ul>
+        <p class="mt-3">
+          書誌と表紙は、すべての利用者で共有する書誌の一覧に入ります。手で入力した本のタイトルや著者、登録した表紙画像は、ほかの利用者が本を探したときの結果に出ることがあります。誰がその本を書架に入れているか、読書記録やメモは、ほかの利用者には見えません。
+        </p>
+        <p class="mt-3">
+          本サービスは、IP アドレスやブラウザの種類を自分のデータベースに保存しません。アクセス解析と広告の仕組みは使っていません。Cookie も使いません。
+        </p>
+
+        <h2 class="mt-10 text-xl font-bold">2. ブラウザに置く情報</h2>
+        <p class="mt-3">利用者のブラウザの保存領域（localStorage と sessionStorage）に、次のものを置きます。</p>
+        <ul class="mt-3 list-disc space-y-2 pl-6">
+          <li>ログインの状態を保つためのセッションの番号。</li>
+          <li>計測中のタイマーの状態と、保存前のラップ。ページを読み込み直しても計測を続けるためです。</li>
+          <li>書架、選んでいる本、統計の元になるデータの写し。画面をすばやく出すためで、ログアウトすると消します。</li>
+          <li>Google でログインする途中にだけ使う一時的な値（ログインが済むと消します）。</li>
+        </ul>
+        <p class="mt-3">
+          バーコードを読み取るときのカメラの映像は、ブラウザの中だけで処理し、サーバーには送りません。
+        </p>
+
+        <h2 class="mt-10 text-xl font-bold">3. 使い道</h2>
+        <p class="mt-3">保存した情報は、次のことだけに使います。</p>
+        <ul class="mt-3 list-disc space-y-2 pl-6">
+          <li>ログインした人を見分け、その人の書架と読書記録を表示すること。</li>
+          <li>読書時間、ページ数、1 ページあたりの時間、予想完読日などを計算して見せること。</li>
+          <li>API と MCP から、利用者本人が記録を読み書きし、書き出せるようにすること。</li>
+          <li>不具合の調査と、不正な利用への対応。</li>
+        </ul>
+
+        <h2 class="mt-10 text-xl font-bold">4. 外部のサービスとの関わり</h2>
+        <ul class="mt-3 list-disc space-y-2 pl-6">
+          <li>
+            Google: ログインに Google のアカウントの仕組みを使います。ログインの画面は Google が表示し、本サービスは Google から上に書いた項目だけを受け取ります。
+          </li>
+          <li>
+            書誌と表紙の取得先: 本を番号で探すとき、サーバーから openBD、国立国会図書館サーチ、Amazon、isdn.jp に書誌を問い合わせ、版元ドットコム、Amazon、Open Library、Google ブックス、国立国会図書館サーチから表紙画像を取得します。このとき送るのは ISBN や ISDN などの本の番号だけで、利用者のメールアドレスや名前、読書記録は送りません。表紙画像は、取得先のサーバーから利用者のブラウザが直接読み込むことがあります。
+          </li>
+          <li>
+            Cloudflare: 本サービスは Cloudflare の Workers で動き、データは Cloudflare の D1（データベース）と R2（表紙画像の置き場）に保存します。通信の処理のため、Cloudflare は IP アドレスなどのアクセスの情報を扱います。その扱いは Cloudflare のプライバシーポリシーに従います。
+          </li>
+        </ul>
+        <p class="mt-3">
+          上のほか、法令に基づく場合を除いて、利用者の情報を本人の同意なく第三者に渡しません。
+        </p>
+
+        <h2 class="mt-10 text-xl font-bold">5. 情報の取り出しと削除</h2>
+        <ul class="mt-3 list-disc space-y-2 pl-6">
+          <li>ログアウトすると、そのログインのセッションをサーバーから消します。</li>
+          <li>API トークンは、設定の画面でいつでも失効させられます。</li>
+          <li>
+            設定の画面で API トークンを発行すると、API と MCP から全データ（本、読書セッション、ラップ）を JSON か CSV で取り出せます。読書セッションとラップは、API と MCP から消すこともできます。
+          </li>
+          <li>
+            アカウントとすべての記録の削除は、今は画面からはできません。下の問い合わせ先に連絡いただければ、運営者がアカウント、書架、読書記録、メモ、API トークンを消します。共有の書誌の一覧に入った書誌と表紙は、ほかの利用者も使うため残ることがあります。
+          </li>
+        </ul>
+
+        <h2 class="mt-10 text-xl font-bold">6. 問い合わせ先</h2>
+        <p class="mt-3">本サービスの運営者への連絡は、次の宛先にお願いします。</p>
+        <p class="mt-3 font-bold">【要確認: 問い合わせ先】</p>
+
+        <h2 class="mt-10 text-xl font-bold">7. 改定</h2>
+        <p class="mt-3">
+          このポリシーは、機能の追加や法令の変更に合わせて改定することがあります。改定したときは、このページの末尾に改定日を書きます。改定後のポリシーは、このページに載せた時点から効力を持ちます。
+        </p>
+
+        <p class="mt-10 text-ink-soft">制定日: 2026 年 12 月 17 日</p>
+      </article>
+    </main>
+
+    <footer class="mx-auto flex max-w-6xl flex-wrap gap-x-6 gap-y-2 px-4 py-10 text-sm text-ink-soft md:px-8">
+      <span>Bookie Clicker</span>
+      <a href="/terms" class="underline">利用規約</a>
+      <a href="/privacy" class="underline">プライバシーポリシー</a>
+    </footer>
+  </body>
+</html>

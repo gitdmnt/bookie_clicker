@@ -49,7 +49,7 @@ export const AuthCallback = () => {
         // セッショントークンを localStorage に保存
         localStorage.setItem(SESSION_TOKEN_KEY, data.session_token);
         sessionStorage.removeItem("pkce_code_verifier");
-        window.location.replace("/"); // 全再読込で AuthProvider にセッションを読み直させる
+        window.location.replace("/app"); // 全再読込で AuthProvider にセッションを読み直させる
       } else {
         const errorText = await response.text();
         console.error("Authentication failed:", errorText);

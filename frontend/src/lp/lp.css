@@ -1,0 +1,34 @@
+@config "../../tailwind.lp.config.js";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* アプリの App.css と同じ紙と文字。LP はアプリの CSS を読まないので、ここに同じものを置く */
+@layer components {
+  .grid-paper {
+    background-color: theme("colors.paper");
+    background-image: linear-gradient(to right, theme("colors.rule.DEFAULT") 1px, transparent 1px),
+      linear-gradient(to bottom, theme("colors.rule.DEFAULT") 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  /* 見出しは語の途中で折らず、<wbr> を置いた所でだけ折る */
+  .phrase {
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* 段落の最後の行に 1 語だけ残さない */
+p {
+  text-wrap: pretty;
+}
+
+:root {
+  font-family: Inter, Avenir, Helvetica, Arial, sans-serif;
+  color: theme("colors.ink.DEFAULT");
+  background-color: theme("colors.paper");
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
+}

@@ -1,14 +1,236 @@
 <!doctype html>
-<html lang="en">
+<html lang="ja">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <!-- ログイン済み（トークンあり）の人は、LP を描く前にアプリへ移す -->
+    <script>
+      try {
+        if (localStorage.getItem("bookie_session_token")) {
+          document.documentElement.style.visibility = "hidden";
+          location.replace("/app");
+        }
+      } catch (e) {}
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Bookie Clicker</title>
+    <title>読書時間を計って記録する読書タイマー | Bookie Clicker</title>
+    <meta
+      name="description"
+      content="Bookie Clicker は、読書時間をタイマーで計り、読んだページとメモをラップごとに残せる読書記録 Web アプリです。1 ページあたりの分数や週ごとのページ数をグラフで確かめられます。インストール不要で、ブラウザからすぐ使えます。"
+    />
+    <link rel="canonical" href="https://bc.udama.net/" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://bc.udama.net/" />
+    <meta property="og:site_name" content="Bookie Clicker" />
+    <meta property="og:locale" content="ja_JP" />
+    <meta property="og:title" content="読書時間を計って記録する読書タイマー | Bookie Clicker" />
+    <meta
+      property="og:description"
+      content="読書時間をタイマーで計り、読んだページとメモをラップごとに残せる読書記録 Web アプリです。インストール不要で、ブラウザからすぐ使えます。"
+    />
+    <meta property="og:image" content="https://bc.udama.net/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Bookie Clicker 読書時間を計って、ページとメモを残す読書記録" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Bookie Clicker",
+        "url": "https://bc.udama.net/",
+        "applicationCategory": "LifestyleApplication",
+        "operatingSystem": "Web",
+        "browserRequirements": "Requires JavaScript",
+        "inLanguage": "ja",
+        "description": "Bookie Clicker は、読書時間をタイマーで計り、読んだページとメモをラップごとに残せる読書記録 Web アプリです。1 ページあたりの分数や週ごとのページ数をグラフで確かめられます。インストール不要で、ブラウザからすぐ使えます。"
+      }
+    </script>
+    <link rel="stylesheet" href="/src/lp/lp.css" />
+    <script type="module" src="/src/lp/lp.ts"></script>
   </head>
 
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+  <body class="grid-paper text-ink">
+    <header class="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 md:px-8">
+      <a href="/" class="flex items-center gap-2 text-lg font-bold">
+        <img src="/favicon.svg" alt="" width="28" height="28" />
+        Bookie Clicker
+      </a>
+      <a
+        href="/login"
+        data-login
+        class="state-layer key-secondary flex h-9 items-center rounded-full px-4 text-sm font-bold"
+        >ログイン</a
+      >
+    </header>
+
+    <main class="mx-auto max-w-6xl px-4 md:px-8">
+      <section class="grid items-center gap-10 pb-16 pt-6 md:pt-12 lg:grid-cols-[1fr_330px] lg:gap-14">
+        <div>
+          <h1 class="phrase text-[32px] font-bold leading-tight md:text-5xl md:leading-tight lg:text-[52px]">
+            読書時間を計って、<wbr />ページとメモを残す<wbr />読書記録
+          </h1>
+          <p class="mt-6 max-w-xl text-lg leading-8 lg:max-w-none">
+            タイマーを動かしたまま、区切りごとに今のページとメモを刻みます。<br class="hidden lg:inline" />1 ページに何分かけたか、いつ読み終わりそうかが、読んだあとに数字で残ります。
+          </p>
+          <a
+            href="/login"
+            data-login
+            class="state-layer key-primary mt-8 inline-flex h-14 items-center gap-3 rounded-full px-8 text-lg font-bold"
+          >
+            <svg class="h-6 w-6" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+              <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
+              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
+            </svg>
+            Google ではじめる
+          </a>
+          <p class="mt-4 text-ink-soft">ブラウザで動きます。インストールは要りません。交流の機能はありません。</p>
+          <p class="mt-1 text-sm text-ink-soft">
+            はじめると、<a href="/terms" class="text-green underline">利用規約</a>と<a href="/privacy" class="text-green underline">プライバシーポリシー</a>に同意したものとみなされます。
+          </p>
+        </div>
+        <img
+          src="/lp/lapnote.webp"
+          width="780"
+          height="1276"
+          alt="記録の画面。こころを読みながらタイマーが 52 分を数え、3 つのラップがページとメモつきで並んでいる"
+          class="mx-auto w-full max-w-[330px] rounded-[32px] border border-ink"
+        />
+      </section>
+
+      <section class="py-16">
+        <h2 class="phrase text-2xl font-bold md:text-[32px] md:leading-tight">区切りごとに、<wbr />ページとメモを残す</h2>
+        <p class="mt-4 max-w-3xl text-lg leading-8">
+          読み始めや章の終わり、気になった箇所で「記録」を押すと、その時点の経過時間、ページ、メモが 1 行として残ります。この 1 行をラップと呼びます。メモなしでも刻めます。
+        </p>
+        <div class="mt-8 rounded-[32px] border border-ink bg-paper p-4 md:p-8">
+          <table class="w-full text-left text-[15px] md:text-base">
+            <caption class="mb-4 text-left font-bold">こころ（夏目漱石）　1 回分の記録</caption>
+            <thead class="text-sm text-ink-soft">
+              <tr class="border-b border-rule-strong">
+                <th class="whitespace-nowrap py-2 pr-3 font-normal">ラップ</th>
+                <th class="whitespace-nowrap py-2 pr-3 font-normal">経過</th>
+                <th class="whitespace-nowrap py-2 pr-3 font-normal">ページ</th>
+                <th class="py-2 font-normal">メモ</th>
+              </tr>
+            </thead>
+            <tbody class="align-top">
+              <tr class="border-b border-rule">
+                <td class="whitespace-nowrap py-3 pr-3">1</td>
+                <td class="whitespace-nowrap py-3 pr-3 tabular-nums">00:00:40</td>
+                <td class="whitespace-nowrap py-3 pr-3 tabular-nums">p.12</td>
+                <td class="py-3 text-ink-soft">メモなし</td>
+              </tr>
+              <tr class="border-b border-rule">
+                <td class="whitespace-nowrap py-3 pr-3">2</td>
+                <td class="whitespace-nowrap py-3 pr-3 tabular-nums">00:27:15</td>
+                <td class="whitespace-nowrap py-3 pr-3 tabular-nums">p.40</td>
+                <td class="py-3">先生が毎月墓参りに行く理由を、私に話さない。</td>
+              </tr>
+              <tr>
+                <td class="whitespace-nowrap py-3 pr-3">3</td>
+                <td class="whitespace-nowrap py-3 pr-3 tabular-nums">00:52:30</td>
+                <td class="whitespace-nowrap py-3 pr-3 tabular-nums">p.63</td>
+                <td class="py-3">「恋は罪悪ですよ」の意味が、まだ分からない。</td>
+              </tr>
+            </tbody>
+          </table>
+          <dl class="mt-6 grid gap-6 border-t border-rule-strong pt-6 sm:grid-cols-3">
+            <div>
+              <dt class="text-sm text-ink-soft">この回の読書時間</dt>
+              <dd class="text-[32px] font-bold leading-tight tabular-nums">52 分</dd>
+              <dd class="text-sm text-ink-soft">最後のラップまでの経過</dd>
+            </div>
+            <div>
+              <dt class="text-sm text-ink-soft">読んだページ数</dt>
+              <dd class="text-[32px] font-bold leading-tight tabular-nums">51 ページ</dd>
+              <dd class="text-sm text-ink-soft">p.12 から p.63 まで</dd>
+            </div>
+            <div>
+              <dt class="text-sm text-ink-soft">1 ページあたりの時間</dt>
+              <dd class="text-[32px] font-bold leading-tight tabular-nums">約 1 分</dd>
+              <dd class="text-sm text-ink-soft">52 分を 51 ページで割る</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="py-16">
+        <h2 class="phrase text-2xl font-bold md:text-[32px] md:leading-tight">読書ペースが、<wbr />本ごとと全体で分かる</h2>
+        <div class="mt-8 grid gap-10 md:grid-cols-2">
+          <figure>
+            <img
+              src="/lp/logbook.webp"
+              width="780"
+              height="1216"
+              loading="lazy"
+              alt="日誌の画面。こころの予想完読日と、過去 8 週間の週ごとの読書ページ数のグラフ"
+              class="w-full max-w-[390px] rounded-[32px] border border-ink"
+            />
+            <figcaption class="mt-4 leading-7">
+              <b>日誌</b>　1 冊のふりかえり。1 ページあたりの時間、予想完読日、週ごとの読書ページ数が出ます。メモをページ順に並べると、1 冊の読書ノートになります。
+            </figcaption>
+          </figure>
+          <figure>
+            <img
+              src="/lp/stats.webp"
+              width="780"
+              height="1468"
+              loading="lazy"
+              alt="統計の画面。総書籍数、総読了ページ数、総読書時間、総セッション数、総メモ数、連続読書日数"
+              class="w-full max-w-[390px] rounded-[32px] border border-ink"
+            />
+            <figcaption class="mt-4 leading-7">
+              <b>統計</b>　全体のふりかえり。総読書時間、読了ページ数、連続読書日数、過去 1 年の読書した日、よく読む時間帯が出ます。
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="grid gap-10 py-16 md:grid-cols-2">
+        <div>
+          <h2 class="phrase text-2xl font-bold md:text-[32px] md:leading-tight">バーコード、<wbr />ISBN、<wbr />ISDN&nbsp;で<wbr />本を登録</h2>
+          <p class="mt-4 text-lg leading-8">
+            スマホのカメラで本の裏のバーコードを映すと、タイトル、著者、ページ数、表紙が入ります。ISBN を打ち込んでも探せます。同人誌の番号（ISDN）にも対応します。番号のない本は手で入力できます。
+          </p>
+        </div>
+        <div>
+          <h2 class="phrase text-2xl font-bold md:text-[32px] md:leading-tight">AI&nbsp;アシスタントから<wbr />読書記録を使う</h2>
+          <p class="mt-4 text-lg leading-8">
+            Claude などの AI アシスタントに道具をつなぐ規格（MCP）の接続口と、API があります。設定の画面で発行する API トークンを使い、記録の読み書きと、全データの JSON と CSV での書き出しができます。
+          </p>
+        </div>
+      </section>
+
+      <section class="py-16 text-center">
+        <h2 class="phrase text-2xl font-bold md:text-[32px] md:leading-tight">読んだ時間を、<wbr />次の&nbsp;1&nbsp;冊から残す</h2>
+        <a
+          href="/login"
+          data-login
+          class="state-layer key-primary mt-8 inline-flex h-14 items-center gap-3 rounded-full px-8 text-lg font-bold"
+        >
+          <svg class="h-6 w-6" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
+            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
+          </svg>
+          Google ではじめる
+        </a>
+        <p class="mt-4 text-ink-soft">ブラウザで動きます。インストールは要りません。交流の機能はありません。</p>
+        <p class="mt-1 text-sm text-ink-soft">
+          はじめると、<a href="/terms" class="text-green underline">利用規約</a>と<a href="/privacy" class="text-green underline">プライバシーポリシー</a>に同意したものとみなされます。
+        </p>
+      </section>
+    </main>
+
+    <footer class="mx-auto flex max-w-6xl flex-wrap gap-x-6 gap-y-2 px-4 py-10 text-sm text-ink-soft md:px-8">
+      <span>Bookie Clicker</span>
+      <a href="/terms" class="underline">利用規約</a>
+      <a href="/privacy" class="underline">プライバシーポリシー</a>
+    </footer>
   </body>
 </html>

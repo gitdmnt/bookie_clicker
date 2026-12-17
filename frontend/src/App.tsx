@@ -48,14 +48,15 @@ function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/auth/callback" element={<AuthCallback />} />
       <Route
-        path="/"
+        path="/app"
         element={
           <ProtectedRoute>
             <MainApp />
           </ProtectedRoute>
         }
       />
-      <Route path="*" element={<Navigate to="/" replace />} />
+      {/* / は静的な LP（index.html）で、アプリは /app から下で動く */}
+      <Route path="*" element={<Navigate to="/app" replace />} />
     </Routes>
   );
 }
