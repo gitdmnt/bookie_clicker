@@ -3,6 +3,7 @@ import { Modal } from "@/components/ui/Modal";
 import { BookCover } from "@/components/ui/BookCover";
 import { useHistoryOverlay } from "@/hooks/useHistoryState";
 import { invalidateCache } from "@/utils/cache";
+import { AdminContacts } from "./Contacts";
 
 const base = import.meta.env.VITE_API_BASE_URL ?? "";
 const size = 30;
@@ -15,7 +16,10 @@ async function request(path: string, init: RequestInit = {}) {
   return response.json();
 }
 
+const tabs = [{ value: "books", label: "書誌情報" }, { value: "contacts", label: "問い合わせ" }] as const;
+
 export function AdminBooks({ onSaved }: { onSaved: (book: Book) => void }) {
+  const [tab, setTab] = useState<(typeof tabs)[number]["value"]>("books");
   const [q, setQ] = useState("");
   const [offset, setOffset] = useState(0);
   const [books, setBooks] = useState<Book[]>([]);
@@ -61,7 +65,12 @@ export function AdminBooks({ onSaved }: { onSaved: (book: Book) => void }) {
   const label = "block text-xs font-medium text-ink-soft";
   const key = "state-layer h-10 rounded-full px-6 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-40";
   return <main className="p-4 max-w-4xl mx-auto w-full">
-    <h1 className="text-2xl font-bold text-ink mb-4">書誌情報管理</h1>
+    {/* 見出しの右に、書誌情報と問い合わせを切り替えるタブ。書架の並べ方のタブと同じく、選んだタブだけ緑の薄い地と緑の字にする */}
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+      <h1 className="text-2xl font-bold text-ink">{tab === "books" ? "書誌情報管理" : "問い合わせ"}</h1>
+      <div role="tablist" aria-label="管理する対象" className="flex text-xs font-bold">{tabs.map(({ value, label }) => <button key={value} type="button" role="tab" aria-selected={tab === value} onClick={() => setTab(value)} className={`state-layer h-7 rounded-full px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green ${tab === value ? "bg-green-tint text-green" : "text-ink-soft"}`}>{label}</button>)}</div>
+    </div>
+    {tab === "contacts" ? <AdminContacts request={request} /> : <>
     <label className={`${label} mb-4`}>検索<input className={input} value={q} onChange={(e) => { setQ(e.target.value); setOffset(0); }} placeholder="タイトル、著者、ISBN" /></label>
     {error && <p role="alert" className="mb-2 text-sm font-bold text-ink">{error}</p>}
     <div className="space-y-2">{books.map((book) => <button key={book.isbn} onClick={() => open(book)} className="state-layer w-full text-left flex gap-3 items-center bg-paper text-ink border border-ink rounded-3xl p-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green">
@@ -70,6 +79,7 @@ export function AdminBooks({ onSaved }: { onSaved: (book: Book) => void }) {
     </button>)}</div>
     {!books.length && <p className="w-fit rounded-full border border-ink bg-paper px-4 py-2 text-sm font-medium text-ink">データなし</p>}
     <div className="flex gap-2 mt-4"><button className={`${key} key-secondary`} disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - size))}>前へ</button><button className={`${key} key-secondary`} disabled={books.length < size} onClick={() => setOffset(offset + size)}>次へ</button></div>
+    </>}
     <Modal isOpen={!!selected} onClose={() => setSelected(null)}>{selected && <form className="p-6 md:p-7 space-y-3" onSubmit={save}>
       <h2 className="text-xl font-bold text-ink">書誌情報を編集</h2>
       <label className={label}>タイトル<input required className={input} value={selected.title} onChange={e => setSelected({ ...selected, title: e.target.value })} /></label>

@@ -64,6 +64,15 @@ fn log_error(message: &str) {
 }
 
 fn forward_mail(email: &str, body: &str, sender: Option<&str>, now: &str) -> Mail {
+    // 読む人に合わせて日本時間で書く
+    let jst = chrono::FixedOffset::east_opt(9 * 3600).unwrap();
+    let now = chrono::DateTime::parse_from_rfc3339(now)
+        .map(|t| {
+            t.with_timezone(&jst)
+                .format("%Y-%m-%d %H:%M:%S (JST)")
+                .to_string()
+        })
+        .unwrap_or_else(|_| now.to_string());
     Mail {
         subject: "[Bookie Clicker] 問い合わせ".into(),
         text: format!(
@@ -143,14 +152,15 @@ impl Mailer for EmailBinding {
             "replyTo": mail.reply_to,
         });
         let message = js_sys::JSON::parse(&message.to_string()).map_err(|e| self.describe(&e))?;
+        // send は RPC のスタブで、Function.prototype.call を持たない。Reflect.apply で直接呼ぶ
         let send: js_sys::Function =
             js_sys::Reflect::get(&self.binding, &JsValue::from_str("send"))
                 .map_err(|e| self.describe(&e))?
                 .into();
-        let promise: js_sys::Promise = send
-            .call1(&self.binding, &message)
-            .map_err(|e| self.describe(&e))?
-            .into();
+        let promise: js_sys::Promise =
+            js_sys::Reflect::apply(&send, &self.binding, &js_sys::Array::of1(&message))
+                .map_err(|e| self.describe(&e))?
+                .into();
         JsFuture::from(promise)
             .await
             .map(|_| ())
@@ -264,7 +274,7 @@ mod tests {
         assert_eq!(sent.len(), 1);
         assert_eq!(sent[0].reply_to, "reply@example.com");
         for part in [
-            NOW,
+            "2026-12-17 09:00:00 (JST)",
             "reply@example.com",
             "alice@example.com",
             "記録を消してください",

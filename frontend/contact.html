@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>問い合わせ | Bookie Clicker</title>
+    <meta
+      name="description"
+      content="読書時間を計って記録する Web アプリ Bookie Clicker の問い合わせフォームです。不具合の報告、アカウントと記録の削除の依頼などを受け付けます。"
+    />
+    <link rel="canonical" href="https://bc.udama.net/contact" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/src/lp/lp.css" />
+  </head>
+
+  <body class="grid-paper min-h-screen text-ink">
+    <header class="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 md:px-8">
+      <a href="/" class="flex items-center gap-2 text-lg font-bold">
+        <img src="/favicon.svg" alt="" width="28" height="28" />
+        Bookie Clicker
+      </a>
+    </header>
+
+    <main class="mx-auto max-w-3xl px-4 pb-10 pt-6 md:px-8">
+      <article class="rounded-[32px] border border-ink bg-paper p-6 leading-7 md:p-10">
+        <h1 class="text-2xl font-bold md:text-[32px] md:leading-tight">問い合わせ</h1>
+        <p class="mt-4">
+          不具合の報告、アカウントと記録の削除の依頼など、本サービスについての連絡を受け付けます。返信は、入力したメールアドレスに届きます。
+        </p>
+
+        <form id="contact" method="post" class="mt-8 space-y-5">
+          <label class="block text-sm font-bold">
+            返信先のメールアドレス
+            <input
+              name="email"
+              type="email"
+              required
+              autocomplete="email"
+              class="mt-2 h-12 w-full rounded-full border border-ink-soft bg-paper px-4 font-normal text-ink focus:border-green focus:outline-none focus:ring-1 focus:ring-inset focus:ring-green"
+            />
+          </label>
+          <label class="block text-sm font-bold">
+            内容
+            <textarea
+              name="body"
+              required
+              rows="8"
+              class="mt-2 block w-full rounded-3xl border border-ink-soft bg-paper px-4 py-3 font-normal leading-7 text-ink focus:border-green focus:outline-none focus:ring-1 focus:ring-inset focus:ring-green"
+            ></textarea>
+          </label>
+          <p id="contact-error" role="alert" class="text-sm font-bold" hidden></p>
+          <button
+            type="submit"
+            class="state-layer key-primary h-12 rounded-full px-8 font-bold disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            送る
+          </button>
+        </form>
+        <p id="contact-done" role="status" class="mt-8 font-bold" hidden>
+          受け付けました。
+        </p>
+      </article>
+    </main>
+
+    <footer class="mx-auto flex max-w-6xl flex-wrap gap-x-6 gap-y-2 px-4 py-10 text-sm text-ink-soft md:px-8">
+      <span>Bookie Clicker</span>
+      <a href="/terms" class="underline">利用規約</a>
+      <a href="/privacy" class="underline">プライバシーポリシー</a>
+      <a href="/contact" class="underline">問い合わせ</a>
+    </footer>
+
+    <script type="module">
+      // ログイン中（アプリのトークンがある）なら付けて送り、送り主の利用者を記録に結びつける
+      const form = document.getElementById("contact");
+      const error = document.getElementById("contact-error");
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const button = form.querySelector("button");
+        const data = new FormData(form);
+        const headers = { "Content-Type": "application/json" };
+        const token = localStorage.getItem("bookie_session_token");
+        if (token) headers.Authorization = `Bearer ${token}`;
+        button.disabled = true;
+        error.hidden = true;
+        try {
+          const response = await fetch("/api/contact", {
+            method: "POST",
+            headers,
+            body: JSON.stringify({ email: data.get("email"), body: data.get("body") }),
+          });
+          if (!response.ok) throw new Error(String(response.status));
+          form.hidden = true;
+          document.getElementById("contact-done").hidden = false;
+        } catch {
+          error.textContent = "送れませんでした。時間をおいてもう一度送ってください。";
+          error.hidden = false;
+          button.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>

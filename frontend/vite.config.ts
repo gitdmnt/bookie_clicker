@@ -11,7 +11,7 @@ const pages: Plugin = {
       const query = req.url?.slice(path.length) ?? "";
       if (path === "/app" || path.startsWith("/app/") || path === "/login" || path === "/auth/callback") {
         req.url = `/app.html${query}`;
-      } else if (path === "/terms" || path === "/privacy") {
+      } else if (path === "/terms" || path === "/privacy" || path === "/contact") {
         req.url = `${path}.html${query}`;
       }
       next();
@@ -39,6 +39,7 @@ export default defineConfig(async () => ({
         app: "app.html",
         terms: "terms.html",
         privacy: "privacy.html",
+        contact: "contact.html",
       },
     },
   },
