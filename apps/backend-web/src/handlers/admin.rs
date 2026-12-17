@@ -13,7 +13,7 @@ use crate::db::{
 use crate::service::{cover_url, sniff_image, CoverStore, MAX_COVER_BYTES};
 use crate::tri;
 
-async fn admin(req: &Request, ctx: &RouteContext<()>) -> Result<Repo<D1Exec>, Response> {
+pub(super) async fn admin(req: &Request, ctx: &RouteContext<()>) -> Result<Repo<D1Exec>, Response> {
     let user = extract_user_from_request(req, ctx).await.map_err(|e| {
         let (status, _) = crate::utils::errors::error_status(&e);
         error_response(status, "unauthorized", "Authentication required")

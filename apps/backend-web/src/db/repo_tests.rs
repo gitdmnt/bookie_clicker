@@ -506,3 +506,57 @@ fn book_with_null_year_is_listed_and_searched() {
         assert!(repo.find_master_book(1).await.unwrap().is_some());
     });
 }
+
+#[test]
+fn contact_messages_are_listed_newest_first_with_sender() {
+    let repo = setup();
+    block_on(async {
+        assert!(repo.admin_list_contact_messages().await.unwrap().is_empty());
+        repo.create_contact_message("a@example.com", "古い", None, "2026-01-01T00:00:00+00:00")
+            .await
+            .unwrap();
+        repo.create_contact_message(
+            "b@example.com",
+            "新しい\n2 行目",
+            Some("alice"),
+            "2026-01-02T00:00:00+00:00",
+        )
+        .await
+        .unwrap();
+        let list = repo.admin_list_contact_messages().await.unwrap();
+        assert_eq!(list.len(), 2);
+        assert_eq!(list[0].body, "新しい\n2 行目");
+        assert_eq!(list[0].email, "b@example.com");
+        assert_eq!(list[0].user_email.as_deref(), Some("alice@x"));
+        assert_eq!(list[1].user_email, None);
+
+        // 利用者が消えても問い合わせは残り、送り主だけ空になる
+        repo.exec_for_test()
+            .conn
+            .borrow()
+            .execute("DELETE FROM users WHERE id = 'alice'", [])
+            .unwrap();
+        let list = repo.admin_list_contact_messages().await.unwrap();
+        assert_eq!(list.len(), 2);
+        assert_eq!(list[0].user_email, None);
+    });
+}
+
+#[test]
+fn contact_migration_matches_schema() {
+    let conn = Connection::open_in_memory().unwrap();
+    conn.execute_batch("CREATE TABLE users (id TEXT PRIMARY KEY);")
+        .unwrap();
+    conn.execute_batch(include_str!("../../migrations/0004_contact_messages.sql"))
+        .unwrap();
+    let columns = |c: &Connection| -> Vec<String> {
+        c.prepare("SELECT name FROM pragma_table_info('contact_messages') ORDER BY cid")
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .map(Result::unwrap)
+            .collect()
+    };
+    let schema = SqliteExec::new();
+    assert_eq!(columns(&conn), columns(&schema.conn.borrow()));
+}

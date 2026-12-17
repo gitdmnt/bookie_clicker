@@ -29,6 +29,8 @@ async fn main(req: Request, env: Env, ctx: Context) -> Result<Response> {
         .get_async("/api/admin/books", handlers::admin::list)
         .patch_async("/api/admin/books/:isbn", handlers::admin::patch)
         .put_async("/api/admin/books/:isbn/cover", handlers::admin::cover)
+        .get_async("/api/admin/contacts", handlers::contact::list)
+        .post_async("/api/contact", handlers::contact::create)
         //
         // Book operations
         .post_async("/api/books", |req, route| {

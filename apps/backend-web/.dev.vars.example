@@ -2,3 +2,7 @@
 ENVIRONMENT=development
 GOOGLE_REDIRECT_URI=http://localhost:1430/auth/callback
 GOOGLE_CLIENT_SECRET=REPLACE_WITH_CLIENT_SECRET
+# 管理画面を使う人のメールアドレス (カンマ区切り)
+ADMIN_EMAILS=admin@example.com
+# 問い合わせの転送先。手元では架空の宛先にする (wrangler dev は送らずにログへ出す)
+CONTACT_FORWARD_TO=forward@example.com

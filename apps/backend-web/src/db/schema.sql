@@ -122,3 +122,15 @@ CREATE TABLE IF NOT EXISTS api_tokens (
 );
 
 CREATE INDEX IF NOT EXISTS idx_api_tokens_user_id ON api_tokens(user_id);
+
+-- 問い合わせ (migrations/0004_contact_messages.sql と同じ定義)
+CREATE TABLE IF NOT EXISTS contact_messages (
+    id TEXT PRIMARY KEY NOT NULL,           -- ULID
+    email TEXT NOT NULL,                    -- 返信先
+    body TEXT NOT NULL,
+    user_id TEXT,
+    created_at TEXT NOT NULL,               -- ISO 8601
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_contact_messages_created_at ON contact_messages(created_at);

@@ -64,6 +64,11 @@ wrangler deploy
 - `GET /api/auth/me` - 現在のユーザー取得
 - `POST /api/auth/logout` - ログアウト
 
+### 問い合わせ
+
+- `POST /api/contact` - 問い合わせを受け付ける（`{"email", "body"}`。ログイン不要、ログイン中なら送り主を記録）。D1 に保存し、send_email バインディング `CONTACT_EMAIL` で secret `CONTACT_FORWARD_TO` の宛先へ転送する
+- `GET /api/admin/contacts` - 問い合わせの一覧（新しい順、管理者だけ）
+
 ### 書籍操作
 
 - `POST /api/books` - 書籍を追加

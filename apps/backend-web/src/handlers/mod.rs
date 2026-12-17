@@ -2,6 +2,7 @@ pub mod admin;
 pub mod auth;
 pub mod books;
 pub mod common;
+pub mod contact;
 pub mod covers;
 pub mod export;
 pub mod laps;

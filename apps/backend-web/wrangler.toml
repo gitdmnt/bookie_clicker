@@ -33,6 +33,14 @@ bucket_name = "bookie-clicker-covers"
 ENVIRONMENT = "production"
 GOOGLE_CLIENT_ID = "728573759808-6ov3vi1oej38p6v5p50lki4q4fpjpnd0.apps.googleusercontent.com"
 GOOGLE_REDIRECT_URI = "https://bc.udama.net/auth/callback"
+# 問い合わせの転送メールの送信元。udama.net で Email Routing を有効にしておく
+CONTACT_FROM = "contact@udama.net"
 
-# シークレット: wrangler secret put GOOGLE_CLIENT_SECRET
+# 問い合わせ (/api/contact) を運営者へ転送する。転送先は secret CONTACT_FORWARD_TO だけに置き、
+# ここに destination_address や allowed_destination_addresses は書かない。
+# 転送先は Email Routing で確認済みの宛先にする。wrangler dev では送らずに中身をログに出す
+[[send_email]]
+name = "CONTACT_EMAIL"
+
+# シークレット: wrangler secret put GOOGLE_CLIENT_SECRET、ADMIN_EMAILS、CONTACT_FORWARD_TO
 # カスタムドメイン bc.udama.net は Terraform (infra/) が管理する。ここに routes は書かない。

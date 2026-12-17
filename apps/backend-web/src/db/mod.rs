@@ -1,6 +1,7 @@
 pub mod d1_adapter;
 pub mod exec;
 pub mod repo;
+pub mod repo_contact;
 #[cfg(test)]
 mod repo_tests;
 pub mod repo_tokens;
